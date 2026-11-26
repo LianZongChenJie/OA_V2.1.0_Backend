@@ -577,3 +577,141 @@ CREATE TABLE IF NOT EXISTS `oa_hr_cost` (
 -- WHERE rm.menu_id = 3800;
 -- INSERT IGNORE INTO `sys_role_menu` (`role_id`, `menu_id`) VALUES (1, 3900), (1, 3901), (1, 3902), (1, 3903), (1, 3904), (1, 3905), (1, 3906), (1, 3907);
 
+-- finance_stat_menu_start
+-- 财务统计菜单与权限（开发库 oa20_dev_test2 落地；财务管理目录 menu_id=2069；menu_id 4000-4020 已确认未占用）
+START TRANSACTION;
+
+-- 财务统计目录（M）
+INSERT IGNORE INTO `sys_menu`
+(`menu_id`, `menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `route_name`,
+ `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`,
+ `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
+VALUES
+(4000, '财务统计', 2069, 7, 'financeStat', NULL, NULL, '',
+ 1, 0, 'M', '0', '0', '', 'chart',
+ 'admin', NOW(), 'admin', NOW(), '财务统计目录');
+
+-- 6 个记录菜单（C）
+INSERT IGNORE INTO `sys_menu`
+(`menu_id`, `menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `route_name`,
+ `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`,
+ `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
+VALUES
+(4001, '借支记录', 4000, 1, 'loanRecord', 'financial/stat/loanRecord/index', NULL, '', 1, 0, 'C', '0', '0', 'finance:stat:loan:list', 'money', 'admin', NOW(), 'admin', NOW(), '借支记录统计'),
+(4002, '报销记录', 4000, 2, 'expenseRecord', 'financial/stat/expenseRecord/index', NULL, '', 1, 0, 'C', '0', '0', 'finance:stat:expense:list', 'money', 'admin', NOW(), 'admin', NOW(), '报销记录统计'),
+(4003, '开票记录', 4000, 3, 'invoiceRecord', 'financial/stat/invoiceRecord/index', NULL, '', 1, 0, 'C', '0', '0', 'finance:stat:invoice:list', 'money', 'admin', NOW(), 'admin', NOW(), '开票记录统计'),
+(4004, '收票记录', 4000, 4, 'ticketRecord', 'financial/stat/ticketRecord/index', NULL, '', 1, 0, 'C', '0', '0', 'finance:stat:ticket:list', 'money', 'admin', NOW(), 'admin', NOW(), '收票记录统计'),
+(4005, '回款记录', 4000, 5, 'incomeRecord', 'financial/stat/incomeRecord/index', NULL, '', 1, 0, 'C', '0', '0', 'finance:stat:income:list', 'money', 'admin', NOW(), 'admin', NOW(), '回款记录统计'),
+(4006, '付款记录', 4000, 6, 'paymentRecord', 'financial/stat/paymentRecord/index', NULL, '', 1, 0, 'C', '0', '0', 'finance:stat:payment:list', 'money', 'admin', NOW(), 'admin', NOW(), '付款记录统计');
+
+-- 详情按钮（F）
+INSERT IGNORE INTO `sys_menu`
+(`menu_id`, `menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `route_name`,
+ `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`,
+ `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
+VALUES
+(4007, '借支记录详情', 4001, 1, '', NULL, NULL, '', 1, 0, 'F', '0', '0', 'finance:stat:loan:query', '#', 'admin', NOW(), 'admin', NOW(), ''),
+(4008, '报销记录详情', 4002, 1, '', NULL, NULL, '', 1, 0, 'F', '0', '0', 'finance:stat:expense:query', '#', 'admin', NOW(), 'admin', NOW(), ''),
+(4009, '开票记录详情', 4003, 1, '', NULL, NULL, '', 1, 0, 'F', '0', '0', 'finance:stat:invoice:query', '#', 'admin', NOW(), 'admin', NOW(), ''),
+(4010, '收票记录详情', 4004, 1, '', NULL, NULL, '', 1, 0, 'F', '0', '0', 'finance:stat:ticket:query', '#', 'admin', NOW(), 'admin', NOW(), ''),
+(4011, '回款记录详情', 4005, 1, '', NULL, NULL, '', 1, 0, 'F', '0', '0', 'finance:stat:income:query', '#', 'admin', NOW(), 'admin', NOW(), ''),
+(4012, '付款记录详情', 4006, 1, '', NULL, NULL, '', 1, 0, 'F', '0', '0', 'finance:stat:payment:query', '#', 'admin', NOW(), 'admin', NOW(), '');
+
+-- 导出按钮（F）
+INSERT IGNORE INTO `sys_menu`
+(`menu_id`, `menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `route_name`,
+ `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`,
+ `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
+VALUES
+(4013, '借支记录导出', 4001, 2, '', NULL, NULL, '', 1, 0, 'F', '0', '0', 'finance:stat:loan:export', '#', 'admin', NOW(), 'admin', NOW(), ''),
+(4014, '报销记录导出', 4002, 2, '', NULL, NULL, '', 1, 0, 'F', '0', '0', 'finance:stat:expense:export', '#', 'admin', NOW(), 'admin', NOW(), ''),
+(4015, '开票记录导出', 4003, 2, '', NULL, NULL, '', 1, 0, 'F', '0', '0', 'finance:stat:invoice:export', '#', 'admin', NOW(), 'admin', NOW(), ''),
+(4016, '收票记录导出', 4004, 2, '', NULL, NULL, '', 1, 0, 'F', '0', '0', 'finance:stat:ticket:export', '#', 'admin', NOW(), 'admin', NOW(), ''),
+(4017, '回款记录导出', 4005, 2, '', NULL, NULL, '', 1, 0, 'F', '0', '0', 'finance:stat:income:export', '#', 'admin', NOW(), 'admin', NOW(), ''),
+(4018, '付款记录导出', 4006, 2, '', NULL, NULL, '', 1, 0, 'F', '0', '0', 'finance:stat:payment:export', '#', 'admin', NOW(), 'admin', NOW(), '');
+
+-- 借支记录状态按钮（F）
+INSERT IGNORE INTO `sys_menu`
+(`menu_id`, `menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `route_name`,
+ `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`,
+ `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
+VALUES
+(4019, '借支记录已打款', 4001, 3, '', NULL, NULL, '', 1, 0, 'F', '0', '0', 'finance:stat:loan:pay', '#', 'admin', NOW(), 'admin', NOW(), '二次确认后更新打款状态'),
+(4020, '借支记录已归还', 4001, 4, '', NULL, NULL, '', 1, 0, 'F', '0', '0', 'finance:stat:loan:back', '#', 'admin', NOW(), 'admin', NOW(), '二次确认后更新还款状态');
+
+-- 角色授权：开发环境有效角色（超级管理员 + 财务角色 + 财务经理角色）
+INSERT IGNORE INTO `sys_role_menu` (`role_id`, `menu_id`)
+SELECT r.role_id, m.menu_id
+FROM `sys_role` r
+CROSS JOIN `sys_menu` m
+WHERE r.del_flag = '0'
+  AND r.role_key IN ('admin', 'group_7', 'group_14')
+  AND m.menu_id BETWEEN 4000 AND 4020;
+
+COMMIT;
+-- finance_stat_menu_end
+
+-- balance_status_label_start
+-- 冲抵状态字典文案统一为“未冲抵/部分冲抵/已冲抵”（开发库已执行）
+START TRANSACTION;
+UPDATE `sys_dict_data` SET `dict_label` = '未冲抵' WHERE `dict_type` = 'balance_status' AND `dict_value` = '0';
+UPDATE `sys_dict_data` SET `dict_label` = '部分冲抵' WHERE `dict_type` = 'balance_status' AND `dict_value` = '1';
+UPDATE `sys_dict_data` SET `dict_label` = '已冲抵' WHERE `dict_type` = 'balance_status' AND `dict_value` = '2';
+COMMIT;
+-- balance_status_label_end
+
+-- finance_stat_menu_icon_start
+-- 财务统计菜单与按钮图标优化（开发库已执行）
+START TRANSACTION;
+UPDATE `sys_menu` SET `icon` = CASE `menu_id`
+  WHEN 4000 THEN 'chart'
+  WHEN 4001 THEN 'money'
+  WHEN 4002 THEN 'form'
+  WHEN 4003 THEN 'documentation'
+  WHEN 4004 THEN 'clipboard'
+  WHEN 4005 THEN 'download'
+  WHEN 4006 THEN 'upload'
+  ELSE `icon`
+END WHERE `menu_id` BETWEEN 4000 AND 4006;
+
+UPDATE `sys_menu` SET `icon` = 'eye-open' WHERE `menu_id` BETWEEN 4007 AND 4012;
+UPDATE `sys_menu` SET `icon` = 'download' WHERE `menu_id` BETWEEN 4013 AND 4018;
+UPDATE `sys_menu` SET `icon` = 'money' WHERE `menu_id` = 4019;
+UPDATE `sys_menu` SET `icon` = 'pass' WHERE `menu_id` = 4020;
+COMMIT;
+-- finance_stat_menu_icon_end
+
+-- balance_status_enum_start
+-- 冲抵状态枚举文案与颜色统一：未冲抵(红)、部分冲抵(黄)、已冲抵(绿)
+START TRANSACTION;
+UPDATE `sys_dict_data`
+SET `dict_label` = '未冲抵', `list_class` = 'danger'
+WHERE `dict_type` = 'balance_status' AND `dict_value` = '0';
+
+UPDATE `sys_dict_data`
+SET `dict_label` = '部分冲抵', `list_class` = 'warning'
+WHERE `dict_type` = 'balance_status' AND `dict_value` = '1';
+
+UPDATE `sys_dict_data`
+SET `dict_label` = '已冲抵', `list_class` = 'success'
+WHERE `dict_type` = 'balance_status' AND `dict_value` = '2';
+COMMIT;
+-- balance_status_enum_end
+
+-- balance_status_enum_color_fix_start
+-- 按需求样例图片修正冲抵状态颜色：未冲抵(绿)、部分冲抵(蓝)、已冲抵(红)
+START TRANSACTION;
+UPDATE `sys_dict_data`
+SET `dict_label` = '未冲抵', `list_class` = 'success'
+WHERE `dict_type` = 'balance_status' AND `dict_value` = '0';
+
+UPDATE `sys_dict_data`
+SET `dict_label` = '部分冲抵', `list_class` = 'primary'
+WHERE `dict_type` = 'balance_status' AND `dict_value` = '1';
+
+UPDATE `sys_dict_data`
+SET `dict_label` = '已冲抵', `list_class` = 'danger'
+WHERE `dict_type` = 'balance_status' AND `dict_value` = '2';
+COMMIT;
+-- balance_status_enum_color_fix_end
+
