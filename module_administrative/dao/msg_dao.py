@@ -4,7 +4,7 @@ from sqlalchemy.sql import ColumnElement
 
 from module_admin.entity.do.user_do import SysUser
 from module_administrative.entity.do.msg_do import OaMsg
-from sqlalchemy import select, update, desc
+from sqlalchemy import select, update, desc, func
 from datetime import datetime
 from common.vo import PageModel
 from typing import Any
@@ -148,6 +148,17 @@ class MsgDao:
             db, query, query_object.page_num, query_object.page_size, is_page
         )
         return page_list
+
+    @classmethod
+    async def count_unread(cls, db: AsyncSession, to_uid: int) -> int:
+        """统计当前用户未删除的未读消息总数。"""
+        query = select(func.count(OaMsg.id)).where(
+            OaMsg.delete_time == 0,
+            OaMsg.to_uid == to_uid,
+            OaMsg.read_time == 0,
+        )
+        result = await db.execute(query)
+        return result.scalar() or 0
 
     @classmethod
     async def clear(cls, db: AsyncSession, message_id: int):

@@ -219,8 +219,8 @@ SELECT
     a.is_lock,
     FROM_UNIXTIME(a.last_login_time) AS login_date,
     NULL AS pwd_update_date,
-    FROM_UNIXTIME(a.create_time) AS create_time,
-    FROM_UNIXTIME(a.update_time) AS update_time,
+    CASE WHEN a.create_time > 0 THEN FROM_UNIXTIME(a.create_time) ELSE NOW() END AS create_time,
+    CASE WHEN a.update_time > 0 THEN FROM_UNIXTIME(a.update_time) ELSE NOW() END AS update_time,
     '' AS remark,
     a.auth_did,
     a.auth_dids,
@@ -261,8 +261,8 @@ SELECT
         WHEN -1 THEN '1' -- 删除 → 停用
         ELSE '1'
         END AS status,
-    FROM_UNIXTIME(a.create_time) AS create_time,
-    FROM_UNIXTIME(a.update_time) AS update_time,
+    CASE WHEN a.create_time > 0 THEN FROM_UNIXTIME(a.create_time) ELSE NOW() END AS create_time,
+    CASE WHEN a.update_time > 0 THEN FROM_UNIXTIME(a.update_time) ELSE NOW() END AS update_time,
     a.remark
 FROM oa20_dev_test.oa_position a
 -- 关键：岗位名称已存在则不插入，避免重复

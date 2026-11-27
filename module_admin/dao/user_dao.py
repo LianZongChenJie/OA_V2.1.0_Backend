@@ -678,3 +678,86 @@ class UserDao:
         query = select(SysUser.user_id).where(SysUser.del_flag != 2)
         result = await db.execute(query)
         return result.scalars().all()
+
+    @classmethod
+    async def get_user_ids_by_dept_ids(
+        cls, db: AsyncSession, dept_ids: list[int], include_children: bool = True
+    ) -> list[int]:
+        """根据部门ID列表获取有效用户ID列表，可选择包含子部门。"""
+        if not dept_ids:
+            return []
+
+        conditions = [
+            SysUser.del_flag == '0',
+            SysUser.status == '0',
+            or_(SysUser.admin_status.is_(None), SysUser.admin_status == 1),
+        ]
+        dept_conditions = []
+        for dept_id in dept_ids:
+            if include_children:
+                child_dept_ids = select(SysDept.dept_id).where(
+                    func.find_in_set(str(dept_id), SysDept.ancestors) > 0
+                )
+                dept_conditions.append(
+                    or_(SysUser.dept_id == dept_id, SysUser.dept_id.in_(child_dept_ids))
+                )
+            else:
+                dept_conditions.append(SysUser.dept_id == dept_id)
+
+        query = (
+            select(SysUser.user_id)
+            .where(*conditions, or_(*dept_conditions))
+            .distinct()
+        )
+        result = await db.execute(query)
+        return result.scalars().all()
+
+    @classmethod
+    async def get_birthday_users_by_month(cls, db: AsyncSession, month: int) -> list[dict[str, Any]]:
+        """查询生日月份匹配的在职员工，具体月份解析由 service 层完成。"""
+        query = (
+            select(
+                SysUser.user_id,
+                SysUser.nick_name,
+                SysUser.dept_id,
+                SysUser.birthday,
+                SysUser.job_number,
+                SysUser.avatar,
+                SysDept.dept_name,
+            )
+            .join(SysDept, SysUser.dept_id == SysDept.dept_id, isouter=True)
+            .where(
+                SysUser.del_flag == '0',
+                SysUser.status == '0',
+                or_(SysUser.admin_status.is_(None), SysUser.admin_status == 1),
+                SysUser.birthday.isnot(None),
+                func.trim(SysUser.birthday) != '',
+            )
+            .order_by(SysUser.user_id)
+        )
+        result = await db.execute(query)
+        return [dict(row) for row in result.mappings().all()]
+
+    @classmethod
+    async def get_all_birthday_wall_users(cls, db: AsyncSession) -> list[dict[str, Any]]:
+        """查询生日墙所需的全部在职员工，包含未维护生日的员工。"""
+        query = (
+            select(
+                SysUser.user_id,
+                SysUser.nick_name,
+                SysUser.dept_id,
+                SysUser.birthday,
+                SysUser.job_number,
+                SysUser.avatar,
+                SysDept.dept_name,
+            )
+            .join(SysDept, SysUser.dept_id == SysDept.dept_id, isouter=True)
+            .where(
+                SysUser.del_flag == '0',
+                SysUser.status == '0',
+                or_(SysUser.admin_status.is_(None), SysUser.admin_status == 1),
+            )
+            .order_by(SysUser.user_id)
+        )
+        result = await db.execute(query)
+        return [dict(row) for row in result.mappings().all()]

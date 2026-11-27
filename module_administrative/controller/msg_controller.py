@@ -11,6 +11,7 @@ from common.aspect.interface_auth import UserInterfaceAuthDependency
 from common.aspect.pre_auth import PreAuthDependency, CurrentUserDependency
 from common.enums import BusinessType
 from common.router import APIRouterPro
+from common.vo import DataResponseModel
 from module_administrative.entity.do.message_do import OaMessage
 from module_administrative.entity.do.msg_do import OaMsg
 from module_administrative.entity.vo.message_vo import OaMessagePageQueryModel, OaMessageBaseModel, \
@@ -200,6 +201,20 @@ async def clear_message(
 
 # ___________________________________________ 收件箱 _____________________________________________
 
+
+@msg_controller.get(
+    '/receive/unread_count',
+    summary='获取未读消息数量',
+    description='获取当前登录用户收件箱未读消息总条数',
+    response_model=DataResponseModel[int],
+)
+async def get_unread_count(
+    query_db: Annotated[AsyncSession, DBSessionDependency()],
+    current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
+) -> Response:
+    """获取当前登录用户未读消息总条数。"""
+    count = await MessageService.get_unread_count(query_db, current_user.user.user_id)
+    return ResponseUtil.success(data=count)
 
 
 @msg_controller.get(

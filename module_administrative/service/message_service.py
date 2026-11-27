@@ -297,6 +297,14 @@ class MessageService:
             raise ServiceException('查询收件箱失败:' + str(e))
 
     @classmethod
+    async def get_unread_count(cls, query_db: AsyncSession, user_id: int) -> int:
+        """获取当前用户未读消息总数。"""
+        try:
+            return await MsgDao.count_unread(query_db, user_id)
+        except Exception as e:
+            raise ServiceException('查询未读消息数量失败:' + str(e))
+
+    @classmethod
     async def set_star(cls, query_db: AsyncSession, message_ids: list[int], is_star: int):
         """
         设置消息是否标星
@@ -334,6 +342,14 @@ class MessageService:
             result.pop('OaMsg')
             if result['from_name'] is None:
                 result['from_name'] = '系统消息'
+
+            result['msg_link'] = ''
+            template_value = result.get('template')
+            if template_value and str(template_value).isdigit():
+                template = await OaTemplateDao.get_template_by_Id(query_db, int(template_value))
+                if template and template.msg_link:
+                    result['msg_link'] = template.msg_link
+
             if result['file_ids'] != '' and result['file_ids'] is not None:
                 file_ids = result['file_ids'].split(',')
                 attachments = await FileDAO.get_files(query_db,file_ids)

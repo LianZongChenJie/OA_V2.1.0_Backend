@@ -21,7 +21,6 @@ area_controller = APIRouterPro(
     summary='获取审全国省市树形结构接口',
     description='获取审全国省市树形结构接口',
     response_model=list[AreaTreeModel],
-    dependencies=[UserInterfaceAuthDependency('basicdata:area:tree')],
 )
 async def get_area_tree(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
