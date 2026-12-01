@@ -1,4 +1,9 @@
+import io
+import urllib.parse
+from datetime import datetime
+
 from fastapi import File, Form, Path, Query, Request, Response, UploadFile,Body
+from fastapi.responses import StreamingResponse
 from typing import Annotated
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql import ColumnElement
@@ -42,6 +47,53 @@ async def get_page_list(
     query_object.admin_id = user_id
     result = await TicketService.get_page_list_service(query_db,query_object,data_scope_sql,user_id,is_admin,True)
     return ResponseUtil.success(model_content=result)
+
+@finance_invoice_controller.get(
+    "/summary",
+    summary='获取收票管理汇总',
+    description='根据查询条件获取收票记录数、发票金额、已付款金额、未付款金额',
+    response_model=None,
+    dependencies=[UserInterfaceAuthDependency('finance:ticket:list')],
+)
+async def get_ticket_summary(
+    request: Request,
+    query_db: Annotated[AsyncSession, DBSessionDependency()],
+    query_object: Annotated[OaTicketPageQueryModel, Query()],
+    data_scope_sql: Annotated[ColumnElement, DataScopeDependency(OaTicket)],
+    current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
+) -> Response:
+    user_id = current_user.user.user_id
+    is_admin = current_user.user.admin or False
+    query_object.admin_id = user_id
+    result = await TicketService.get_summary_service(query_db, query_object, data_scope_sql, user_id, is_admin)
+    return ResponseUtil.success(data=result)
+
+@finance_invoice_controller.get(
+    "/export",
+    summary='导出收票管理列表',
+    description='根据查询条件导出收票管理列表',
+    response_model=None,
+    dependencies=[UserInterfaceAuthDependency('finance:ticket:list')],
+)
+@Log(title='收票管理-导出', business_type=BusinessType.EXPORT)
+async def export_ticket(
+    request: Request,
+    query_db: Annotated[AsyncSession, DBSessionDependency()],
+    query_object: Annotated[OaTicketPageQueryModel, Query()],
+    data_scope_sql: Annotated[ColumnElement, DataScopeDependency(OaTicket)],
+    current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
+) -> Response:
+    user_id = current_user.user.user_id
+    is_admin = current_user.user.admin or False
+    query_object.admin_id = user_id
+    result = await TicketService.export_list_service(query_db, query_object, data_scope_sql, user_id, is_admin)
+    filename = f'收票管理_{datetime.now().strftime("%Y%m%d%H%M%S")}.xlsx'
+    encoded_filename = urllib.parse.quote(filename)
+    return StreamingResponse(
+        io.BytesIO(result),
+        media_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        headers={'Content-Disposition': f"attachment; filename*=UTF-8''{encoded_filename}"},
+    )
 
 @finance_invoice_controller.get(
     "/user/list",

@@ -10,16 +10,64 @@ from module_personnel.dao.file_dao import FileDAO
 from module_personnel.dao.flow_record_dao import FlowRecordDao
 from sqlalchemy.sql import ColumnElement
 from module_finance.entity.vo.invoice_vo import OaInvoiceBaseModel, \
-    OaInvoicePageQueryModel, OaInvoiceDetailModel, OaInvoiceIncomeDetailModel
+    OaInvoicePageQueryModel, OaInvoiceDetailModel, OaInvoiceIncomeDetailModel, OaInvoiceIncomePageQueryModel
 from common.vo import PageModel, CrudResponseModel
 from datetime import datetime
 
 from module_personnel.entity.vo.flow_record_vo import OaFlowRecordBaseModel
 from utils.camel_converter import ModelConverter
-from utils.timeformat import int_time
+from utils.excel_util import ExcelUtil
+from utils.timeformat import int_time, format_timestamp
+
+
+INVOICE_OPEN_STATUS_MAP = {0: '未开票', 1: '已开票', 2: '已作废'}
+INVOICE_ENTER_STATUS_MAP = {0: '未回款', 1: '部分回款', 2: '全部回款'}
+INVOICE_CHECK_STATUS_MAP = {0: '待审核', 1: '审核中', 2: '审核通过', 3: '审核不通过', 4: '撤销审核'}
+
+# 导出字段映射：数据字段 -> Excel 表头
+INVOICE_EXPORT_FIELD_MAP = {
+    'code': '发票号码',
+    'adminName': '申请人',
+    'deptName': '申请部门',
+    'enterName': '发票主体',
+    'invoiceTitle': '开票抬头',
+    'amount': '发票金额(元)',
+    'enterAmount': '已到账金额(元)',
+    'openStatus': '开票状态',
+    'enterStatus': '回款状态',
+    'checkStatus': '审核状态',
+    'checkName': '当前审批人',
+    'delivery': '快递单号',
+    'createTime': '申请时间',
+    'remark': '备注',
+}
+
+# 发票回款导出字段映射：数据字段 -> Excel 表头
+INCOME_EXPORT_FIELD_MAP = {
+    'id': '编号',
+    'amount': '回款金额(元)',
+    'enterTime': '回款时间',
+    'invoiceId': '发票Id',
+    'invoiceTitle': '发票抬头',
+    'adminName': '申请人',
+    'deptName': '申请部门',
+    'applyTime': '发票申请时间',
+    'remarks': '备注信息',
+}
 
 
 class InvoiceService:
+    @classmethod
+    def _format_row(cls, row) -> dict[str, Any]:
+        """将查询行转换为基础数据（驼峰命名）"""
+        row = dict(row)
+        row.update(row['OaInvoice'].to_dict())
+        row.pop('OaInvoice')
+        if row.get('check_name') is not None:
+            row['check_name'] = row['check_name'].strip(',')
+            row['check_name'] = row['check_name'].replace(',,', ',')
+        return ModelConverter.convert_to_camel_case(row)
+
     @classmethod
     async def get_page_list_service(cls, query_db: AsyncSession, query_object: OaInvoicePageQueryModel,
                                     data_scope_sql: ColumnElement, user_id: int, is_page: bool = False) -> PageModel[
@@ -27,22 +75,39 @@ class InvoiceService:
                                                                                              list[dict[str, Any]]:
         query_list = await InvoiceDao.get_page_list(query_db, query_object, data_scope_sql, user_id, is_page)
         if is_page:
-            row_list = []
-            for row in query_list.rows:
-                row = dict(row)
-                row.update(row['OaInvoice'].to_dict())
-                row.pop('OaInvoice')
-                if row.get('check_name') is not None:
-                    row['check_name'] = row['check_name'].strip(',')
-                    row['check_name'] = row['check_name'].replace(',,', ',')
-                row_list.append(row)
-            query_list.rows = ModelConverter.convert_to_camel_case(row_list)
+            query_list.rows = [cls._format_row(row) for row in query_list.rows]
             result_list = query_list
         else:
             result_list = []
             if query_list:
                 result_list = [{**row} for row in query_list]
         return result_list
+
+    @classmethod
+    async def get_summary_service(cls, query_db: AsyncSession, query_object: OaInvoicePageQueryModel,
+                                  data_scope_sql: ColumnElement, user_id: int) -> dict[str, Any]:
+        """按查询条件汇总开票数据：记录数、发票金额、已到账金额、未到账金额"""
+        summary = await InvoiceDao.get_summary(query_db, query_object, data_scope_sql, user_id)
+        return {
+            'recordCount': int(summary.get('record_count') or 0),
+            'totalAmount': float(summary.get('total_amount') or 0),
+            'totalEnterAmount': float(summary.get('total_enter_amount') or 0),
+            'unarrivedAmount': float(summary.get('unarrived_amount') or 0),
+        }
+
+    @classmethod
+    async def export_list_service(cls, query_db: AsyncSession, query_object: OaInvoicePageQueryModel,
+                                  data_scope_sql: ColumnElement, user_id: int) -> bytes:
+        """按查询条件导出开票数据"""
+        query_list = await InvoiceDao.get_all_list(query_db, query_object, data_scope_sql, user_id)
+        row_list = []
+        for row in query_list:
+            row = cls._format_row(row)
+            row['openStatus'] = INVOICE_OPEN_STATUS_MAP.get(row.get('openStatus'), row.get('openStatus'))
+            row['enterStatus'] = INVOICE_ENTER_STATUS_MAP.get(row.get('enterStatus'), row.get('enterStatus'))
+            row['checkStatus'] = INVOICE_CHECK_STATUS_MAP.get(row.get('checkStatus'), row.get('checkStatus'))
+            row_list.append({field: row.get(field) for field in INVOICE_EXPORT_FIELD_MAP})
+        return ExcelUtil.export_list2excel(row_list, INVOICE_EXPORT_FIELD_MAP)
 
     @classmethod
     async def add_service(cls, query_db: AsyncSession, model: OaInvoiceBaseModel) -> CrudResponseModel:
@@ -289,3 +354,49 @@ class InvoiceService:
             await db.rollback()
             raise e
 
+    # ---------------------------------- 发票回款列表/详情/汇总/导出 ----------------------------------
+    @classmethod
+    def _format_income_row(cls, row) -> dict[str, Any]:
+        """格式化回款记录行数据（时间格式化 + 驼峰命名）"""
+        row = dict(row)
+        row['enter_time'] = format_timestamp(row.get('enter_time'))
+        row['apply_time'] = format_timestamp(row.get('apply_time'))
+        return ModelConverter.convert_to_camel_case(row)
+
+    @classmethod
+    async def get_income_list_service(cls, db: AsyncSession, query_object: OaInvoiceIncomePageQueryModel,
+                                      data_scope_sql: ColumnElement) -> PageModel | list[dict[str, Any]]:
+        """获取发票回款分页列表"""
+        page_info = await InvoiceDao.get_income_list(db, query_object, data_scope_sql, True)
+        page_info.rows = [cls._format_income_row(row) for row in page_info.rows]
+        return page_info
+
+    @classmethod
+    async def get_income_info_service(cls, db: AsyncSession, id: int,
+                                      data_scope_sql: ColumnElement) -> dict[str, Any]:
+        """获取发票回款详情"""
+        info = await InvoiceDao.get_income_detail(db, id, data_scope_sql)
+        if not info:
+            raise ServiceException(message='未找到该数据')
+        return cls._format_income_row(info)
+
+    @classmethod
+    async def get_income_summary_service(cls, db: AsyncSession, query_object: OaInvoiceIncomePageQueryModel,
+                                         data_scope_sql: ColumnElement) -> dict[str, Any]:
+        """按查询条件汇总回款数据：记录数、回款总额"""
+        summary = await InvoiceDao.get_income_summary(db, query_object, data_scope_sql)
+        return {
+            'recordCount': int(summary.get('record_count') or 0),
+            'totalAmount': float(summary.get('total_amount') or 0),
+        }
+
+    @classmethod
+    async def export_income_list_service(cls, db: AsyncSession, query_object: OaInvoiceIncomePageQueryModel,
+                                         data_scope_sql: ColumnElement) -> bytes:
+        """按查询条件导出发票回款数据"""
+        rows = await InvoiceDao.get_income_list(db, query_object, data_scope_sql, False)
+        row_list = []
+        for row in rows:
+            row = cls._format_income_row(row)
+            row_list.append({field: row.get(field) for field in INCOME_EXPORT_FIELD_MAP})
+        return ExcelUtil.export_list2excel(row_list, INCOME_EXPORT_FIELD_MAP)

@@ -9,14 +9,52 @@ from module_personnel.dao.file_dao import FileDAO
 from module_personnel.dao.flow_record_dao import FlowRecordDao
 from sqlalchemy.sql import ColumnElement
 from module_finance.entity.vo.loan_vo import OaLoanBaseModel, \
-    OaLoanPageQueryModel
+    OaLoanPageQueryModel, OaLoanQueryModel
 from common.vo import PageModel, CrudResponseModel
 from datetime import datetime
 from utils.camel_converter import ModelConverter
+from utils.excel_util import ExcelUtil
 from utils.timeformat import int_time
 
 
+LOAN_TYPES_MAP = {1: '日常备用金', 2: '项目预支款'}
+BALANCE_STATUS_MAP = {0: '待冲账', 1: '部分冲账', 2: '已冲账'}
+PAY_STATUS_MAP = {0: '待打款', 1: '已打款'}
+BACK_STATUS_MAP = {0: '待还款', 1: '已还款'}
+CHECK_STATUS_MAP = {0: '待审核', 1: '审核中', 2: '审核通过', 3: '审核不通过', 4: '撤销审核'}
+
+# 导出字段映射：数据字段 -> Excel 表头
+LOAN_EXPORT_FIELD_MAP = {
+    'code': '借支编码',
+    'title': '借款主题',
+    'adminName': '借支人',
+    'deptName': '借支部门',
+    'types': '借支类型',
+    'cost': '借支金额(元)',
+    'balanceCost': '已冲抵金额(元)',
+    'balanceStatus': '冲账状态',
+    'loanTime': '预期借支日期',
+    'planTime': '预计还款日期',
+    'payStatus': '打款状态',
+    'backStatus': '还款状态',
+    'checkStatus': '审核状态',
+    'checkName': '当前审批人',
+    'createTime': '创建时间',
+}
+
+
 class OaLoanService:
+    @classmethod
+    def _format_row(cls, row) -> dict[str, Any]:
+        """将查询行转换为基础数据（驼峰命名）"""
+        row = dict(row)
+        row.update(row['OaLoan'].to_dict())
+        row.pop('OaLoan')
+        if row.get('check_name') is not None:
+            row['check_name'] = row['check_name'].strip(',')
+            row['check_name'] = row['check_name'].replace(',,', ',')
+        return ModelConverter.convert_to_camel_case(row)
+
     @classmethod
     async def get_page_list_service(cls, query_db: AsyncSession, query_object: OaLoanPageQueryModel,
                                     data_scope_sql: ColumnElement, user_id: int, is_page: bool = False) -> PageModel[
@@ -24,22 +62,37 @@ class OaLoanService:
                                                                                              list[dict[str, Any]]:
         query_list = await LoanDao.get_page_list(query_db, query_object, data_scope_sql, user_id, is_page)
         if is_page:
-            row_list = []
-            for row in query_list.rows:
-                row = dict(row)
-                row.update(row['OaLoan'].to_dict())
-                row.pop('OaLoan')
-                if row.get('check_name') is not None:
-                    row['check_name'] = row['check_name'].strip(',')
-                    row['check_name'] = row['check_name'].replace(',,', ',')
-                row_list.append(ModelConverter.convert_to_camel_case(row))
-            query_list.rows = row_list
+            query_list.rows = [cls._format_row(row) for row in query_list.rows]
             result_list =  query_list
         else:
             result_list = []
             if query_list:
                 result_list = [{**row} for row in query_list]
         return result_list
+
+    @classmethod
+    async def export_list_service(cls, query_db: AsyncSession, query_object: OaLoanQueryModel,
+                                  data_scope_sql: ColumnElement, user_id: int) -> bytes:
+        """按查询条件导出借支数据"""
+        query_list = await LoanDao.get_all_list(query_db, query_object, data_scope_sql, user_id)
+        row_list = []
+        for row in query_list:
+            row = cls._format_row(row)
+            row['types'] = LOAN_TYPES_MAP.get(row.get('types'), row.get('types'))
+            row['balanceStatus'] = BALANCE_STATUS_MAP.get(row.get('balanceStatus'), row.get('balanceStatus'))
+            row['payStatus'] = PAY_STATUS_MAP.get(row.get('payStatus'), row.get('payStatus'))
+            row['backStatus'] = BACK_STATUS_MAP.get(row.get('backStatus'), row.get('backStatus'))
+            row['checkStatus'] = CHECK_STATUS_MAP.get(row.get('checkStatus'), row.get('checkStatus'))
+            row_list.append({field: row.get(field) for field in LOAN_EXPORT_FIELD_MAP})
+        return ExcelUtil.export_list2excel(row_list, LOAN_EXPORT_FIELD_MAP)
+
+
+    @classmethod
+    async def get_summary_service(cls, query_db: AsyncSession, query_object: OaLoanQueryModel,
+                                  data_scope_sql: ColumnElement, user_id: int) -> dict[str, Any]:
+        """按查询条件汇总借支数据：记录数、借支总额、已冲抵金额"""
+        summary = await LoanDao.get_summary(query_db, query_object, data_scope_sql, user_id)
+        return ModelConverter.convert_to_camel_case(summary)
 
     @classmethod
     async def add_service(cls, query_db: AsyncSession, model: OaLoanBaseModel) -> CrudResponseModel:

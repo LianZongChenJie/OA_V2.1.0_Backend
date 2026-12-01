@@ -1,4 +1,9 @@
+import io
+import urllib.parse
+from datetime import datetime
+
 from fastapi import File, Form, Path, Query, Request, Response, UploadFile,Body
+from fastapi.responses import StreamingResponse
 from typing import Annotated
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql import ColumnElement
@@ -39,6 +44,49 @@ async def get_page_list(
     user_id = current_user.user.user_id
     result = await OaExpenseService.get_page_list_service(query_db,query_object,data_scope_sql,user_id,True)
     return ResponseUtil.success(model_content=result)
+
+@finance_expense_controller.get(
+    "/summary",
+    summary='获取报销管理汇总',
+    description='根据查询条件获取报销记录数、报销总额、已冲抵金额、需打款金额',
+    response_model=None,
+    dependencies=[UserInterfaceAuthDependency('finance:expense:list')],
+)
+async def get_expense_summary(
+    request: Request,
+    query_db: Annotated[AsyncSession, DBSessionDependency()],
+    query_object: Annotated[OaExpensePageQueryModel, Query()],
+    data_scope_sql: Annotated[ColumnElement, DataScopeDependency(OaExpense)],
+    current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
+) -> Response:
+    user_id = current_user.user.user_id
+    result = await OaExpenseService.get_summary_service(query_db, query_object, data_scope_sql, user_id)
+    return ResponseUtil.success(data=result)
+
+@finance_expense_controller.get(
+    "/export",
+    summary='导出报销管理列表',
+    description='根据查询条件导出报销管理列表',
+    response_model=None,
+    dependencies=[UserInterfaceAuthDependency('finance:expense:list')],
+)
+@Log(title='报销管理-导出', business_type=BusinessType.EXPORT)
+async def export_expense(
+    request: Request,
+    query_db: Annotated[AsyncSession, DBSessionDependency()],
+    query_object: Annotated[OaExpensePageQueryModel, Query()],
+    data_scope_sql: Annotated[ColumnElement, DataScopeDependency(OaExpense)],
+    current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
+) -> Response:
+    user_id = current_user.user.user_id
+    result = await OaExpenseService.export_list_service(query_db, query_object, data_scope_sql, user_id)
+    filename = f'报销管理_{datetime.now().strftime("%Y%m%d%H%M%S")}.xlsx'
+    encoded_filename = urllib.parse.quote(filename)
+    return StreamingResponse(
+        io.BytesIO(result),
+        media_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        headers={'Content-Disposition': f"attachment; filename*=UTF-8''{encoded_filename}"},
+    )
 
 @finance_expense_controller.get(
     "/user/list",
