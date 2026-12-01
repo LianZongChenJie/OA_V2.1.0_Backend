@@ -833,6 +833,7 @@ comment on table sys_job is '定时任务调度表';
 insert into sys_job values(1, '系统默认（无参）', 'default', 'default', 'module_task.scheduler_test.job', null,   null, '0/10 * * * * ?', '3', '1', '1', 'admin', current_timestamp, '', null, '');
 insert into sys_job values(2, '系统默认（有参）', 'default', 'default', 'module_task.scheduler_test.job', 'test', null, '0/15 * * * * ?', '3', '1', '1', 'admin', current_timestamp, '', null, '');
 insert into sys_job values(3, '系统默认（多参）', 'default', 'default', 'module_task.scheduler_test.job', 'new',  '{test: 111}', '0/20 * * * * ?', '3', '1', '1', 'admin', current_timestamp, '', null, '');
+insert into sys_job values(4, '简历满一周自动释放', 'default', 'default', 'module_task.resume_release_task.job', null, null, '0 0 1 * * ?', '3', '0', '0', 'admin', current_timestamp, '', null, '简历最近一次操作满 7 天，且状态为初始/已投递/未通过时，自动改为已释放');
 
 -- ----------------------------
 -- 16、定时任务调度日志表

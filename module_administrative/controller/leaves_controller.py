@@ -12,6 +12,7 @@ from common.enums import BusinessType
 from common.router import APIRouterPro
 from common.vo import DataResponseModel, PageResponseModel, ResponseBaseModel
 from module_administrative.entity.vo.leaves_vo import (
+    AddAndSubmitLeavesModel,
     AddLeavesModel,
     DeleteLeavesModel,
     EditLeavesModel,
@@ -78,7 +79,37 @@ async def add_leaves(
         result = await LeavesService.add_leaves_services(request, query_db, add_leaves, user_id, dept_id)
     
     logger.info(result.message)
-    return ResponseUtil.success(msg=result.message)
+    return ResponseUtil.success(msg=result.message, data=result.result)
+
+
+@leaves_controller.post(
+    '/addAndSubmit',
+    summary='新增/编辑请假并提交审批接口',
+    description='用于新增或编辑请假申请并直接提交审批，失败时不留草稿',
+    response_model=ResponseBaseModel,
+    dependencies=[UserInterfaceAuthDependency('oa:leaves:add')],
+)
+@ValidateFields(validate_model='add_and_submit_leaves')
+@Log(title='请假管理', business_type=BusinessType.INSERT)
+async def add_and_submit_leaves(
+        request: Request,
+        add_and_submit_leaves: AddAndSubmitLeavesModel,
+        query_db: Annotated[AsyncSession, DBSessionDependency()],
+        current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
+) -> Response:
+    if not current_user.user or not current_user.user.user_id:
+        logger.error('当前用户信息异常')
+        return ResponseUtil.error(msg='用户信息异常，请重新登录')
+
+    user_id = current_user.user.user_id
+    dept_id = current_user.user.dept_id if current_user.user.dept_id else 0
+
+    result = await LeavesService.add_and_submit_services(
+        request, query_db, add_and_submit_leaves, user_id, dept_id
+    )
+
+    logger.info(result.message)
+    return ResponseUtil.success(msg=result.message, data=result.result)
 
 
 @leaves_controller.delete(

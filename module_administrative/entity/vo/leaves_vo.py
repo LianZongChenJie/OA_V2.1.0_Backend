@@ -188,6 +188,15 @@ class EditLeavesModel(AddLeavesModel):
     pass
 
 
+class AddAndSubmitLeavesModel(AddLeavesModel):
+    """
+    新增/编辑请假并直接提交审批模型
+    """
+
+    flow_id: int = Field(description='审批流程 ID')
+    check_copy_uids: str | None = Field(default=None, description='抄送人 ID，逗号分隔')
+
+
 class DeleteLeavesModel(BaseModel):
     """
     删除请假模型

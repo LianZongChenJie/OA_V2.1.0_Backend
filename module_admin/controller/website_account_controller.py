@@ -24,6 +24,7 @@ from module_admin.entity.vo.website_account_vo import (
     EditWebsiteAccountModel, DeleteWebsiteAccountModel, SetWebsiteAccountStatusModel,
     WebsiteAccountImportResponseModel
 )
+from module_admin.dao.website_account_dao import WebsiteAccountDao
 from module_admin.service.website_account_service import WebsiteAccountService
 from exceptions.exception import ServiceException
 from utils.log_util import logger
@@ -91,6 +92,22 @@ async def get_website_account_list(
     except Exception as e:
         logger.error(f'获取网站账号列表失败：{str(e)}', exc_info=True)
         return ResponseUtil.error(msg=f'获取列表失败：{str(e)}')
+
+@tender_controller.get(
+    '/check_name',
+    summary='校验网站名称是否重复',
+    description='校验网站名称是否重复，编辑时排除当前记录',
+    response_model=DataResponseModel[bool],
+)
+async def check_website_name(
+    website_name: Annotated[str, Query(alias='websiteName', description='网站名称')],
+    query_db: Annotated[AsyncSession, DBSessionDependency()],
+    account_id: Annotated[int | None, Query(alias='id', description='当前记录ID')] = None,
+) -> Response:
+    """校验网站名称是否重复。"""
+    exists = await WebsiteAccountDao.is_website_name_exists(query_db, website_name, exclude_id=account_id)
+    return ResponseUtil.success(data=exists)
+
 
 @tender_controller.get(
     '/{account_id}',

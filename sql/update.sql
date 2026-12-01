@@ -715,3 +715,17 @@ WHERE `dict_type` = 'balance_status' AND `dict_value` = '2';
 COMMIT;
 -- balance_status_enum_color_fix_end
 
+
+-- resume_auto_release_job_start
+-- 简历满一周自动释放：新增定时任务配置（已存在则跳过）
+INSERT INTO `sys_job`
+  (`job_name`, `job_group`, `job_executor`, `invoke_target`, `job_args`, `job_kwargs`,
+   `cron_expression`, `misfire_policy`, `concurrent`, `status`, `create_by`, `create_time`, `remark`)
+SELECT
+  '简历满一周自动释放', 'default', 'default', 'module_task.resume_release_task.job', NULL, NULL,
+  '0 0 1 * * ?', '3', '0', '0', 'admin', sysdate(),
+  '简历最近一次操作满 7 天，且状态为初始/已投递/未通过时，自动改为已释放'
+WHERE NOT EXISTS (
+  SELECT 1 FROM `sys_job` WHERE `invoke_target` = 'module_task.resume_release_task.job'
+);
+-- resume_auto_release_job_end

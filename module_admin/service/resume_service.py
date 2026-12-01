@@ -90,7 +90,11 @@ class ResumeService:
     @classmethod
     async def add_resume_services(cls, query_db: AsyncSession, page_object: AddResumeModel) -> CrudResponseModel:
         """新增简历"""
-        # 身份证号唯一性校验
+        # 不允许直接新增已入职状态的简历
+        if page_object.status == '4':  # 已入职
+            raise ServiceException(message='不允许直接新增已录用状态的简历')
+
+        # 身份证号唯一性校验（DAO 中已排除「已释放」的历史数据）
         if page_object.idcard and page_object.idcard.strip():
             existing_resume = await ResumeDao.get_resume_by_idcard(query_db, page_object.idcard.strip())
             if existing_resume:
@@ -121,6 +125,10 @@ class ResumeService:
         if not resume_info:
             raise ServiceException(message=f'简历信息不存在，ID：{resume_id}')
 
+        # 已入职简历不允许释放
+        if resume_info.status == '4':  # 已入职
+            raise ServiceException(message='已入职简历不允许释放')
+
         try:
             await ResumeDao.release_resume_dao(query_db, resume_id, status)
             await query_db.commit()
@@ -135,6 +143,10 @@ class ResumeService:
         resume_info = await ResumeDao.get_resume_detail_by_id(query_db, page_object.id)
         if not resume_info:
             raise ServiceException(message=f'简历信息不存在，ID：{page_object.id}')
+
+        # 已入职 / 已释放的简历不支持编辑或重新上传附件
+        if resume_info.status in ('4', '5'):  # 已入职 / 已释放
+            raise ServiceException(message='该简历已归档或已录用，不支持编辑或重新上传附件')
 
         # 身份证号唯一性校验（排除当前简历）
         if page_object.idcard and page_object.idcard.strip():
@@ -273,9 +285,8 @@ class ResumeService:
         if not resume_info:
             raise ServiceException(message=f'简历信息不存在，ID：{page_object.resume_id}')
 
-        # 检查状态是否允许推荐，只有状态为 [0, 3, 5] 时允许推荐
-        # 0: 初始状态, 3: 未通过, 5: 已释放
-        allowed_status = ['0', '3', '5']
+        # 检查状态是否允许推荐：初始 / 未通过；已释放为历史数据，不再允许推荐
+        allowed_status = ['0', '3']  # 初始 / 未通过
         if resume_info.status not in allowed_status:
             raise ServiceException(message=f'当前状态为{resume_info.status}，不允许推荐')
 

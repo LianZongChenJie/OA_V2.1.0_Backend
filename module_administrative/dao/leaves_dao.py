@@ -1,7 +1,7 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
-from sqlalchemy import and_, func, select, update
+from sqlalchemy import and_, delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from common.vo import PageModel
@@ -148,3 +148,46 @@ class LeavesDao:
             .where(OaLeaves.id.in_([leaves.id]))
             .values(delete_time=delete_time, update_time=update_time)
         )
+
+    @classmethod
+    async def check_date_conflict(
+            cls, db: AsyncSession, admin_id: int, start_date: int, end_date: int, exclude_id: int | None = None
+    ) -> OaLeaves | None:
+        """
+        检查请假日期是否冲突（按整天粒度，仅审核中/审核通过占用日期）
+
+        :param db: orm 对象
+        :param admin_id: 申请人 ID
+        :param start_date: 新请假开始日期（秒级时间戳）
+        :param end_date: 新请假结束日期（秒级时间戳）
+        :param exclude_id: 编辑时排除的请假 ID
+        :return: 冲突的请假记录，无冲突返回 None
+        """
+        start_day = datetime.fromtimestamp(start_date).replace(hour=0, minute=0, second=0, microsecond=0)
+        end_day = datetime.fromtimestamp(end_date).replace(hour=0, minute=0, second=0, microsecond=0)
+        new_day_start = int(start_day.timestamp())
+        new_day_end = int((end_day + timedelta(days=1)).timestamp())
+
+        query = select(OaLeaves).where(
+            OaLeaves.admin_id == admin_id,
+            OaLeaves.delete_time == 0,
+            OaLeaves.check_status.in_([1, 2]),
+            OaLeaves.start_date < new_day_end,
+            OaLeaves.end_date > new_day_start,
+        )
+        if exclude_id:
+            query = query.where(OaLeaves.id != exclude_id)
+
+        result = (await db.execute(query.limit(1))).scalars().first()
+        return result
+
+    @classmethod
+    async def hard_delete_leaves(cls, db: AsyncSession, leaves_id: int) -> None:
+        """
+        物理删除请假记录（用于提交审批失败时的补偿回滚）
+
+        :param db: orm 对象
+        :param leaves_id: 请假 ID
+        """
+        await db.execute(delete(OaLeaves).where(OaLeaves.id == leaves_id))
+        await db.commit()

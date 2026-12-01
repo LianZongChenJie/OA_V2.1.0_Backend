@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Any, List
 
-from sqlalchemy import and_, select, update, delete
+from sqlalchemy import and_, select, update, delete, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from common.vo import PageModel
@@ -45,6 +45,20 @@ class WebsiteAccountDao:
         )
         result = (await db.execute(query)).scalars().first()
         return result
+
+    @classmethod
+    async def is_website_name_exists(
+        cls, db: AsyncSession, website_name: str, exclude_id: int | None = None
+    ) -> bool:
+        """校验网站名称是否已存在，排除软删除数据和指定ID。"""
+        query = select(func.count(OaWebsiteAccount.id)).where(
+            OaWebsiteAccount.delete_time == 0,
+            OaWebsiteAccount.website_name == website_name.strip(),
+        )
+        if exclude_id:
+            query = query.where(OaWebsiteAccount.id != exclude_id)
+        result = await db.execute(query)
+        return (result.scalar() or 0) > 0
 
     @classmethod
     async def add_website_account_dao(cls, db: AsyncSession, account: AddWebsiteAccountModel) -> OaWebsiteAccount:

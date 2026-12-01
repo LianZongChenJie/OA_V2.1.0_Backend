@@ -46,6 +46,12 @@ class WebsiteAccountService:
             cls, query_db: AsyncSession, account: AddWebsiteAccountModel
     ) -> CrudResponseModel:
         """新增网站账号"""
+        website_name = (account.website_name or '').strip()
+        if not website_name:
+            raise ServiceException(message='网站名称不能为空')
+        if await WebsiteAccountDao.is_website_name_exists(query_db, website_name):
+            raise ServiceException(message='网站名称已存在，不允许重复添加')
+
         try:
             await WebsiteAccountDao.add_website_account_dao(query_db, account)
             await query_db.commit()
@@ -62,6 +68,13 @@ class WebsiteAccountService:
         account_info = await WebsiteAccountDao.get_website_account_detail_by_id(query_db, account.id)
         if not account_info:
             raise ServiceException(message=f'网站账号信息不存在，ID：{account.id}')
+
+        if account.website_name is not None:
+            website_name = account.website_name.strip()
+            if not website_name:
+                raise ServiceException(message='网站名称不能为空')
+            if await WebsiteAccountDao.is_website_name_exists(query_db, website_name, exclude_id=account.id):
+                raise ServiceException(message='网站名称已存在，不允许重复添加')
 
         try:
             await WebsiteAccountDao.edit_website_account_dao(query_db, account)

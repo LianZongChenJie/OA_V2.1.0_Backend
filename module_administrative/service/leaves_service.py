@@ -9,12 +9,15 @@ from common.constant import CommonConstant
 from common.vo import CrudResponseModel, PageModel
 from exceptions.exception import ServiceException
 from module_administrative.dao.leaves_dao import LeavesDao
+from module_basicdata.entity.vo.public.flow_vo import OaFlowCheckBaseModel
+from module_basicdata.service.public.check_service import CheckService
 from module_admin.entity.do.user_do import SysUser
 from module_admin.entity.do.dept_do import SysDept
 from module_personnel.dao.flow_record_dao import FlowRecordDao
 from module_personnel.dao.flow_record_dao import FlowRecordDao
 from module_personnel.dao.flow_record_dao import FlowRecordDao
 from module_administrative.entity.vo.leaves_vo import (
+    AddAndSubmitLeavesModel,
     AddLeavesModel,
     DeleteLeavesModel,
     EditLeavesModel,
@@ -236,13 +239,118 @@ class LeavesService:
 
             logger.info(f"准备插入请假数据: admin_id={leaves_dict['admin_id']}, did={leaves_dict['did']}, types={leaves_dict.get('types')}, duration={leaves_dict.get('duration')}, reason={leaves_dict.get('reason')}")
 
-            await LeavesDao.add_leaves_dao(query_db, leaves_dict)
+            db_leaves = await LeavesDao.add_leaves_dao(query_db, leaves_dict)
+            new_leaves_id = db_leaves.id  # commit 前取值，避免 expire_on_commit 后在异步上下文中触发惰性加载
             await query_db.commit()
-            return CrudResponseModel(is_success=True, message='操作成功')
+            return CrudResponseModel(is_success=True, message='操作成功', result={'id': new_leaves_id})
         except Exception as e:
             await query_db.rollback()
             logger.error(f"新增请假失败: {str(e)}", exc_info=True)
             raise e
+
+    @classmethod
+    async def add_and_submit_services(
+            cls, request: Request, query_db: AsyncSession, page_object: AddAndSubmitLeavesModel,
+            user_id: int, dept_id: int
+    ) -> CrudResponseModel:
+        """
+        新增/编辑请假并直接提交审批（单接口）
+        失败时补偿删除请假记录，不留草稿。
+
+        :param request: Request 对象
+        :param query_db: orm 对象
+        :param page_object: 请假表单 + 审批参数
+        :param user_id: 当前用户 ID
+        :param dept_id: 当前用户部门 ID
+        :return: 操作结果
+        """
+        if not user_id or user_id <= 0:
+            raise ServiceException(message='当前用户信息异常，请重新登录')
+
+        start_date_value = cls._parse_date(page_object.start_date)
+        end_date_value = cls._parse_date(page_object.end_date)
+
+        if start_date_value <= 0 or end_date_value <= 0:
+            raise ServiceException(message='请选择正确的开始时间和结束时间')
+        if end_date_value < start_date_value:
+            raise ServiceException(message='结束时间不能早于开始时间')
+
+        conflict = await LeavesDao.check_date_conflict(
+            query_db, user_id, start_date_value, end_date_value, page_object.id
+        )
+        if conflict:
+            raise ServiceException(message='该时间段已有请假申请，请勿重复提交')
+
+        new_leaves_id = None
+        is_new = not (page_object.id and page_object.id > 0)
+        try:
+            current_time = int(datetime.now().timestamp())
+            leaves_dict = {
+                'types': page_object.types,
+                'start_date': start_date_value,
+                'end_date': end_date_value,
+                'start_span': page_object.start_span if page_object.start_span is not None else 0,
+                'end_span': page_object.end_span if page_object.end_span is not None else 0,
+                'duration': page_object.duration if page_object.duration is not None else 0.0,
+                'reason': page_object.reason,
+                'file_ids': page_object.file_ids if page_object.file_ids is not None else '',
+                'admin_id': user_id,
+                'did': dept_id if dept_id else 0,
+                'create_time': current_time,
+                'update_time': current_time,
+                'delete_time': 0,
+                'check_status': 0,
+                'check_flow_id': 0,
+                'check_step_sort': 0,
+                'check_uids': '',
+                'check_last_uid': '',
+                'check_history_uids': '',
+                'check_copy_uids': '',
+                'check_time': 0
+            }
+
+            if page_object.id and page_object.id > 0:
+                edit_dict = {k: v for k, v in leaves_dict.items()
+                             if k not in {'admin_id', 'did', 'create_time', 'delete_time', 'check_status'}}
+                edit_dict['update_time'] = current_time
+                await LeavesDao.edit_leaves_dao(query_db, page_object.id, edit_dict)
+                await query_db.commit()
+                new_leaves_id = page_object.id
+            else:
+                db_leaves = await LeavesDao.add_leaves_dao(query_db, leaves_dict)
+                new_leaves_id = db_leaves.id  # commit 前取值，避免 expire_on_commit 后惰性加载
+                await query_db.commit()
+
+            # OaFlowCheckBaseModel 使用 camelCase 别名，必须用别名构造，否则字段会被忽略
+            check_model = OaFlowCheckBaseModel(
+                content='提交审批',
+                actionId=new_leaves_id,
+                flowId=page_object.flow_id,
+                checkFiles='',
+                checkCopyUids=page_object.check_copy_uids or '',
+            )
+            await CheckService.submit_check(query_db, check_model, user_id)
+
+            return CrudResponseModel(is_success=True, message='提交审批成功', result={'id': new_leaves_id})
+        except Exception as e:
+            # 补偿删除：仅新增场景，提交审批失败时不留草稿记录；编辑场景保留原记录
+            if is_new and new_leaves_id:
+                try:
+                    await LeavesDao.hard_delete_leaves(query_db, new_leaves_id)
+                except Exception as delete_error:
+                    logger.error(f"补偿删除请假记录失败: id={new_leaves_id}, {str(delete_error)}", exc_info=True)
+            logger.error(f"新增并提交请假失败: {str(e)}", exc_info=True)
+            raise e
+
+    @staticmethod
+    def _parse_date(value) -> int:
+        """把日期（秒级时间戳或 ISO 字符串）解析为秒级时间戳"""
+        if isinstance(value, str) and ('-' in value or ':' in value):
+            try:
+                return int(datetime.fromisoformat(value).timestamp())
+            except ValueError:
+                return 0
+        return int(value) if value else 0
 
     @classmethod
     async def edit_leaves_services(

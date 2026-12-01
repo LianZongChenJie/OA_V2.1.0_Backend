@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import List, Optional, Tuple
 
 from sqlalchemy import select, update, delete, func, and_
@@ -88,10 +88,40 @@ class ResumeDao:
     @classmethod
     async def get_resume_by_idcard(cls, query_db: AsyncSession, idcard: str) -> Optional[ResumeInfo]:
         """
-        根据身份证号获取简历
+        根据身份证号获取简历（排除「已释放」的历史数据，允许重新上传）
         """
-        query = select(ResumeInfo).where(ResumeInfo.idcard == idcard, ResumeInfo.delete_time == 0)
+        query = select(ResumeInfo).where(
+            ResumeInfo.idcard == idcard,
+            ResumeInfo.delete_time == 0,
+            ResumeInfo.status != '5',  # 排除「已释放」的历史数据
+        )
         return (await query_db.execute(query)).scalars().first()
+
+    @classmethod
+    async def get_expire_resume_ids(cls, query_db: AsyncSession, cutoff: datetime) -> List[int]:
+        """
+        查询最近一次操作满一周、状态为初始/已投递/未通过、且未删除的简历 ID
+        """
+        result = await query_db.execute(
+            select(ResumeInfo.id).where(
+                ResumeInfo.delete_time == 0,              # 未删除
+                ResumeInfo.status.in_(['0', '1', '3']),   # 初始 / 已投递 / 未通过
+                ResumeInfo.update_time <= cutoff,         # 最近一次操作满一周（新增/推荐/面试/编辑均会更新）
+            )
+        )
+        return list(result.scalars().all())
+
+    @classmethod
+    async def batch_release_resume(cls, query_db: AsyncSession, resume_ids: List[int]) -> int:
+        """
+        批量释放简历（改为「已释放」）
+        """
+        result = await query_db.execute(
+            update(ResumeInfo)
+            .where(ResumeInfo.id.in_(resume_ids))
+            .values(status='5', update_time=datetime.now())  # 5 = 已释放
+        )
+        return result.rowcount or 0
 
     @classmethod
     async def get_resume_attachments(cls, query_db: AsyncSession, resume_id: int) -> List[ResumeAttachment]:
