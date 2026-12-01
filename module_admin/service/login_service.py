@@ -1,3 +1,4 @@
+import json
 import random
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -188,12 +189,16 @@ class LoginService:
         encoded_jwt = jwt.encode(to_encode, JwtConfig.jwt_secret_key, algorithm=JwtConfig.jwt_algorithm)
         return encoded_jwt
 
+    # 用户信息缓存常量：30 分钟有效期，提前 5 分钟触发刷新
+    _USER_CACHE_TTL = 1800
+    _USER_CACHE_REFRESH_MARGIN = 300
+
     @classmethod
     async def get_current_user(
         cls, request: Request = Request, token: str = Depends(oauth2_scheme), query_db: AsyncSession = Depends(get_db)
     ) -> CurrentUserModel:
         """
-        根据token获取当前用户信息
+        根据token获取当前用户信息（带Redis缓存，30分钟有效期，提前5分钟自动刷新）
 
         :param request: Request对象
         :param token: 用户token
@@ -201,9 +206,6 @@ class LoginService:
         :return: 当前用户信息对象
         :raise: 令牌异常AuthException
         """
-        # if token[:6] != 'Bearer':
-        #     logger.warning("用户token不合法")
-        #     raise AuthException(data="", message="用户token不合法")
         try:
             if token.startswith('Bearer'):
                 token = token.split(' ')[1]
@@ -217,64 +219,120 @@ class LoginService:
         except InvalidTokenError as e:
             logger.warning('用户token已失效，请重新登录')
             raise AuthException(data='', message='用户token已失效，请重新登录') from e
-        query_user = await UserDao.get_user_by_id(query_db, user_id=token_data.user_id)
+
+        redis_client = request.app.state.redis
+
+        # 1. 校验登录令牌（ACCESS_TOKEN 不做缓存，必须每次校验）
+        if AppConfig.app_same_time_login:
+            redis_token = await redis_client.get(f'{RedisInitKeyConfig.ACCESS_TOKEN.key}:{session_id}')
+        else:
+            redis_token = await redis_client.get(f'{RedisInitKeyConfig.ACCESS_TOKEN.key}:{token_data.user_id}')
+
+        if token != redis_token:
+            logger.warning('用户token已失效，请重新登录')
+            raise AuthException(data='', message='用户token已失效，请重新登录')
+
+        # 2. 续期 ACCESS_TOKEN
+        if AppConfig.app_same_time_login:
+            await redis_client.set(
+                f'{RedisInitKeyConfig.ACCESS_TOKEN.key}:{session_id}',
+                redis_token,
+                ex=timedelta(minutes=JwtConfig.jwt_redis_expire_minutes),
+            )
+        else:
+            await redis_client.set(
+                f'{RedisInitKeyConfig.ACCESS_TOKEN.key}:{token_data.user_id}',
+                redis_token,
+                ex=timedelta(minutes=JwtConfig.jwt_redis_expire_minutes),
+            )
+
+        # 3. 用户信息缓存：命中且不临近过期直接返回，否则查 DB 并刷新缓存
+        cache_key = f'{RedisInitKeyConfig.USER_INFO.key}:{token_data.user_id}'
+        current_user = await cls._try_load_user_cache(redis_client, cache_key)
+        if current_user is not None:
+            RequestContext.set_current_user(current_user)
+            return current_user
+
+        # 4. 查询 DB 组装用户信息
+        current_user = await cls._build_current_user(query_db, token_data.user_id, request)
+
+        # 5. 写入 Redis 缓存
+        await cls._save_user_cache(redis_client, cache_key, current_user)
+
+        RequestContext.set_current_user(current_user)
+        return current_user
+
+    @classmethod
+    async def _try_load_user_cache(cls, redis_client, cache_key: str) -> CurrentUserModel | None:
+        """
+        尝试从 Redis 加载用户信息缓存。若命中且剩余有效期 > 刷新阈值则直接返回；
+        若命中但临近过期则返回 None 让上层走刷新流程。
+        """
+        try:
+            cached_raw = await redis_client.get(cache_key)
+            if not cached_raw:
+                return None
+            ttl = await redis_client.ttl(cache_key)
+            if ttl > cls._USER_CACHE_REFRESH_MARGIN:
+                current_user = CurrentUserModel.model_validate(json.loads(cached_raw))
+                logger.debug(f'命中用户信息缓存: key={cache_key}, ttl={ttl}s')
+                return current_user
+            logger.debug(f'用户信息缓存临近过期(ttl={ttl}s)，走刷新流程: key={cache_key}')
+            return None
+        except Exception as e:
+            logger.warning(f'Redis读取用户缓存异常，降级查询DB: {e}')
+            return None
+
+    @classmethod
+    async def _save_user_cache(cls, redis_client, cache_key: str, current_user: CurrentUserModel) -> None:
+        """将 CurrentUserModel 序列化后写入 Redis。"""
+        try:
+            payload = json.dumps(
+                current_user.model_dump(by_alias=True, mode='json'), ensure_ascii=False
+            )
+            await redis_client.set(cache_key, payload, ex=cls._USER_CACHE_TTL)
+            logger.debug(f'用户信息已缓存: key={cache_key}, ttl={cls._USER_CACHE_TTL}s')
+        except Exception as e:
+            logger.warning(f'Redis写入用户缓存异常: {e}')
+
+    @classmethod
+    async def _build_current_user(
+        cls, query_db: AsyncSession, user_id: int, request: Request
+    ) -> CurrentUserModel:
+        """查询数据库并组装 CurrentUserModel。"""
+        query_user = await UserDao.get_user_by_id(query_db, user_id=user_id)
         if query_user.get('user_basic_info') is None:
             logger.warning('用户token不合法')
             raise AuthException(data='', message='用户token不合法')
-        if AppConfig.app_same_time_login:
-            redis_token = await request.app.state.redis.get(f'{RedisInitKeyConfig.ACCESS_TOKEN.key}:{session_id}')
+
+        role_id_list = [item.role_id for item in query_user.get('user_role_info')]
+        if 1 in role_id_list:  # noqa: SIM108
+            permissions = ['*:*:*']
         else:
-            # 此方法可实现同一账号同一时间只能登录一次
-            redis_token = await request.app.state.redis.get(
-                f'{RedisInitKeyConfig.ACCESS_TOKEN.key}:{query_user.get("user_basic_info").user_id}'
-            )
-        if token == redis_token:
-            if AppConfig.app_same_time_login:
-                await request.app.state.redis.set(
-                    f'{RedisInitKeyConfig.ACCESS_TOKEN.key}:{session_id}',
-                    redis_token,
-                    ex=timedelta(minutes=JwtConfig.jwt_redis_expire_minutes),
-                )
-            else:
-                await request.app.state.redis.set(
-                    f'{RedisInitKeyConfig.ACCESS_TOKEN.key}:{query_user.get("user_basic_info").user_id}',
-                    redis_token,
-                    ex=timedelta(minutes=JwtConfig.jwt_redis_expire_minutes),
-                )
+            permissions = [row.perms for row in query_user.get('user_menu_info')]
+        post_ids = ','.join([str(row.post_id) for row in query_user.get('user_post_info')])
+        role_ids = ','.join([str(row.role_id) for row in query_user.get('user_role_info')])
+        roles = [row.role_key for row in query_user.get('user_role_info')]
+        is_default_modify_pwd = await cls.__init_password_is_modify(
+            request, query_user.get('user_basic_info').pwd_update_date
+        )
+        is_password_expired = await cls.__password_is_expired(
+            request, query_user.get('user_basic_info').pwd_update_date
+        )
 
-            role_id_list = [item.role_id for item in query_user.get('user_role_info')]
-            if 1 in role_id_list:  # noqa: SIM108
-                permissions = ['*:*:*']
-            else:
-                permissions = [row.perms for row in query_user.get('user_menu_info')]
-            post_ids = ','.join([str(row.post_id) for row in query_user.get('user_post_info')])
-            role_ids = ','.join([str(row.role_id) for row in query_user.get('user_role_info')])
-            roles = [row.role_key for row in query_user.get('user_role_info')]
-            is_default_modify_pwd = await cls.__init_password_is_modify(
-                request, query_user.get('user_basic_info').pwd_update_date
-            )
-            is_password_expired = await cls.__password_is_expired(
-                request, query_user.get('user_basic_info').pwd_update_date
-            )
-
-            current_user = CurrentUserModel(
-                permissions=permissions,
-                roles=roles,
-                user=UserInfoModel(
-                    **CamelCaseUtil.transform_result(query_user.get('user_basic_info')),
-                    postIds=post_ids,
-                    roleIds=role_ids,
-                    dept=CamelCaseUtil.transform_result(query_user.get('user_dept_info')),
-                    role=CamelCaseUtil.transform_result(query_user.get('user_role_info')),
-                ),
-                isDefaultModifyPwd=is_default_modify_pwd,
-                isPasswordExpired=is_password_expired,
-            )
-            # 设置当前用户信息到上下文
-            RequestContext.set_current_user(current_user)
-            return current_user
-        logger.warning('用户token已失效，请重新登录')
-        raise AuthException(data='', message='用户token已失效，请重新登录')
+        return CurrentUserModel(
+            permissions=permissions,
+            roles=roles,
+            user=UserInfoModel(
+                **CamelCaseUtil.transform_result(query_user.get('user_basic_info')),
+                postIds=post_ids,
+                roleIds=role_ids,
+                dept=CamelCaseUtil.transform_result(query_user.get('user_dept_info')),
+                role=CamelCaseUtil.transform_result(query_user.get('user_role_info')),
+            ),
+            isDefaultModifyPwd=is_default_modify_pwd,
+            isPasswordExpired=is_password_expired,
+        )
 
     @classmethod
     async def __init_password_is_modify(cls, request: Request, pwd_update_date: datetime) -> bool:
