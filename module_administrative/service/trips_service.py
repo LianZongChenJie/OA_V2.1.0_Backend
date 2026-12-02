@@ -10,7 +10,10 @@ from exceptions.exception import ServiceException
 from module_administrative.dao.trips_dao import TripsDao
 from module_admin.entity.do.user_do import SysUser
 from module_admin.entity.do.dept_do import SysDept
+from module_basicdata.entity.vo.public.flow_vo import OaFlowCheckBaseModel
+from module_basicdata.service.public.check_service import CheckService
 from module_administrative.entity.vo.trips_vo import (
+    AddAndSubmitTripsModel,
     AddTripsModel,
     DeleteTripsModel,
     EditTripsModel,
@@ -233,6 +236,95 @@ class TripsService:
             await query_db.rollback()
             logger.error(f"新增出差失败: {str(e)}", exc_info=True)
             raise e
+
+    @classmethod
+    async def add_and_submit_services(
+            cls, request: Request, query_db: AsyncSession, page_object: AddAndSubmitTripsModel,
+            user_id: int, dept_id: int
+    ) -> CrudResponseModel:
+        """新增/编辑出差并直接提交审批（单接口），失败时补偿删除不留草稿"""
+        if not user_id or user_id <= 0:
+            raise ServiceException(message='当前用户信息异常，请重新登录')
+
+        start_date_value = cls._parse_date(page_object.start_date)
+        end_date_value = cls._parse_date(page_object.end_date)
+        if start_date_value <= 0 or end_date_value <= 0:
+            raise ServiceException(message='请选择正确的开始时间和结束时间')
+        if end_date_value < start_date_value:
+            raise ServiceException(message='结束时间不能早于开始时间')
+
+        conflict = await TripsDao.check_date_conflict(
+            query_db, user_id, start_date_value, end_date_value, page_object.id
+        )
+        if conflict:
+            raise ServiceException(message='该时间段已有出差申请，请勿重复提交')
+
+        new_trips_id = None
+        is_new = not (page_object.id and page_object.id > 0)
+        try:
+            current_time = int(datetime.now().timestamp())
+            trips_dict = {
+                'start_date': start_date_value,
+                'end_date': end_date_value,
+                'start_span': page_object.start_span if page_object.start_span is not None else 0,
+                'end_span': page_object.end_span if page_object.end_span is not None else 0,
+                'duration': page_object.duration if page_object.duration is not None else 0.0,
+                'reason': page_object.reason,
+                'file_ids': page_object.file_ids if page_object.file_ids is not None else '',
+                'admin_id': user_id,
+                'did': dept_id if dept_id else 0,
+                'create_time': current_time,
+                'update_time': current_time,
+                'delete_time': 0,
+                'check_status': 0,
+                'check_flow_id': 0,
+                'check_step_sort': 0,
+                'check_uids': '',
+                'check_last_uid': '',
+                'check_history_uids': '',
+                'check_copy_uids': '',
+                'check_time': 0
+            }
+
+            if not is_new:
+                edit_dict = {k: v for k, v in trips_dict.items()
+                             if k not in {'admin_id', 'did', 'create_time', 'delete_time', 'check_status'}}
+                edit_dict['update_time'] = current_time
+                await TripsDao.edit_trips_dao(query_db, page_object.id, edit_dict)
+                await query_db.commit()
+                new_trips_id = page_object.id
+            else:
+                db_trips = await TripsDao.add_trips_dao(query_db, trips_dict)
+                new_trips_id = db_trips.id
+                await query_db.commit()
+
+            check_model = OaFlowCheckBaseModel(
+                content='提交审批',
+                actionId=new_trips_id,
+                flowId=page_object.flow_id,
+                checkFiles='',
+                checkCopyUids=page_object.check_copy_uids or '',
+            )
+            await CheckService.submit_check(query_db, check_model, user_id)
+
+            return CrudResponseModel(is_success=True, message='提交审批成功', result={'id': new_trips_id})
+        except Exception as e:
+            if is_new and new_trips_id:
+                try:
+                    await TripsDao.hard_delete_trips(query_db, new_trips_id)
+                except Exception as delete_error:
+                    logger.error(f"补偿删除出差记录失败: id={new_trips_id}, {str(delete_error)}", exc_info=True)
+            logger.error(f"新增并提交出差失败: {str(e)}", exc_info=True)
+            raise e
+
+    @staticmethod
+    def _parse_date(value) -> int:
+        if isinstance(value, str) and ('-' in value or ':' in value):
+            try:
+                return int(datetime.fromisoformat(value).timestamp())
+            except ValueError:
+                return 0
+        return int(value) if value else 0
 
     @classmethod
     async def edit_trips_services(

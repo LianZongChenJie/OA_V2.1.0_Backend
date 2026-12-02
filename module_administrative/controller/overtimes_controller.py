@@ -12,6 +12,7 @@ from common.enums import BusinessType
 from common.router import APIRouterPro
 from common.vo import DataResponseModel, PageResponseModel, ResponseBaseModel
 from module_administrative.entity.vo.overtimes_vo import (
+    AddAndSubmitOvertimesModel,
     AddOvertimesModel,
     DeleteOvertimesModel,
     EditOvertimesModel,
@@ -77,6 +78,36 @@ async def add_overtimes(
     logger.info(add_overtimes_result.message)
 
     return ResponseUtil.success(msg=add_overtimes_result.message)
+
+
+@overtimes_controller.post(
+    '/addAndSubmit',
+    summary='新增/编辑加班并提交审批接口',
+    description='用于新增或编辑加班申请并直接提交审批，失败时不留草稿',
+    response_model=ResponseBaseModel,
+    dependencies=[UserInterfaceAuthDependency('system:overtimes:add')],
+)
+@ValidateFields(validate_model='add_and_submit_overtimes')
+@Log(title='加班记录管理', business_type=BusinessType.INSERT)
+async def add_and_submit_overtimes(
+        request: Request,
+        add_and_submit_overtimes: AddAndSubmitOvertimesModel,
+        query_db: Annotated[AsyncSession, DBSessionDependency()],
+        current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
+) -> Response:
+    if not current_user.user or not current_user.user.user_id:
+        logger.error('当前用户信息异常')
+        return ResponseUtil.error(msg='用户信息异常，请重新登录')
+
+    user_id = current_user.user.user_id
+    dept_id = current_user.user.dept_id if current_user.user.dept_id else 0
+
+    result = await OvertimesService.add_and_submit_services(
+        request, query_db, add_and_submit_overtimes, user_id, dept_id
+    )
+    logger.info(result.message)
+
+    return ResponseUtil.success(msg=result.message, data=result.result)
 
 
 @overtimes_controller.put(

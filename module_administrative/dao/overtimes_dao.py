@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import and_, select, update, or_
+from sqlalchemy import and_, delete, select, update, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from common.vo import PageModel
@@ -152,3 +152,26 @@ class OvertimesDao:
             .where(OaOvertimes.id == overtimes_id)
             .values(delete_time=int(datetime.now().timestamp()))
         )
+
+    @classmethod
+    async def check_date_conflict(
+            cls, db: AsyncSession, admin_id: int, start_date: int, end_date: int, exclude_id: int | None = None
+    ) -> OaOvertimes | None:
+        """检查加班时间是否冲突（精确时间段重叠，仅审核中/审核通过占用）"""
+        query = select(OaOvertimes).where(
+            OaOvertimes.admin_id == admin_id,
+            OaOvertimes.delete_time == 0,
+            OaOvertimes.check_status.in_([1, 2]),
+            OaOvertimes.start_date < end_date,
+            OaOvertimes.end_date > start_date,
+        )
+        if exclude_id:
+            query = query.where(OaOvertimes.id != exclude_id)
+
+        return (await db.execute(query.limit(1))).scalars().first()
+
+    @classmethod
+    async def hard_delete_overtimes(cls, db: AsyncSession, overtimes_id: int) -> None:
+        """物理删除加班记录（提交审批失败时的补偿回滚）"""
+        await db.execute(delete(OaOvertimes).where(OaOvertimes.id == overtimes_id))
+        await db.commit()

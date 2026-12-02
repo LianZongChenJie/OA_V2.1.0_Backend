@@ -1,7 +1,7 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from common.vo import PageModel
@@ -145,3 +145,31 @@ class TripsDao:
             .where(OaTrips.id.in_([trips.id]))
             .values(delete_time=delete_time, update_time=update_time)
         )
+
+    @classmethod
+    async def check_date_conflict(
+            cls, db: AsyncSession, admin_id: int, start_date: int, end_date: int, exclude_id: int | None = None
+    ) -> OaTrips | None:
+        """检查出差日期是否冲突（按整天粒度，仅审核中/审核通过占用）"""
+        start_day = datetime.fromtimestamp(start_date).replace(hour=0, minute=0, second=0, microsecond=0)
+        end_day = datetime.fromtimestamp(end_date).replace(hour=0, minute=0, second=0, microsecond=0)
+        new_day_start = int(start_day.timestamp())
+        new_day_end = int((end_day + timedelta(days=1)).timestamp())
+
+        query = select(OaTrips).where(
+            OaTrips.admin_id == admin_id,
+            OaTrips.delete_time == 0,
+            OaTrips.check_status.in_([1, 2]),
+            OaTrips.start_date < new_day_end,
+            OaTrips.end_date > new_day_start,
+        )
+        if exclude_id:
+            query = query.where(OaTrips.id != exclude_id)
+
+        return (await db.execute(query.limit(1))).scalars().first()
+
+    @classmethod
+    async def hard_delete_trips(cls, db: AsyncSession, trips_id: int) -> None:
+        """物理删除出差记录（提交审批失败时的补偿回滚）"""
+        await db.execute(delete(OaTrips).where(OaTrips.id == trips_id))
+        await db.commit()

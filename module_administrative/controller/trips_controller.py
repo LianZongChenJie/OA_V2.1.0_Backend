@@ -12,6 +12,7 @@ from common.enums import BusinessType
 from common.router import APIRouterPro
 from common.vo import DataResponseModel, PageResponseModel, ResponseBaseModel
 from module_administrative.entity.vo.trips_vo import (
+    AddAndSubmitTripsModel,
     AddTripsModel,
     DeleteTripsModel,
     EditTripsModel,
@@ -79,6 +80,36 @@ async def add_trips(
 
     logger.info(result.message)
     return ResponseUtil.success(msg=result.message)
+
+
+@trips_controller.post(
+    '/addAndSubmit',
+    summary='新增/编辑出差并提交审批接口',
+    description='用于新增或编辑出差申请并直接提交审批，失败时不留草稿',
+    response_model=ResponseBaseModel,
+    dependencies=[UserInterfaceAuthDependency('oa:trips:add')],
+)
+@ValidateFields(validate_model='add_and_submit_trips')
+@Log(title='出差管理', business_type=BusinessType.INSERT)
+async def add_and_submit_trips(
+        request: Request,
+        add_and_submit_trips: AddAndSubmitTripsModel,
+        query_db: Annotated[AsyncSession, DBSessionDependency()],
+        current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
+) -> Response:
+    if not current_user.user or not current_user.user.user_id:
+        logger.error('当前用户信息异常')
+        return ResponseUtil.error(msg='用户信息异常，请重新登录')
+
+    user_id = current_user.user.user_id
+    dept_id = current_user.user.dept_id if current_user.user.dept_id else 0
+
+    result = await TripsService.add_and_submit_services(
+        request, query_db, add_and_submit_trips, user_id, dept_id
+    )
+
+    logger.info(result.message)
+    return ResponseUtil.success(msg=result.message, data=result.result)
 
 
 @trips_controller.delete(

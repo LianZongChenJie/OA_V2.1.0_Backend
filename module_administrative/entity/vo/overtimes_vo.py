@@ -164,6 +164,15 @@ class EditOvertimesModel(AddOvertimesModel):
     pass
 
 
+class AddAndSubmitOvertimesModel(AddOvertimesModel):
+    """
+    新增/编辑加班并直接提交审批模型
+    """
+
+    flow_id: int = Field(description='审批流程 ID')
+    check_copy_uids: str | None = Field(default=None, description='抄送人 ID，逗号分隔')
+
+
 class DeleteOvertimesModel(BaseModel):
     """
     删除加班记录模型

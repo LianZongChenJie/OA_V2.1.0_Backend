@@ -153,6 +153,15 @@ class EditTripsModel(AddTripsModel):
     pass
 
 
+class AddAndSubmitTripsModel(AddTripsModel):
+    """
+    新增/编辑出差并直接提交审批模型
+    """
+
+    flow_id: int = Field(description='审批流程 ID')
+    check_copy_uids: str | None = Field(default=None, description='抄送人 ID，逗号分隔')
+
+
 class DeleteTripsModel(BaseModel):
     """
     删除出差模型

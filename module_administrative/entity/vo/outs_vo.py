@@ -129,6 +129,15 @@ class EditOutsModel(AddOutsModel):
     pass
 
 
+class AddAndSubmitOutsModel(AddOutsModel):
+    """
+    新增/编辑外出并直接提交审批模型
+    """
+
+    flow_id: int = Field(description='审批流程 ID')
+    check_copy_uids: str | None = Field(default=None, description='抄送人 ID，逗号分隔')
+
+
 class DeleteOutsModel(BaseModel):
     """
     删除外出模型

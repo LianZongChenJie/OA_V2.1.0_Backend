@@ -12,7 +12,10 @@ from module_admin.entity.do.dept_do import SysDept
 from common.vo import CrudResponseModel, PageModel
 from exceptions.exception import ServiceException
 from module_administrative.dao.overtimes_dao import OvertimesDao
+from module_basicdata.entity.vo.public.flow_vo import OaFlowCheckBaseModel
+from module_basicdata.service.public.check_service import CheckService
 from module_administrative.entity.vo.overtimes_vo import (
+    AddAndSubmitOvertimesModel,
     AddOvertimesModel,
     DeleteOvertimesModel,
     EditOvertimesModel,
@@ -22,6 +25,7 @@ from module_administrative.entity.vo.overtimes_vo import (
 from module_personnel.dao.flow_record_dao import FlowRecordDao
 from utils.camel_converter import ModelConverter
 from utils.common_util import CamelCaseUtil
+from utils.log_util import logger
 
 
 class OvertimesService:
@@ -189,6 +193,93 @@ class OvertimesService:
         except Exception as e:
             await query_db.rollback()
             raise e
+
+    @classmethod
+    async def add_and_submit_services(
+            cls, request: Request, query_db: AsyncSession, page_object: AddAndSubmitOvertimesModel,
+            user_id: int, dept_id: int
+    ) -> CrudResponseModel:
+        """新增/编辑加班并直接提交审批（单接口），失败时补偿删除不留草稿"""
+        if not user_id or user_id <= 0:
+            raise ServiceException(message='当前用户信息异常，请重新登录')
+
+        start_date_value = cls._parse_date(page_object.start_date)
+        end_date_value = cls._parse_date(page_object.end_date)
+        if start_date_value <= 0 or end_date_value <= 0:
+            raise ServiceException(message='请选择正确的开始时间和结束时间')
+        if end_date_value < start_date_value:
+            raise ServiceException(message='结束时间不能早于开始时间')
+
+        # 加班按精确时间段重叠查重
+        conflict = await OvertimesDao.check_date_conflict(
+            query_db, user_id, start_date_value, end_date_value, page_object.id
+        )
+        if conflict:
+            raise ServiceException(message='该时间段已有加班申请，请勿重复提交')
+
+        new_overtimes_id = None
+        is_new = not (page_object.id and page_object.id > 0)
+        try:
+            current_time = int(datetime.now().timestamp())
+            overtimes_data = page_object.model_dump(
+                exclude_unset=True,
+                exclude={'flow_id', 'check_copy_uids', 'admin_name', 'dept_name', 'check_name', 'records'}
+            )
+            overtimes_data['start_date'] = start_date_value
+            overtimes_data['end_date'] = end_date_value
+            overtimes_data['create_time'] = current_time
+            overtimes_data['update_time'] = current_time
+            overtimes_data['delete_time'] = 0
+            overtimes_data['admin_id'] = user_id
+            overtimes_data['did'] = dept_id
+            overtimes_data.setdefault('check_status', 0)
+            overtimes_data.setdefault('check_flow_id', 0)
+            overtimes_data.setdefault('check_step_sort', 0)
+            overtimes_data.setdefault('check_uids', '')
+            overtimes_data.setdefault('check_last_uid', '')
+            overtimes_data.setdefault('check_history_uids', '')
+            overtimes_data.setdefault('check_copy_uids', '')
+            overtimes_data.setdefault('check_time', 0)
+
+            if not is_new:
+                edit_dict = {k: v for k, v in overtimes_data.items()
+                             if k not in {'admin_id', 'did', 'create_time', 'delete_time', 'check_status'}}
+                edit_dict['update_time'] = current_time
+                await OvertimesDao.edit_overtimes_dao(query_db, page_object.id, edit_dict)
+                await query_db.commit()
+                new_overtimes_id = page_object.id
+            else:
+                db_overtimes = await OvertimesDao.add_overtimes_dao(query_db, overtimes_data)
+                new_overtimes_id = db_overtimes.id
+                await query_db.commit()
+
+            check_model = OaFlowCheckBaseModel(
+                content='提交审批',
+                actionId=new_overtimes_id,
+                flowId=page_object.flow_id,
+                checkFiles='',
+                checkCopyUids=page_object.check_copy_uids or '',
+            )
+            await CheckService.submit_check(query_db, check_model, user_id)
+
+            return CrudResponseModel(is_success=True, message='提交审批成功', result={'id': new_overtimes_id})
+        except Exception as e:
+            if is_new and new_overtimes_id:
+                try:
+                    await OvertimesDao.hard_delete_overtimes(query_db, new_overtimes_id)
+                except Exception as delete_error:
+                    logger.error(f"补偿删除加班记录失败: id={new_overtimes_id}, {str(delete_error)}", exc_info=True)
+            logger.error(f"新增并提交加班失败: {str(e)}", exc_info=True)
+            raise e
+
+    @staticmethod
+    def _parse_date(value) -> int:
+        if isinstance(value, str) and ('-' in value or ':' in value):
+            try:
+                return int(datetime.fromisoformat(value).timestamp())
+            except ValueError:
+                return 0
+        return int(value) if value else 0
 
     @classmethod
     async def edit_overtimes_services(
