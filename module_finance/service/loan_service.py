@@ -14,7 +14,7 @@ from common.vo import PageModel, CrudResponseModel
 from datetime import datetime
 from utils.camel_converter import ModelConverter
 from utils.excel_util import ExcelUtil
-from utils.timeformat import int_time
+from utils.timeformat import int_time, format_date, format_month
 
 
 LOAN_TYPES_MAP = {1: '日常备用金', 2: '项目预支款'}
@@ -22,6 +22,7 @@ BALANCE_STATUS_MAP = {0: '待冲账', 1: '部分冲账', 2: '已冲账'}
 PAY_STATUS_MAP = {0: '待打款', 1: '已打款'}
 BACK_STATUS_MAP = {0: '待还款', 1: '已还款'}
 CHECK_STATUS_MAP = {0: '待审核', 1: '审核中', 2: '审核通过', 3: '审核不通过', 4: '撤销审核'}
+FLOW_RECORD_STATUS_MAP = {0: '提交', 1: '审核通过', 2: '审核通过', 3: '审核拒绝', 4: '撤销'}
 
 # 导出字段映射：数据字段 -> Excel 表头
 LOAN_EXPORT_FIELD_MAP = {
@@ -131,6 +132,98 @@ class OaLoanService:
 
 
     @classmethod
+    async def _get_offset_records(cls, query_db: AsyncSession, loan_id: int) -> list[dict[str, Any]]:
+        """获取借支的冲抵记录"""
+        rows = await LoanDao.get_offset_records(query_db, loan_id)
+        records = []
+        for row in rows:
+            row = dict(row)
+            records.append({
+                'cost': f"{row['cost'] or 0:.2f}",
+                'balance_cost': f"{row['balance_cost'] or 0:.2f}",
+                'pay_amount': f"{row['pay_amount'] or 0:.2f}",
+                'code': row['code'],
+                'expense_time': format_date(row['expense_time']),
+                'income_month': format_month(row['income_month']),
+            })
+        return records
+
+    @classmethod
+    async def _build_approval(cls, query_db: AsyncSession, info: dict[str, Any],
+                              check_records: list[dict[str, Any]] | None) -> dict[str, Any]:
+        """构建详情页/审批单导出所需的审批数据"""
+        check_status = info.get('check_status')
+        check_uids = [u for u in str(info.get('check_uids') or '').split(',') if u]
+        copy_uids = [u for u in str(info.get('check_copy_uids') or '').split(',') if u]
+
+        records = []
+        for record in check_records or []:
+            records.append({
+                'time': (record.get('check_time') or '')[:16],
+                'user_name': record.get('check_user') or '',
+                'action': FLOW_RECORD_STATUS_MAP.get(record.get('check_status'), ''),
+                'opinion': record.get('content') or '',
+                'step_id': record.get('step_id'),
+                'check_status': record.get('check_status'),
+            })
+        # 审批记录按时间正序展示
+        records.reverse()
+
+        steps = await LoanDao.get_flow_steps(query_db, info.get('id'), info.get('check_flow_id'))
+        user_ids = {int(u) for u in check_uids + copy_uids if u.isdigit()}
+        for step in steps:
+            user_ids.update(int(u) for u in str(step.check_uids or '').split(',') if u.isdigit())
+        name_map = await LoanDao.get_user_nick_names(query_db, user_ids)
+
+        flow_nodes = [{'user_name': info.get('admin_name') or '-', 'action': '创建'}]
+        for step in steps:
+            step_records = [r for r in records if r['step_id'] == step.id]
+            approved = [r for r in step_records if r['check_status'] in (1, 2)]
+            rejected = [r for r in step_records if r['check_status'] == 3]
+            if approved:
+                action = '通过'
+                names = '、'.join(r['user_name'] for r in approved)
+            elif rejected:
+                action = '拒绝'
+                names = '、'.join(r['user_name'] for r in rejected)
+            else:
+                if check_status == 2:
+                    action = '通过'
+                elif check_status == 3:
+                    action = '拒绝'
+                elif check_status == 4:
+                    action = '撤销'
+                else:
+                    action = '待审批'
+                names = '、'.join(
+                    name_map.get(int(u), '') for u in str(step.check_uids or '').split(',') if u.isdigit()
+                )
+            flow_nodes.append({'user_name': names or step.flow_name, 'action': action})
+
+        current_approver = '-'
+        if check_status in (0, 1) and check_uids:
+            current_approver = '、'.join(name_map.get(int(u), '') for u in check_uids if u.isdigit()) or '-'
+        copy_user = '、'.join(name_map.get(int(u), '') for u in copy_uids if u.isdigit()) or '-'
+
+        display_records = [
+            {key: record[key] for key in ('time', 'user_name', 'action', 'opinion')}
+            for record in records
+        ]
+        # 审批单不展示申请人提交记录
+        print_records = [
+            {key: record[key] for key in ('time', 'user_name', 'action', 'opinion')}
+            for record in records if record['check_status'] != 0
+        ]
+        return {
+            'status_text': CHECK_STATUS_MAP.get(check_status, ''),
+            'current_approver': current_approver,
+            'copy_user': copy_user,
+            'flow_nodes': flow_nodes,
+            'records': display_records,
+            'print_records': print_records,
+        }
+
+    @classmethod
     async def get_info_service(cls, query_db: \
             AsyncSession, id: int) -> dict[str, Any]:
         try:
@@ -144,6 +237,10 @@ class OaLoanService:
             info.pop('OaLoan')
             detail.update(info)
             detail['records'] = check_records
+            detail['types_text'] = LOAN_TYPES_MAP.get(info['types'], info['types'])
+            detail['company_name'] = await LoanDao.get_enterprise_title(query_db, info['subject_id'])
+            detail['offset_records'] = await cls._get_offset_records(query_db, info['id'])
+            detail['approval'] = await cls._build_approval(query_db, info, check_records)
             if info['file_ids'] != '' and info['file_ids'] is not None:
                 file_ids = info['file_ids'].split(',')
             else:

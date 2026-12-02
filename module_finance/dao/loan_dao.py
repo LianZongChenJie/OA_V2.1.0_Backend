@@ -8,6 +8,9 @@ from module_admin.entity.do.user_do import SysUser
 from utils.page_util import PageUtil
 from module_finance.entity.vo.loan_vo import OaLoanBaseModel, OaLoanPageQueryModel, OaLoanQueryModel
 from module_finance.entity.do.loan_do import OaLoan
+from module_finance.entity.do.expense_do import OaExpense
+from module_basicdata.entity.do.public.flow_step_do import OaFlowStep
+from module_basicdata.entity.do.public.enterprise_do import OaEnterprise
 from typing import Any
 from datetime import datetime
 
@@ -188,13 +191,71 @@ class LoanDao:
                         admin.nick_name.label('admin_name'),
                         dept.dept_name.label('dept_name'),
                         )
-        .join(pay, OaLoan.admin_id == pay.user_id, isouter=True)
-        .join(admin, OaLoan.pay_admin_id == admin.user_id, isouter=True)
+        .join(pay, OaLoan.pay_admin_id == pay.user_id, isouter=True)
+        .join(admin, OaLoan.admin_id == admin.user_id, isouter=True)
          .join(dept, OaLoan.did == dept.dept_id, isouter=True)
         .where(
             OaLoan.id == id))
         info = await db.execute(query)
         return info.mappings().first()
+
+    @classmethod
+    async def get_offset_records(cls, db: AsyncSession, loan_id: int) -> list[dict[str, Any]]:
+        """获取借支的冲抵记录（审核通过的报销单）"""
+        query = (
+            select(
+                OaExpense.id,
+                OaExpense.code,
+                OaExpense.cost,
+                OaExpense.balance_cost,
+                OaExpense.pay_amount,
+                OaExpense.expense_time,
+                OaExpense.income_month,
+            )
+            .where(
+                OaExpense.loan_id == loan_id,
+                OaExpense.delete_time == 0,
+                OaExpense.check_status == 2,
+            )
+            .order_by(desc(OaExpense.expense_time), desc(OaExpense.id))
+        )
+        result = await db.execute(query)
+        return result.mappings().all()
+
+    @classmethod
+    async def get_flow_steps(cls, db: AsyncSession, action_id: int, flow_id: int) -> list[OaFlowStep]:
+        """获取单据提交时生成的审批步骤"""
+        if not flow_id:
+            return []
+        query = (
+            select(OaFlowStep)
+            .where(
+                OaFlowStep.action_id == action_id,
+                OaFlowStep.flow_id == flow_id,
+                OaFlowStep.delete_time == 0,
+            )
+            .order_by(OaFlowStep.sort.asc())
+        )
+        result = await db.execute(query)
+        return result.scalars().all()
+
+    @classmethod
+    async def get_user_nick_names(cls, db: AsyncSession, user_ids: set[int]) -> dict[int, str]:
+        """批量获取用户昵称"""
+        if not user_ids:
+            return {}
+        query = select(SysUser.user_id, SysUser.nick_name).where(SysUser.user_id.in_(user_ids))
+        result = await db.execute(query)
+        return {row[0]: row[1] for row in result.all()}
+
+    @classmethod
+    async def get_enterprise_title(cls, db: AsyncSession, enterprise_id: int) -> str | None:
+        """获取企业主体名称"""
+        if not enterprise_id:
+            return None
+        query = select(OaEnterprise.title).where(OaEnterprise.id == enterprise_id)
+        return await db.scalar(query)
+
     @classmethod
     async def del_by_id(cls, db: AsyncSession, id: int):
         result = await db.execute(update(OaLoan).values(delete_time=int(datetime.now().timestamp())).where(OaLoan.id == id))
