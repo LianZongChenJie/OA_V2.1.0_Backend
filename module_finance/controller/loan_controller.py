@@ -1,4 +1,9 @@
+import io
+import urllib.parse
+from datetime import datetime
+
 from fastapi import File, Form, Path, Query, Request, Response, UploadFile,Body
+from fastapi.responses import StreamingResponse
 from typing import Annotated
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql import ColumnElement
@@ -11,7 +16,7 @@ from common.aspect.pre_auth import PreAuthDependency, CurrentUserDependency
 from common.enums import BusinessType
 from common.router import APIRouterPro
 from module_finance.entity.do.loan_do import OaLoan
-from module_finance.entity.vo.loan_vo import OaLoanPageQueryModel, OaLoanBaseModel
+from module_finance.entity.vo.loan_vo import OaLoanPageQueryModel, OaLoanBaseModel, OaLoanQueryModel
 from module_finance.service.loan_service import OaLoanService
 from module_admin.entity.vo.user_vo import (
     CurrentUserModel
@@ -39,6 +44,49 @@ async def get_page_list(
     user_id = current_user.user.user_id
     result = await OaLoanService.get_page_list_service(query_db,query_object,data_scope_sql,user_id,True)
     return ResponseUtil.success(model_content=result)
+
+@finance_loan_controller.get(
+    "/summary",
+    summary='获取借支管理汇总',
+    description='根据查询条件获取借支记录数、借支总额、已冲抵金额',
+    response_model=None,
+    dependencies=[UserInterfaceAuthDependency('finance:loan:list')],
+)
+async def get_loan_summary(
+    request: Request,
+    query_db: Annotated[AsyncSession, DBSessionDependency()],
+    query_object: Annotated[OaLoanQueryModel, Query()],
+    data_scope_sql: Annotated[ColumnElement, DataScopeDependency(OaLoan)],
+    current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
+) -> Response:
+    user_id = current_user.user.user_id
+    result = await OaLoanService.get_summary_service(query_db, query_object, data_scope_sql, user_id)
+    return ResponseUtil.success(data=result)
+
+@finance_loan_controller.get(
+    "/export",
+    summary='导出借支管理列表',
+    description='根据查询条件导出借支管理列表',
+    response_model=None,
+    dependencies=[UserInterfaceAuthDependency('finance:loan:list')],
+)
+@Log(title='借支管理-导出', business_type=BusinessType.EXPORT)
+async def export_loan(
+    request: Request,
+    query_db: Annotated[AsyncSession, DBSessionDependency()],
+    query_object: Annotated[OaLoanQueryModel, Query()],
+    data_scope_sql: Annotated[ColumnElement, DataScopeDependency(OaLoan)],
+    current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
+) -> Response:
+    user_id = current_user.user.user_id
+    result = await OaLoanService.export_list_service(query_db, query_object, data_scope_sql, user_id)
+    filename = f'借支管理_{datetime.now().strftime("%Y%m%d%H%M%S")}.xlsx'
+    encoded_filename = urllib.parse.quote(filename)
+    return StreamingResponse(
+        io.BytesIO(result),
+        media_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        headers={'Content-Disposition': f"attachment; filename*=UTF-8''{encoded_filename}"},
+    )
 
 @finance_loan_controller.get(
     "/user/list",

@@ -6,35 +6,16 @@ from common.vo import PageModel
 from module_admin.entity.do.dept_do import SysDept
 from module_admin.entity.do.user_do import SysUser
 from utils.page_util import PageUtil
-from module_finance.entity.vo.loan_vo import OaLoanBaseModel, OaLoanPageQueryModel
+from module_finance.entity.vo.loan_vo import OaLoanBaseModel, OaLoanPageQueryModel, OaLoanQueryModel
 from module_finance.entity.do.loan_do import OaLoan
 from typing import Any
 from datetime import datetime
 
 class LoanDao:
     @classmethod
-    async def get_page_list(cls, db: AsyncSession, query_object: OaLoanPageQueryModel,
-                            data_scope_sql: ColumnElement,user_id: int,
-                            is_page: bool = False) -> PageModel | list[list[dict[str, Any]]]:
-
-        # 构建基础查询
-        pay = aliased(SysUser, name='pay')
-        admin = aliased(SysUser, name='admin')
-        dept = aliased(SysDept, name='dept')
-        check = aliased(SysUser, name='check')
-        query = (select(OaLoan,
-                        pay.nick_name.label('pay_name'),
-                        admin.nick_name.label('admin_name'),
-                        dept.dept_name.label('dept_name'),
-                        func.group_concat(check.nick_name, ',').label('check_name')
-                        )
-        .join(pay, OaLoan.pay_admin_id == pay.user_id, isouter=True)
-        .join(admin, OaLoan.admin_id == admin.user_id, isouter=True)
-         .join(dept, OaLoan.did == dept.dept_id, isouter=True)
-         .join(check, func.find_in_set(check.user_id, OaLoan.check_uids), isouter=True)
-         )
-
-        # 构建条件列表
+    def build_conditions(cls, query_object: OaLoanQueryModel, data_scope_sql: ColumnElement,
+                         user_id: int) -> list:
+        """构建列表/汇总共用的查询条件"""
         conditions = []
         conditions.append(OaLoan.delete_time == 0)
         # 冲抵状态
@@ -107,18 +88,68 @@ class LoanDao:
         if data_scope_sql is not None:
             conditions.append(data_scope_sql)
 
-        # 应用所有条件
-        if conditions:
-            query = query.where(*conditions).group_by(OaLoan.id)
+        return conditions
+
+    @classmethod
+    def build_list_query(cls, query_object: OaLoanQueryModel, data_scope_sql: ColumnElement, user_id: int):
+        """构建列表/导出共用的查询语句"""
+        # 构建基础查询
+        pay = aliased(SysUser, name='pay')
+        admin = aliased(SysUser, name='admin')
+        dept = aliased(SysDept, name='dept')
+        check = aliased(SysUser, name='check')
+        query = (select(OaLoan,
+                        pay.nick_name.label('pay_name'),
+                        admin.nick_name.label('admin_name'),
+                        dept.dept_name.label('dept_name'),
+                        func.group_concat(check.nick_name, ',').label('check_name')
+                        )
+        .join(pay, OaLoan.pay_admin_id == pay.user_id, isouter=True)
+        .join(admin, OaLoan.admin_id == admin.user_id, isouter=True)
+         .join(dept, OaLoan.did == dept.dept_id, isouter=True)
+         .join(check, func.find_in_set(check.user_id, OaLoan.check_uids), isouter=True)
+         )
+
+        # 应用查询条件
+        conditions = cls.build_conditions(query_object, data_scope_sql, user_id)
+        query = query.where(*conditions).group_by(OaLoan.id)
 
         # 排序
-        query = query.order_by(desc(OaLoan.create_time))
+        return query.order_by(desc(OaLoan.create_time))
+
+    @classmethod
+    async def get_page_list(cls, db: AsyncSession, query_object: OaLoanPageQueryModel,
+                            data_scope_sql: ColumnElement, user_id: int,
+                            is_page: bool = False) -> PageModel | list[list[dict[str, Any]]]:
+        query = cls.build_list_query(query_object, data_scope_sql, user_id)
 
         # 分页查询
         page_list: PageModel | list[list[dict[str, Any]]] = await PageUtil.paginate_dict(
             db, query, query_object.page_num, query_object.page_size, is_page
         )
         return page_list
+
+    @classmethod
+    async def get_all_list(cls, db: AsyncSession, query_object: OaLoanQueryModel,
+                           data_scope_sql: ColumnElement, user_id: int) -> list:
+        """获取符合查询条件的全部借支数据（导出用）"""
+        query = cls.build_list_query(query_object, data_scope_sql, user_id)
+        result = await db.execute(query)
+        return result.mappings().all()
+
+    @classmethod
+    async def get_summary(cls, db: AsyncSession, query_object: OaLoanQueryModel,
+                          data_scope_sql: ColumnElement, user_id: int) -> dict[str, Any]:
+        """按查询条件汇总：记录数、借支总额、已冲抵金额"""
+        conditions = cls.build_conditions(query_object, data_scope_sql, user_id)
+        query = (select(
+            func.count(OaLoan.id).label('total_count'),
+            func.coalesce(func.sum(OaLoan.cost), 0).label('total_cost'),
+            func.coalesce(func.sum(OaLoan.balance_cost), 0).label('total_balance_cost'),
+        ).select_from(OaLoan).where(*conditions))
+        result = await db.execute(query)
+        row = result.mappings().first()
+        return dict(row) if row else {'total_count': 0, 'total_cost': 0, 'total_balance_cost': 0}
 
     @classmethod
     async def add(cls, db: AsyncSession, model: OaLoanBaseModel):

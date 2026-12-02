@@ -16,28 +16,9 @@ from datetime import datetime
 
 class TicketDao:
     @classmethod
-    async def get_page_list(cls, db: AsyncSession, query_object: OaTicketPageQueryModel,
-                            data_scope_sql: ColumnElement, user_id: int, is_admin: bool = False,
-                            is_page: bool = False) -> PageModel | list[list[dict[str, Any]]]:
-
-        # 构建基础查询
-        supplier = aliased(OaSupplier, name='supplier')
-        admin = aliased(SysUser, name='admin')
-        dept = aliased(SysDept, name='dept')
-        check = aliased(SysUser, name='check')
-        query = (select(OaTicket,
-                       supplier.title.label('customer_name'),
-                       admin.nick_name.label('admin_name'),
-                       dept.dept_name.label('dept_name'),
-                       func.group_concat(check.nick_name, ',').label('check_name'),
-                       )
-                 .join(supplier, supplier.id == OaTicket.supplier_id, isouter=True)
-                 .join(admin, admin.user_id == OaTicket.admin_id, isouter=True)
-                 .join(dept, dept.dept_id == OaTicket.did, isouter=True)
-                 .join(check, func.find_in_set(check.user_id, OaTicket.check_uids), isouter=True)
-                 )
-
-        # 构建条件列表
+    def build_conditions(cls, query_object: OaTicketPageQueryModel, data_scope_sql: ColumnElement,
+                         user_id: int, is_admin: bool = False) -> list:
+        """构建列表/汇总/导出共用的查询条件"""
         conditions = []
         conditions.append(OaTicket.delete_time == 0)
         # 通用条件：审核状态
@@ -98,18 +79,72 @@ class TicketDao:
         if data_scope_sql is not None:
             conditions.append(data_scope_sql)
 
+        return conditions
+
+    @classmethod
+    def build_list_query(cls, query_object: OaTicketPageQueryModel, data_scope_sql: ColumnElement,
+                         user_id: int, is_admin: bool = False):
+        """构建列表/导出共用的查询语句"""
+        # 构建基础查询
+        supplier = aliased(OaSupplier, name='supplier')
+        admin = aliased(SysUser, name='admin')
+        dept = aliased(SysDept, name='dept')
+        check = aliased(SysUser, name='check')
+        query = (select(OaTicket,
+                       supplier.title.label('customer_name'),
+                       admin.nick_name.label('admin_name'),
+                       dept.dept_name.label('dept_name'),
+                       func.group_concat(check.nick_name, ',').label('check_name'),
+                       )
+                 .join(supplier, supplier.id == OaTicket.supplier_id, isouter=True)
+                 .join(admin, admin.user_id == OaTicket.admin_id, isouter=True)
+                 .join(dept, dept.dept_id == OaTicket.did, isouter=True)
+                 .join(check, func.find_in_set(check.user_id, OaTicket.check_uids), isouter=True)
+                 )
+
         # 应用所有条件
-        if conditions:
-            query = query.where(*conditions).group_by(OaTicket.id)
+        conditions = cls.build_conditions(query_object, data_scope_sql, user_id, is_admin)
+        query = query.where(*conditions).group_by(OaTicket.id)
 
         # 排序
-        query = query.order_by(desc(OaTicket.create_time))
+        return query.order_by(desc(OaTicket.create_time))
+
+    @classmethod
+    async def get_page_list(cls, db: AsyncSession, query_object: OaTicketPageQueryModel,
+                            data_scope_sql: ColumnElement, user_id: int, is_admin: bool = False,
+                            is_page: bool = False) -> PageModel | list[list[dict[str, Any]]]:
+        query = cls.build_list_query(query_object, data_scope_sql, user_id, is_admin)
 
         # 分页查询
         page_list: PageModel | list[list[dict[str, Any]]] = await PageUtil.paginate_dict(
             db, query, query_object.page_num, query_object.page_size, is_page
         )
         return page_list
+
+    @classmethod
+    async def get_all_list(cls, db: AsyncSession, query_object: OaTicketPageQueryModel,
+                           data_scope_sql: ColumnElement, user_id: int, is_admin: bool = False) -> list:
+        """获取符合查询条件的全部收票数据（导出用）"""
+        query = cls.build_list_query(query_object, data_scope_sql, user_id, is_admin)
+        result = await db.execute(query)
+        return result.mappings().all()
+
+    @classmethod
+    async def get_summary(cls, db: AsyncSession, query_object: OaTicketPageQueryModel,
+                          data_scope_sql: ColumnElement, user_id: int, is_admin: bool = False) -> dict[str, Any]:
+        """按查询条件汇总：记录数、发票金额、已付款金额、未付款金额"""
+        conditions = cls.build_conditions(query_object, data_scope_sql, user_id, is_admin)
+        query = (select(
+            func.count(OaTicket.id).label('record_count'),
+            func.coalesce(func.sum(OaTicket.amount), 0).label('total_amount'),
+            func.coalesce(func.sum(OaTicket.pay_amount), 0).label('total_pay_amount'),
+            func.coalesce(func.sum(OaTicket.amount - OaTicket.pay_amount), 0).label('unpaid_amount'),
+        ).select_from(OaTicket).where(*conditions))
+        result = await db.execute(query)
+        row = result.mappings().first()
+        return dict(row) if row else {
+            'record_count': 0, 'total_amount': 0, 'total_pay_amount': 0, 'unpaid_amount': 0
+        }
 
     @classmethod
     async def add(cls, db: AsyncSession, model: OaTicketBaseModel):
@@ -342,3 +377,96 @@ class TicketDao:
             db, query, query_object.page_num, query_object.page_size, is_page
         )
         return page_list
+
+# ---------------------------------- 收票付款列表（抬头模糊搜索） ----------------------------------
+    @classmethod
+    def build_payment_conditions(cls, query_object: OaTicketPaymentPageQueryModel,
+                                 data_scope_sql: ColumnElement) -> list:
+        """构建付款列表/汇总/导出共用的查询条件"""
+        conditions = [OaTicketPayment.status == 1]
+        if query_object.invoice_title:
+            conditions.append(OaTicket.invoice_title.like(f'%{query_object.invoice_title}%'))
+        if data_scope_sql is not None:
+            conditions.append(data_scope_sql)
+        return conditions
+
+    @classmethod
+    def build_payment_query(cls, query_object: OaTicketPaymentPageQueryModel, data_scope_sql: ColumnElement):
+        """构建付款列表/导出共用的查询语句"""
+        conditions = cls.build_payment_conditions(query_object, data_scope_sql)
+        query = (select(
+            OaTicketPayment.id.label('id'),
+            OaTicketPayment.amount.label('amount'),
+            OaTicketPayment.pay_time.label('pay_time'),
+            OaTicket.code.label('code'),
+            OaTicket.invoice_title.label('invoice_title'),
+            SysUser.nick_name.label('admin_name'),
+            SysDept.dept_name.label('dept_name'),
+            OaTicket.create_time.label('apply_time'),
+            OaTicketPayment.remarks.label('remarks'),
+        )
+        .join(OaTicket, OaTicket.id == OaTicketPayment.ticket_id, isouter=True)
+        .join(SysUser, SysUser.user_id == OaTicket.admin_id, isouter=True)
+        .join(SysDept, SysDept.dept_id == OaTicket.did, isouter=True)
+        .where(*conditions))
+        return query.order_by(desc(OaTicketPayment.pay_time), desc(OaTicketPayment.id))
+
+    @classmethod
+    async def get_payment_list(cls, db: AsyncSession, query_object: OaTicketPaymentPageQueryModel,
+                               data_scope_sql: ColumnElement, is_page: bool = True) -> PageModel | list[dict[str, Any]]:
+        query = cls.build_payment_query(query_object, data_scope_sql)
+        if not is_page:
+            return (await db.execute(query)).mappings().all()
+
+        total = (await db.execute(select(func.count()).select_from(query.subquery()))).scalar() or 0
+        page_size = query_object.page_size
+        rows = (await db.execute(
+            query.offset((query_object.page_num - 1) * page_size).limit(page_size)
+        )).mappings().all()
+        return PageModel(
+            rows=[dict(row) for row in rows],
+            pageNum=query_object.page_num,
+            pageSize=page_size,
+            total=total,
+            hasNext=((total + page_size - 1) // page_size) > query_object.page_num,
+        )
+
+    @classmethod
+    async def get_payment_detail(cls, db: AsyncSession, id: int, data_scope_sql: ColumnElement):
+        conditions = [OaTicketPayment.status == 1, OaTicketPayment.id == id]
+        if data_scope_sql is not None:
+            conditions.append(data_scope_sql)
+        query = (select(
+            OaTicketPayment.id.label('id'),
+            OaTicketPayment.amount.label('amount'),
+            OaTicketPayment.pay_time.label('pay_time'),
+            OaTicket.code.label('code'),
+            OaTicket.invoice_title.label('invoice_title'),
+            SysUser.nick_name.label('admin_name'),
+            SysDept.dept_name.label('dept_name'),
+            OaTicket.create_time.label('apply_time'),
+            OaTicketPayment.remarks.label('remarks'),
+        )
+        .join(OaTicket, OaTicket.id == OaTicketPayment.ticket_id, isouter=True)
+        .join(SysUser, SysUser.user_id == OaTicket.admin_id, isouter=True)
+        .join(SysDept, SysDept.dept_id == OaTicket.did, isouter=True)
+        .where(*conditions))
+        result = await db.execute(query)
+        row = result.mappings().first()
+        return dict(row) if row else None
+
+    @classmethod
+    async def get_payment_summary(cls, db: AsyncSession, query_object: OaTicketPaymentPageQueryModel,
+                                  data_scope_sql: ColumnElement) -> dict[str, Any]:
+        """按查询条件汇总付款数据：记录数、付款总额"""
+        conditions = cls.build_payment_conditions(query_object, data_scope_sql)
+        query = (select(
+            func.count(OaTicketPayment.id).label('record_count'),
+            func.coalesce(func.sum(OaTicketPayment.amount), 0).label('total_amount'),
+        )
+        .select_from(OaTicketPayment)
+        .join(OaTicket, OaTicket.id == OaTicketPayment.ticket_id, isouter=True)
+        .where(*conditions))
+        result = await db.execute(query)
+        row = result.mappings().first()
+        return dict(row) if row else {'record_count': 0, 'total_amount': 0}

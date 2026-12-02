@@ -7,58 +7,17 @@ from module_admin.entity.do.dept_do import SysDept
 from module_admin.entity.do.user_do import SysUser
 from module_basicdata.entity.do.public.enterprise_do import OaEnterprise
 from utils.page_util import PageUtil
-from module_finance.entity.vo.invoice_vo import OaInvoiceBaseModel, OaInvoicePageQueryModel
+from module_finance.entity.vo.invoice_vo import OaInvoiceBaseModel, OaInvoicePageQueryModel, \
+    OaInvoiceIncomePageQueryModel
 from module_finance.entity.do.invoice_do import OaInvoice, OaInvoiceIncome
 from typing import Any
 from datetime import datetime
 
 class InvoiceDao:
     @classmethod
-    async def get_page_list(cls, db: AsyncSession, query_object: OaInvoicePageQueryModel,
-                            data_scope_sql: ColumnElement, user_id: int,
-                            is_page: bool = False) -> PageModel | list[list[dict[str, Any]]]:
-
-        # 创建子查询获取每个发票的最新回款时间
-        latest_income_subq = (
-            select(
-                OaInvoiceIncome.invoice_id,
-                func.max(OaInvoiceIncome.enter_time).label('latest_enter_time'),
-                # 可选：同时获取最新回款的金额
-                func.max(OaInvoiceIncome.amount).label('latest_amount')
-            )
-            .where(OaInvoiceIncome.status == 1)  # 只统计有效记录
-            .group_by(OaInvoiceIncome.invoice_id)
-            .subquery('latest_income')
-        )
-
-        # 构建基础查询
-        admin = aliased(SysUser, name='admin')
-        open = aliased(SysUser, name='open')
-        dept = aliased(SysDept, name='dept')
-        enter = aliased(OaEnterprise, name='enter')
-        check = aliased(SysUser, name='check')
-        query = (select(OaInvoice,
-                        admin.nick_name.label('admin_name'),
-                        open.nick_name.label('open_name'),
-                        dept.dept_name.label('dept_name'),
-                        enter.title.label('enter_name'),
-                        func.group_concat(check.nick_name, ',').label('check_name'),
-                        # 添加最新回款时间字段
-                        func.coalesce(latest_income_subq.c.latest_enter_time, 0).label('latest_enter_time'),
-                        # 可选：添加最新回款金额
-                        func.coalesce(latest_income_subq.c.latest_amount, 0).label('latest_amount')
-                        )
-
-        .join(admin, OaInvoice.admin_id == admin.user_id, isouter=True)
-        .join(open, OaInvoice.open_admin_id == open.user_id, isouter=True)
-         .join(dept, OaInvoice.did == dept.dept_id, isouter=True)
-         .join(enter, OaInvoice.invoice_subject == enter.id, isouter=True)
-         .join(check, func.find_in_set(check.user_id, OaInvoice.check_uids), isouter=True)
-         # 关联最新回款子查询
-         .outerjoin(latest_income_subq, OaInvoice.id == latest_income_subq.c.invoice_id)
-                 )
-
-        # 构建条件列表
+    def build_conditions(cls, query_object: OaInvoicePageQueryModel, data_scope_sql: ColumnElement,
+                         user_id: int) -> list:
+        """构建列表/汇总/导出共用的查询条件"""
         conditions = []
         conditions.append(OaInvoice.delete_time == 0)
         # 通用条件：审核状态
@@ -130,18 +89,94 @@ class InvoiceDao:
         if data_scope_sql is not None:
             conditions.append(data_scope_sql)
 
+        return conditions
+
+    @classmethod
+    def build_list_query(cls, query_object: OaInvoicePageQueryModel, data_scope_sql: ColumnElement, user_id: int):
+        """构建列表/导出共用的查询语句"""
+        # 创建子查询获取每个发票的最新回款时间
+        latest_income_subq = (
+            select(
+                OaInvoiceIncome.invoice_id,
+                func.max(OaInvoiceIncome.enter_time).label('latest_enter_time'),
+                # 可选：同时获取最新回款的金额
+                func.max(OaInvoiceIncome.amount).label('latest_amount')
+            )
+            .where(OaInvoiceIncome.status == 1)  # 只统计有效记录
+            .group_by(OaInvoiceIncome.invoice_id)
+            .subquery('latest_income')
+        )
+
+        # 构建基础查询
+        admin = aliased(SysUser, name='admin')
+        open = aliased(SysUser, name='open')
+        dept = aliased(SysDept, name='dept')
+        enter = aliased(OaEnterprise, name='enter')
+        check = aliased(SysUser, name='check')
+        query = (select(OaInvoice,
+                        admin.nick_name.label('admin_name'),
+                        open.nick_name.label('open_name'),
+                        dept.dept_name.label('dept_name'),
+                        enter.title.label('enter_name'),
+                        func.group_concat(check.nick_name, ',').label('check_name'),
+                        # 添加最新回款时间字段
+                        func.coalesce(latest_income_subq.c.latest_enter_time, 0).label('latest_enter_time'),
+                        # 可选：添加最新回款金额
+                        func.coalesce(latest_income_subq.c.latest_amount, 0).label('latest_amount')
+                        )
+
+        .join(admin, OaInvoice.admin_id == admin.user_id, isouter=True)
+        .join(open, OaInvoice.open_admin_id == open.user_id, isouter=True)
+         .join(dept, OaInvoice.did == dept.dept_id, isouter=True)
+         .join(enter, OaInvoice.invoice_subject == enter.id, isouter=True)
+         .join(check, func.find_in_set(check.user_id, OaInvoice.check_uids), isouter=True)
+         # 关联最新回款子查询
+         .outerjoin(latest_income_subq, OaInvoice.id == latest_income_subq.c.invoice_id)
+                 )
+
         # 应用所有条件
-        if conditions:
-            query = query.where(*conditions).group_by(OaInvoice.id)
+        conditions = cls.build_conditions(query_object, data_scope_sql, user_id)
+        query = query.where(*conditions).group_by(OaInvoice.id)
 
         # 排序
-        query = query.order_by(desc(OaInvoice.create_time))
+        return query.order_by(desc(OaInvoice.create_time))
+
+    @classmethod
+    async def get_page_list(cls, db: AsyncSession, query_object: OaInvoicePageQueryModel,
+                            data_scope_sql: ColumnElement, user_id: int,
+                            is_page: bool = False) -> PageModel | list[list[dict[str, Any]]]:
+        query = cls.build_list_query(query_object, data_scope_sql, user_id)
 
         # 分页查询
         page_list: PageModel | list[list[dict[str, Any]]] = await PageUtil.paginate_dict(
             db, query, query_object.page_num, query_object.page_size, is_page
         )
         return page_list
+
+    @classmethod
+    async def get_all_list(cls, db: AsyncSession, query_object: OaInvoicePageQueryModel,
+                           data_scope_sql: ColumnElement, user_id: int) -> list:
+        """获取符合查询条件的全部开票数据（导出用）"""
+        query = cls.build_list_query(query_object, data_scope_sql, user_id)
+        result = await db.execute(query)
+        return result.mappings().all()
+
+    @classmethod
+    async def get_summary(cls, db: AsyncSession, query_object: OaInvoicePageQueryModel,
+                          data_scope_sql: ColumnElement, user_id: int) -> dict[str, Any]:
+        """按查询条件汇总：记录数、发票金额、已到账金额、未到账金额"""
+        conditions = cls.build_conditions(query_object, data_scope_sql, user_id)
+        query = (select(
+            func.count(OaInvoice.id).label('record_count'),
+            func.coalesce(func.sum(OaInvoice.amount), 0).label('total_amount'),
+            func.coalesce(func.sum(OaInvoice.enter_amount), 0).label('total_enter_amount'),
+            func.coalesce(func.sum(OaInvoice.amount - OaInvoice.enter_amount), 0).label('unarrived_amount'),
+        ).select_from(OaInvoice).where(*conditions))
+        result = await db.execute(query)
+        row = result.mappings().first()
+        return dict(row) if row else {
+            'record_count': 0, 'total_amount': 0, 'total_enter_amount': 0, 'unarrived_amount': 0
+        }
 
     @classmethod
     async def add(cls, db: AsyncSession, model: OaInvoiceBaseModel):
@@ -342,3 +377,95 @@ class InvoiceDao:
         )
         return page_list
 
+# ---------------------------------- 发票回款列表（抬头模糊搜索） ----------------------------------
+    @classmethod
+    def build_income_conditions(cls, query_object: OaInvoiceIncomePageQueryModel,
+                                data_scope_sql: ColumnElement) -> list:
+        """构建回款列表/汇总/导出共用的查询条件"""
+        conditions = [OaInvoiceIncome.status == 1]
+        if query_object.invoice_title:
+            conditions.append(OaInvoice.invoice_title.like(f'%{query_object.invoice_title}%'))
+        if data_scope_sql is not None:
+            conditions.append(data_scope_sql)
+        return conditions
+
+    @classmethod
+    def build_income_query(cls, query_object: OaInvoiceIncomePageQueryModel, data_scope_sql: ColumnElement):
+        """构建回款列表/导出共用的查询语句"""
+        conditions = cls.build_income_conditions(query_object, data_scope_sql)
+        query = (select(
+            OaInvoiceIncome.id.label('id'),
+            OaInvoiceIncome.amount.label('amount'),
+            OaInvoiceIncome.enter_time.label('enter_time'),
+            OaInvoiceIncome.invoice_id.label('invoice_id'),
+            OaInvoice.invoice_title.label('invoice_title'),
+            SysUser.nick_name.label('admin_name'),
+            SysDept.dept_name.label('dept_name'),
+            OaInvoice.create_time.label('apply_time'),
+            OaInvoiceIncome.remarks.label('remarks'),
+        )
+        .join(OaInvoice, OaInvoice.id == OaInvoiceIncome.invoice_id, isouter=True)
+        .join(SysUser, SysUser.user_id == OaInvoice.admin_id, isouter=True)
+        .join(SysDept, SysDept.dept_id == OaInvoice.did, isouter=True)
+        .where(*conditions))
+        return query.order_by(desc(OaInvoiceIncome.enter_time), desc(OaInvoiceIncome.id))
+
+    @classmethod
+    async def get_income_list(cls, db: AsyncSession, query_object: OaInvoiceIncomePageQueryModel,
+                              data_scope_sql: ColumnElement, is_page: bool = True) -> PageModel | list[dict[str, Any]]:
+        query = cls.build_income_query(query_object, data_scope_sql)
+        if not is_page:
+            return (await db.execute(query)).mappings().all()
+
+        total = (await db.execute(select(func.count()).select_from(query.subquery()))).scalar() or 0
+        page_size = query_object.page_size
+        rows = (await db.execute(
+            query.offset((query_object.page_num - 1) * page_size).limit(page_size)
+        )).mappings().all()
+        return PageModel(
+            rows=[dict(row) for row in rows],
+            pageNum=query_object.page_num,
+            pageSize=page_size,
+            total=total,
+            hasNext=((total + page_size - 1) // page_size) > query_object.page_num,
+        )
+
+    @classmethod
+    async def get_income_detail(cls, db: AsyncSession, id: int, data_scope_sql: ColumnElement):
+        conditions = [OaInvoiceIncome.id == id, OaInvoiceIncome.status == 1]
+        if data_scope_sql is not None:
+            conditions.append(data_scope_sql)
+        query = (select(
+            OaInvoiceIncome.id.label('id'),
+            OaInvoiceIncome.amount.label('amount'),
+            OaInvoiceIncome.enter_time.label('enter_time'),
+            OaInvoiceIncome.invoice_id.label('invoice_id'),
+            OaInvoice.invoice_title.label('invoice_title'),
+            SysUser.nick_name.label('admin_name'),
+            SysDept.dept_name.label('dept_name'),
+            OaInvoice.create_time.label('apply_time'),
+            OaInvoiceIncome.remarks.label('remarks'),
+        )
+        .join(OaInvoice, OaInvoice.id == OaInvoiceIncome.invoice_id, isouter=True)
+        .join(SysUser, SysUser.user_id == OaInvoice.admin_id, isouter=True)
+        .join(SysDept, SysDept.dept_id == OaInvoice.did, isouter=True)
+        .where(*conditions))
+        result = await db.execute(query)
+        row = result.mappings().first()
+        return dict(row) if row else None
+
+    @classmethod
+    async def get_income_summary(cls, db: AsyncSession, query_object: OaInvoiceIncomePageQueryModel,
+                                 data_scope_sql: ColumnElement) -> dict[str, Any]:
+        """按查询条件汇总回款数据：记录数、回款总额"""
+        conditions = cls.build_income_conditions(query_object, data_scope_sql)
+        query = (select(
+            func.count(OaInvoiceIncome.id).label('record_count'),
+            func.coalesce(func.sum(OaInvoiceIncome.amount), 0).label('total_amount'),
+        )
+        .select_from(OaInvoiceIncome)
+        .join(OaInvoice, OaInvoice.id == OaInvoiceIncome.invoice_id, isouter=True)
+        .where(*conditions))
+        result = await db.execute(query)
+        row = result.mappings().first()
+        return dict(row) if row else {'record_count': 0, 'total_amount': 0}

@@ -13,12 +13,47 @@ from module_finance.entity.vo.expense_vo import OaExpenseBaseModel, \
 from common.vo import PageModel, CrudResponseModel
 from datetime import datetime
 from utils.camel_converter import ResponseConverter, ModelConverter
+from utils.excel_util import ExcelUtil
 from utils.timeformat import int_time, int_month, format_month
 from decimal import Decimal
 
 
+EXPENSE_PAY_STATUS_MAP = {0: '待打款', 1: '已打款'}
+EXPENSE_CHECK_STATUS_MAP = {0: '待审核', 1: '审核中', 2: '审核通过', 3: '审核不通过', 4: '撤销审核'}
+
+# 导出字段映射：数据字段 -> Excel 表头
+EXPENSE_EXPORT_FIELD_MAP = {
+    'code': '报销编码',
+    'adminName': '报销人',
+    'deptName': '报销部门',
+    'cost': '报销总金额(元)',
+    'balanceCost': '冲账金额(元)',
+    'payAmount': '需打款金额(元)',
+    'incomeMonth': '入账月份',
+    'expenseTime': '原始单据日期',
+    'payStatus': '打款状态',
+    'checkStatus': '审核状态',
+    'checkName': '当前审批人',
+    'createTime': '创建时间',
+    'remark': '备注',
+}
+
+
 class OaExpenseService:
     time_fields = ['create_time', 'update_time', 'income_month', 'expense_time']
+
+    @classmethod
+    def _format_row(cls, row) -> dict[str, Any]:
+        """将查询行转换为基础数据（驼峰命名）"""
+        row = dict(row)
+        row.update(row['OaExpense'].to_dict())
+        row.pop('OaExpense')
+        row['income_month'] = format_month(row['income_month'])
+        if row.get('check_name') is not None:
+            row['check_name'] = row['check_name'].strip(',')
+            row['check_name'] = row['check_name'].replace(',,', ',')
+        return ModelConverter.convert_to_camel_case(row)
+
     @classmethod
     async def get_page_list_service(cls, query_db: AsyncSession, query_object: OaExpensePageQueryModel,
                                     data_scope_sql: ColumnElement, user_id: int ,is_page: bool = False) -> PageModel[
@@ -26,23 +61,38 @@ class OaExpenseService:
                                                                                              list[dict[str, Any]]:
         query_list = await ExpenseDao.get_page_list(query_db, query_object, data_scope_sql, user_id, is_page)
         if is_page:
-            row_list = []
-            for row in query_list.rows:
-                row = dict(row)
-                row.update(row['OaExpense'].to_dict())
-                row.pop('OaExpense')
-                row['income_month'] = format_month(row['income_month'])
-                if row.get('check_name') is not None:
-                    row['check_name'] = row['check_name'].strip(',')
-                    row['check_name'] = row['check_name'].replace(',,', ',')
-                row_list.append(ModelConverter.convert_to_camel_case(row))
-            query_list.rows = row_list
+            query_list.rows = [cls._format_row(row) for row in query_list.rows]
             result_list = query_list
         else:
             result_list = []
             if query_list:
                 result_list = [{**row} for row in query_list]
         return result_list
+
+    @classmethod
+    async def get_summary_service(cls, query_db: AsyncSession, query_object: OaExpensePageQueryModel,
+                                  data_scope_sql: ColumnElement, user_id: int) -> dict[str, Any]:
+        """按查询条件汇总报销数据：记录数、报销总额、已冲抵金额、需打款金额"""
+        summary = await ExpenseDao.get_summary(query_db, query_object, data_scope_sql, user_id)
+        return {
+            'recordCount': int(summary.get('record_count') or 0),
+            'totalCost': float(summary.get('total_cost') or 0),
+            'totalBalanceCost': float(summary.get('total_balance_cost') or 0),
+            'totalPayAmount': float(summary.get('total_pay_amount') or 0),
+        }
+
+    @classmethod
+    async def export_list_service(cls, query_db: AsyncSession, query_object: OaExpensePageQueryModel,
+                                  data_scope_sql: ColumnElement, user_id: int) -> bytes:
+        """按查询条件导出报销数据"""
+        query_list = await ExpenseDao.get_all_list(query_db, query_object, data_scope_sql, user_id)
+        row_list = []
+        for row in query_list:
+            row = cls._format_row(row)
+            row['payStatus'] = EXPENSE_PAY_STATUS_MAP.get(row.get('payStatus'), row.get('payStatus'))
+            row['checkStatus'] = EXPENSE_CHECK_STATUS_MAP.get(row.get('checkStatus'), row.get('checkStatus'))
+            row_list.append({field: row.get(field) for field in EXPENSE_EXPORT_FIELD_MAP})
+        return ExcelUtil.export_list2excel(row_list, EXPENSE_EXPORT_FIELD_MAP)
 
     @classmethod
     async def add_service(cls, query_db: AsyncSession, model_detail: OaExpenseDetailModel) -> CrudResponseModel:
