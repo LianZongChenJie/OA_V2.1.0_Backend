@@ -33,39 +33,29 @@ class TicketDao:
             end_timestamp = int(datetime.strptime(query_object.end_time, "%Y-%m-%d %H:%M:%S").timestamp())
             conditions.append(OaTicket.check_time.between(start_timestamp, end_timestamp))
 
-        # 超级管理员可以查看所有数据，不需要添加用户权限过滤
-        if not is_admin:
-            # 根据不同的查询条件添加特定条件
-            if query_object.tab == 1:
-                conditions.append(OaTicket.admin_id == user_id)
-            elif query_object.tab == 2:
-                conditions.append(func.find_in_set(str(user_id), OaTicket.check_uids) > 0)
-            elif query_object.tab == 3:
-                conditions.append(func.find_in_set(str(user_id), OaTicket.check_history_uids) > 0)
-            elif query_object.tab == 4:
-                conditions.append(func.find_in_set(str(user_id), OaTicket.check_copy_uids) > 0)
-            elif query_object.tab == 5:
-                conditions.append(OaTicket.pay_status == 2)
-            elif query_object.tab == 0:
-                or_conditions = []
-                or_conditions.append(OaTicket.admin_id == user_id)
-                or_conditions.append(func.find_in_set(str(user_id), OaTicket.check_uids) > 0)
-                or_conditions.append(func.find_in_set(str(user_id), OaTicket.check_copy_uids) > 0)
-                or_conditions.append(func.find_in_set(str(user_id), OaTicket.check_history_uids) > 0)
-                if or_conditions:
-                    conditions.append(or_(*or_conditions))
+        # 页签条件（所有用户均生效，包含超级管理员）
+        if query_object.tab == 1:
+            conditions.append(OaTicket.admin_id == user_id)
+        elif query_object.tab == 2:
+            conditions.append(func.find_in_set(str(user_id), OaTicket.check_uids) > 0)
+        elif query_object.tab == 3:
+            conditions.append(func.find_in_set(str(user_id), OaTicket.check_history_uids) > 0)
+        elif query_object.tab == 4:
+            conditions.append(func.find_in_set(str(user_id), OaTicket.check_copy_uids) > 0)
+        elif query_object.tab == 5:
+            conditions.append(OaTicket.pay_status == 2)
 
-            # 处理其他查询条件（与 tab 条件独立）
-            if query_object.check_uids and query_object.tab not in [0, 1, 2, 3, 4, 5]:
-                conditions.append(func.find_in_set(query_object.check_uids, OaTicket.check_uids) > 0)
+        # 处理其他查询条件（与 tab 条件独立）
+        if query_object.check_uids and query_object.tab not in [0, 1, 2, 3, 4, 5]:
+            conditions.append(func.find_in_set(query_object.check_uids, OaTicket.check_uids) > 0)
 
-            if query_object.check_history_uids and query_object.tab not in [0, 1, 2, 3, 4, 5]:
-                conditions.append(
-                    func.find_in_set(query_object.check_history_uids, OaTicket.check_history_uids) > 0)
+        if query_object.check_history_uids and query_object.tab not in [0, 1, 2, 3, 4, 5]:
+            conditions.append(
+                func.find_in_set(query_object.check_history_uids, OaTicket.check_history_uids) > 0)
 
-            if query_object.check_copy_uids and query_object.tab not in [0, 1, 2, 3, 4, 5]:
-                conditions.append(func.find_in_set(query_object.check_copy_uids, OaTicket.check_copy_uids) > 0)
-        
+        if query_object.check_copy_uids and query_object.tab not in [0, 1, 2, 3, 4, 5]:
+            conditions.append(func.find_in_set(query_object.check_copy_uids, OaTicket.check_copy_uids) > 0)
+
         # 处理发票类型条件（所有用户都需要）
         if query_object.invoice_type:
             conditions.append(OaTicket.invoice_type == query_object.invoice_type)

@@ -40,7 +40,7 @@ EXPENSE_EXPORT_FIELD_MAP = {
 
 
 class OaExpenseService:
-    time_fields = ['create_time', 'update_time', 'income_month', 'expense_time']
+    time_fields = ['create_time', 'update_time', 'income_month', 'expense_time', 'pay_time']
 
     @classmethod
     def _format_row(cls, row) -> dict[str, Any]:
