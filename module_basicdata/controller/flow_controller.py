@@ -46,6 +46,25 @@ async def list_page(
     logger.info('获取成功')
     return ResponseUtil.success(model_content=ModelConverter.convert_to_camel_case(flow_list))
 
+@flow_controller.get(
+    "/options",
+    summary='获取可用审批流程下拉选项接口',
+    description='用于业务表单审批流程下拉选择，仅需登录，不校验菜单权限；强制按部门过滤且仅返回启用流程',
+)
+async def options(
+    flow_cate_page_query: Annotated[OaFlowPageQueryModel, Query()],
+    query_db: Annotated[AsyncSession, DBSessionDependency()],
+    current_user: Annotated[CurrentUserModel, CurrentUserDependency()]
+) -> Response:
+    flow_cate_page_query.by_dept = 1
+    flow_cate_page_query.is_able = 1
+    flow_cate_page_query.page_num = 1
+    flow_cate_page_query.page_size = 1000
+    flow_cate_page_query.dept_id = current_user.user.dept_id
+    flow_list = await FlowService.get_flow_list(query_db, flow_cate_page_query, None, is_page=True)
+    logger.info('获取成功')
+    return ResponseUtil.success(model_content=ModelConverter.convert_to_camel_case(flow_list))
+
 @flow_controller.post(
     "/add",
     summary='新增审批流程接口',

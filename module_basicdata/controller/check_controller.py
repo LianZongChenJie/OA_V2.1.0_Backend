@@ -27,7 +27,6 @@ flow_check_controller = APIRouterPro(
     summary='审核',
     description='用于获取审批流程分页列表',
     response_model=PageResponseModel[OaFlowBaseModel],
-    dependencies=[UserInterfaceAuthDependency('basicdata:flow:check')],
 )
 @Log(title="审核",business_type=BusinessType.UPDATE)
 async def flow_check(
@@ -45,7 +44,6 @@ async def flow_check(
     summary='通过审核表名称获取审核流程',
     description='通过审核表名称获取审核流程',
     response_model=OaFlowBaseModel,
-    dependencies=[UserInterfaceAuthDependency('basicdata:flow:query')],
 )
 async def get_flow(
     check_name: str,
@@ -60,7 +58,6 @@ async def get_flow(
     summary='获取审核步骤人员',
     description='获取审核步骤人员',
     response_model=OaFlowBaseModel,
-    dependencies=[UserInterfaceAuthDependency('basicdata:flow:query')],
 )
 async def get_flow_check_user(
     flow_id: int,
@@ -76,7 +73,6 @@ async def get_flow_check_user(
     summary='提交审核',
     description='提交审核',
     response_model=OaFlowBaseModel,
-    dependencies=[UserInterfaceAuthDependency('basicdata:flow:submitCheck')],
 )
 @Log(title="提交审核",business_type=BusinessType.INSERT)
 async def submit(
@@ -94,7 +90,6 @@ async def submit(
     summary='获取审核节点',
     description='获取审核节点',
     response_model=OaFlowBaseModel,
-    dependencies=[UserInterfaceAuthDependency('basicdata:flow:query')],
 )
 async def get_flow_nodes(
     actionId: int,
