@@ -27,7 +27,6 @@ administrative_note_controller = APIRouterPro(
     summary='获取公告列表列表',
     description='用于获取公告列表列表',
     response_model=None,
-    dependencies=[UserInterfaceAuthDependency('administration:note:list')],
 )
 async def get_page_list(
     request: Request,
@@ -77,7 +76,6 @@ async def update_note(
     summary='获取公告列表详情',
     description='用于获取公告列表详情',
     response_model=None,
-    dependencies=[UserInterfaceAuthDependency('administration:note:query')],
 )
 async def get_note_by_id(
     request: Request,

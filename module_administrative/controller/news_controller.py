@@ -27,7 +27,6 @@ administrative_news_controller = APIRouterPro(
     summary='获取公司新闻列表',
     description='用于获取公司新闻列表',
     response_model=None,
-    dependencies=[UserInterfaceAuthDependency('administration:news:list')],
 )
 async def get_page_list(
     request: Request,
@@ -77,7 +76,6 @@ async def update_news(
     summary='获取公司新闻详情',
     description='用于获取公司新闻详情',
     response_model=None,
-    dependencies=[UserInterfaceAuthDependency('administration:news:query')],
 )
 async def get_news_by_id(
     request: Request,
