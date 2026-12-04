@@ -8,6 +8,7 @@ from module_admin.entity.do.dept_do import SysDept
 from module_admin.entity.do.user_do import SysUser
 from module_admin.entity.vo.dept_vo import DeptModel
 from sqlalchemy.orm import aliased
+from utils.sql_util import find_in_set
 
 
 class DeptDao:
@@ -89,7 +90,7 @@ class DeptDao:
                     .where(
                         SysDept.dept_id != dept_info.dept_id,
                         ~SysDept.dept_id.in_(
-                            select(SysDept.dept_id).where(func.find_in_set(dept_info.dept_id, SysDept.ancestors))
+                            select(SysDept.dept_id).where(find_in_set(dept_info.dept_id, SysDept.ancestors))
                         ),
                         SysDept.del_flag == '0',
                         SysDept.status == '0',
@@ -115,7 +116,7 @@ class DeptDao:
         :return: 子部门信息列表
         """
         dept_result = (
-            (await db.execute(select(SysDept).where(func.find_in_set(dept_id, SysDept.ancestors)))).scalars().all()
+            (await db.execute(select(SysDept).where(find_in_set(dept_id, SysDept.ancestors)))).scalars().all()
         )
 
         return dept_result
@@ -272,7 +273,7 @@ class DeptDao:
             await db.execute(
                 select(func.count('*'))
                 .select_from(SysDept)
-                .where(SysDept.status == '0', SysDept.del_flag == '0', func.find_in_set(dept_id, SysDept.ancestors))
+                .where(SysDept.status == '0', SysDept.del_flag == '0', find_in_set(dept_id, SysDept.ancestors))
             )
         ).scalar()
 
@@ -377,6 +378,7 @@ class DeptDao:
         :param dept_id: 部门id
         :return: 是否唯一
         """
+        dept_ids = [int(dept_id) for dept_id in dept_ids if str(dept_id).strip().isdigit()]
         query = select(SysDept.dept_name).where(SysDept.dept_id.in_(dept_ids))
         result = await db.execute(query)
         return result.mappings().all()

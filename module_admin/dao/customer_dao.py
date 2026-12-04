@@ -13,6 +13,7 @@ from module_basicdata.entity.do.custom.customer_gradle_do import OaCustomerGrade
 from module_basicdata.entity.do.custom.custome_source_do import OaCustomerSource
 from module_basicdata.entity.do.custom.industry_do import OaIndustry
 from utils.page_util import PageUtil
+from utils.sql_util import raw_find_in_set
 from utils.time_format_util import timestamp_to_datetime
 from utils.log_util import logger
 
@@ -327,8 +328,7 @@ class CustomerDao:
             params['user_id'] = user_id
         elif query_object.tab == 3:
             # 分享客户
-            conditions.append("FIND_IN_SET(:user_id, c.share_ids)")
-            params['user_id'] = user_id
+            conditions.append(raw_find_in_set('c.share_ids', user_id))
         
         # 组装 WHERE 条件
         where_clause = " AND ".join(conditions) if conditions else "1=1"

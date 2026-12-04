@@ -72,7 +72,7 @@ class IndustryDao:
                 await db.execute(
                     select(OaIndustry)
                     .where(
-                        OaIndustry.status == '1',
+                        OaIndustry.status == 1,
                         OaIndustry.title == model.title if model.title else True
                     )
                     .order_by(desc(OaIndustry.create_time))

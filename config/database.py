@@ -109,5 +109,39 @@ sync_engine = create_sync_db_engine()
 SyncSessionLocal = create_sync_session_local(sync_engine)
 
 
+def _register_dml_param_coercion(engine) -> None:
+    """
+    PostgreSQL 对参数类型严格校验，ORM 写入时把字符串按表列类型转换为 datetime/int/Decimal 等
+    """
+    from sqlalchemy import event
+    from sqlalchemy.sql.dml import Insert, Update
+
+    from utils.sql_util import coerce_table_values
+
+    @event.listens_for(engine, 'before_execute')
+    def _coerce_dml_params(conn, clauseelement, multiparams, params, execution_options):
+        if DataBaseConfig.db_type != 'postgresql' or not isinstance(clauseelement, (Insert, Update)):
+            return
+        table = getattr(clauseelement, 'table', None)
+        if table is None:
+            return
+        param_dicts = []
+        if multiparams:
+            for item in multiparams:
+                if isinstance(item, dict):
+                    param_dicts.append(item)
+                elif isinstance(item, (list, tuple)):
+                    param_dicts.extend(x for x in item if isinstance(x, dict))
+        if isinstance(params, dict):
+            param_dicts.append(params)
+        for param_dict in param_dicts:
+            coerce_table_values(table, param_dict)
+
+
+if DataBaseConfig.db_type == 'postgresql':
+    _register_dml_param_coercion(async_engine.sync_engine)
+    _register_dml_param_coercion(sync_engine)
+
+
 class Base(AsyncAttrs, DeclarativeBase):
     pass

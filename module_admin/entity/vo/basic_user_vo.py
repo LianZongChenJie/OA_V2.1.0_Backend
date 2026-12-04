@@ -1,6 +1,6 @@
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pydantic.alias_generators import to_camel
 from pydantic_validation_decorator import NotBlank, Size, Xss
 
@@ -16,6 +16,19 @@ class BasicUserModel(BaseModel):
     types: str | None = Field(default=None, description='数据类型:1 职务，2 职级，3 看后期增加')
     title: str | None = Field(default=None, description='名称')
     status: Literal[-1, 0, 1] | None = Field(default=None, description='状态：-1 删除 0 禁用 1 启用')
+
+    @field_validator('status', mode='before')
+    @classmethod
+    def validate_status(cls, v):
+        """将字符串类型的 status 转换为整数"""
+        if v is None or v == '':
+            return None
+        if isinstance(v, str):
+            try:
+                return int(v)
+            except (ValueError, TypeError):
+                return None
+        return v
     create_time: int | None = Field(default=None, description='创建时间')
     update_time: int | None = Field(default=None, description='更新时间')
 

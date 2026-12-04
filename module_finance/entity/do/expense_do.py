@@ -1,6 +1,5 @@
-from sqlalchemy import Column, Integer, String, BigInteger, SmallInteger, Index
+from sqlalchemy import Column, Integer, String, BigInteger, SmallInteger, Index, Numeric
 from config.database import Base
-from sqlalchemy.dialects.mysql import DECIMAL
 
 class OaExpense(Base):
     """报销表实体类"""
@@ -20,14 +19,14 @@ class OaExpense(Base):
     id = Column(Integer, primary_key=True, autoincrement=True, comment='ID')
     subject_id = Column(Integer, nullable=False, default=0, comment='报销企业主体')
     code = Column(String(100), nullable=False, default='', comment='报销编码')
-    cost = Column(DECIMAL(15, 2), nullable=False, default=0.00, comment='报销总金额')
+    cost = Column(Numeric(15, 2), nullable=False, default=0.00, comment='报销总金额')
     income_month = Column(BigInteger, nullable=False, default=0, comment='入账月份')
     expense_time = Column(BigInteger, nullable=False, default=0, comment='原始单据日期')
     admin_id = Column(Integer, nullable=False, default=0, comment='报销人')
     did = Column(Integer, nullable=False, default=0, comment='报销部门ID')
     loan_id = Column(Integer, nullable=False, default=0, comment='关联借支ID')
-    balance_cost = Column(DECIMAL(15, 2), nullable=False, default=0.00, comment='冲账金额')
-    pay_amount = Column(DECIMAL(15, 2), nullable=False, default=0.00, comment='需打款金额')
+    balance_cost = Column(Numeric(15, 2), nullable=False, default=0.00, comment='冲账金额')
+    pay_amount = Column(Numeric(15, 2), nullable=False, default=0.00, comment='需打款金额')
     project_id = Column(Integer, nullable=False, default=0, comment='关联项目ID')
     file_ids = Column(String(500), nullable=False, default='', comment='附件ID，如:1,2,3')
     pay_status = Column(SmallInteger, nullable=False, default=0, comment='打款状态 0待打款,1已打款')

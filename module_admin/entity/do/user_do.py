@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import CHAR, BigInteger, Column, DateTime, String, Integer, Text, func
+from sqlalchemy import CHAR, BigInteger, Column, DateTime, String, Integer, SmallInteger, Text, func
 
 from config.database import Base
 from config.env import DataBaseConfig
@@ -71,7 +71,7 @@ class SysUser(Base):
     login_ip = Column(String(128), nullable=True, server_default="''", comment='最后登录IP')
     login_num = Column(Integer, nullable=True, comment='登录次数')
     login_date = Column(DateTime, nullable=True, comment='最后登录时间')
-    is_lock = Column(String(1), nullable=True, server_default='0', comment='是否锁屏')
+    is_lock = Column(SmallInteger, nullable=True, server_default='0', comment='是否锁屏')
     pwd_update_date = Column(DateTime, nullable=True, comment='密码最后更新时间')
     create_by = Column(String(64), nullable=True, server_default="''", comment='创建者')
     create_time = Column(DateTime, nullable=True, comment='创建时间', default=datetime.now, server_default=func.now())

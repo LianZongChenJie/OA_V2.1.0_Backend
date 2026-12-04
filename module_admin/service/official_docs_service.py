@@ -395,7 +395,7 @@ class OfficialDocsService:
         if page_object.id:
             try:
                 docs = await cls.official_docs_detail_services(query_db, page_object.id)
-                if not docs.id:
+                if not docs or not docs.get('id'):
                     raise ServiceException(message='公文不存在')
 
                 update_time = int(datetime.now().timestamp())

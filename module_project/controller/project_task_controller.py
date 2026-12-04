@@ -25,6 +25,7 @@ from module_project.entity.vo.project_task_vo import (
 from module_project.service.project_task_service import ProjectTaskService
 from utils.log_util import logger
 from utils.response_util import ResponseUtil
+from utils.sql_util import unix_to_char
 
 project_task_controller = APIRouterPro(
     prefix='/project/task', order_num=20, tags=['项目管理 - 任务管理'], dependencies=[PreAuthDependency()]
@@ -196,10 +197,10 @@ async def get_project_task_list(
                 ELSE '未知'
             END AS statusName,
             wc.title AS workName,
-            FROM_UNIXTIME(t.end_time, '%Y-%m-%d') AS endTimeStr,
-            FROM_UNIXTIME(t.create_time, '%Y-%m-%d %H:%i:%s') AS createTimeStr,
-            FROM_UNIXTIME(t.update_time, '%Y-%m-%d %H:%i:%s') AS updateTimeStr,
-            FROM_UNIXTIME(t.over_time, '%Y-%m-%d %H:%i:%s') AS overTimeStr
+            {unix_to_char('t.end_time', '%Y-%m-%d')} AS endTimeStr,
+            {unix_to_char('t.create_time', '%Y-%m-%d %H:%i:%s')} AS createTimeStr,
+            {unix_to_char('t.update_time', '%Y-%m-%d %H:%i:%s')} AS updateTimeStr,
+            {unix_to_char('t.over_time', '%Y-%m-%d %H:%i:%s')} AS overTimeStr
         FROM oa_project_task t
         LEFT JOIN oa_project p ON t.project_id = p.id
         LEFT JOIN sys_user u1 ON t.admin_id = u1.user_id
@@ -391,10 +392,10 @@ async def get_project_task_hour_list(
                 WHEN 2 THEN '外勤'
                 ELSE '未知'
             END AS labor_type_name,
-            FROM_UNIXTIME(s.start_time, '%Y-%m-%d %H:%i:%s') AS start_time_str,
-            FROM_UNIXTIME(s.end_time, '%Y-%m-%d %H:%i:%s') AS end_time_str,
-            FROM_UNIXTIME(s.create_time, '%Y-%m-%d %H:%i:%s') AS create_time_str,
-            FROM_UNIXTIME(s.update_time, '%Y-%m-%d %H:%i:%s') AS update_time_str
+            {unix_to_char('s.start_time', '%Y-%m-%d %H:%i:%s')} AS start_time_str,
+            {unix_to_char('s.end_time', '%Y-%m-%d %H:%i:%s')} AS end_time_str,
+            {unix_to_char('s.create_time', '%Y-%m-%d %H:%i:%s')} AS create_time_str,
+            {unix_to_char('s.update_time', '%Y-%m-%d %H:%i:%s')} AS update_time_str
         FROM oa_schedule s
         LEFT JOIN sys_user u ON s.admin_id = u.user_id
         LEFT JOIN sys_dept d ON u.dept_id = d.dept_id

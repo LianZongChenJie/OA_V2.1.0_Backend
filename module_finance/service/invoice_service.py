@@ -170,6 +170,8 @@ class InvoiceService:
     async def del_by_id(cls, db: AsyncSession, id: int):
         try:
             info = await InvoiceDao.get_info_by_id(db, id)
+            if not info:
+                return CrudResponseModel(is_success=False, message='未找到该数据')
             if info['OaInvoice'].check_status !=0 and info['OaInvoice'].check_status !=4:
                 raise CrudResponseModel(is_success=False, message='请先撤销申请再删除')
             await InvoiceDao.del_by_id(db, id)
@@ -222,6 +224,8 @@ class InvoiceService:
     async def open_status(cls, db: AsyncSession, data: OaInvoiceBaseModel):
         try:
             info = await InvoiceDao.get_info_by_id(db, data.id)
+            if not info:
+                return CrudResponseModel(is_success=False, message='未找到该数据')
             if info['OaInvoice'].enter_status !=2:
                 return CrudResponseModel(is_success=False, message='仅支持全部回款后执行此操作！')
             if data.open_status == 1:
@@ -282,48 +286,41 @@ class InvoiceService:
         try:
             income = await InvoiceDao.income_get_id(db, ids[0])
 
-            if not income['id']:
+            if not income or not income['id']:
                 return CrudResponseModel(is_success=False, message='未找到该数据')
             await InvoiceDao.income_del(db, ids)
             invoice_id = income['invoice_id']
-            incomes = await InvoiceDao.income_get_incomes(db,invoice_id)
+            incomes = await InvoiceDao.income_get_incomes(db, invoice_id)
             amount = 0
             enter_time = 0
             for inc in incomes:
                 amount += inc.amount
                 if inc.enter_time > enter_time:
                     enter_time = inc.enter_time
-            invoice = await InvoiceDao.get_info_by_id(db, invoice_id)
-            invoice : OaInvoiceBaseModel =  OaInvoiceBaseModel.model_validate(invoice['OaInvoice'])
+            invoice_info = await InvoiceDao.get_info_by_id(db, invoice_id)
+            invoice = invoice_info['OaInvoice']
             invoice.enter_amount = amount
             invoice.enter_time = enter_time
             if invoice.enter_amount == 0:
                 invoice.enter_status = 0
-            elif invoice.enter_amount < 0 and invoice.enter_amount < invoice.amount:
+            elif invoice.enter_amount < invoice.amount:
                 invoice.enter_status = 1
             else:
                 invoice.enter_status = 2
             invoice.update_time = int(datetime.now().timestamp())
-            if invoice.project_id is None:
-                invoice.project_id = 0
-            if invoice.contract_id is None:
-                invoice.contract_id = 0
-            await InvoiceDao.update(db, invoice)
+            await InvoiceDao.update_by_entity(db, invoice)
             return CrudResponseModel(is_success=True, message='操作成功')
         except Exception as e:
             await db.rollback()
             raise e
-            return CrudResponseModel(is_success=False, message='操作失败')
 
     @classmethod
     async def income_get_incomes(cls, db: AsyncSession, invoice_id: int):
         try:
             incomes = await InvoiceDao.income_get_incomes(db, invoice_id)
             invoice = await InvoiceDao.get_info_by_id(db, invoice_id)
-            detail = OaInvoiceIncomeDetailModel(invoice=None, income_list=None)
-            detail.income_list = incomes
-            detail.invoice = invoice
-            return detail
+            invoice_model = OaInvoiceBaseModel.model_validate(invoice['OaInvoice']) if invoice else None
+            return OaInvoiceIncomeDetailModel(info=invoice_model, income_list=incomes)
         except Exception as e:
             await db.rollback()
             raise e

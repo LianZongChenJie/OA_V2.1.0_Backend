@@ -261,7 +261,7 @@ class HrCostService:
         if not query_object.include_children:
             return [int(query_object.org_id)]
         rows = (await db.execute(text(
-            'SELECT dept_id, ancestors FROM sys_dept WHERE del_flag = "0"'
+            "SELECT dept_id, ancestors FROM sys_dept WHERE del_flag = '0'"
         ))).mappings().all()
         org_id = int(query_object.org_id)
         ids = {org_id}
@@ -274,7 +274,7 @@ class HrCostService:
     @classmethod
     async def _get_dept_name(cls, db: AsyncSession, dept_id: int) -> str:
         row = (await db.execute(text(
-            'SELECT dept_name FROM sys_dept WHERE dept_id = :dept_id AND del_flag = "0"'
+            "SELECT dept_name FROM sys_dept WHERE dept_id = :dept_id AND del_flag = '0'"
         ), {'dept_id': dept_id})).mappings().first()
         if not row:
             raise ServiceException(message='组织架构不存在')
@@ -292,7 +292,7 @@ class HrCostService:
     @classmethod
     async def _find_dept_id(cls, db: AsyncSession, name: str) -> int:
         row = (await db.execute(text(
-            'SELECT dept_id FROM sys_dept WHERE dept_name = :name AND del_flag = "0" LIMIT 1'
+            "SELECT dept_id FROM sys_dept WHERE dept_name = :name AND del_flag = '0' LIMIT 1"
         ), {'name': name})).mappings().first()
         if not row:
             raise ServiceException(message=f'组织架构“{name}”不在 sys_dept 中')
@@ -427,7 +427,7 @@ class HrCostService:
     @classmethod
     async def get_filter_options_services(cls, db: AsyncSession) -> dict[str, Any]:
         dept_rows = (await db.execute(text(
-            'SELECT dept_id, parent_id, dept_name, order_num FROM sys_dept WHERE del_flag = "0" '
+            "SELECT dept_id, parent_id, dept_name, order_num FROM sys_dept WHERE del_flag = '0' "
             'ORDER BY parent_id, order_num'
         ))).mappings().all()
         dept_nodes = {

@@ -10,6 +10,7 @@ from module_project.entity.do.project_do import OaProject
 from module_project.entity.do.project_document_do import OaProjectDocument
 from module_project.entity.vo.project_document_vo import ProjectDocumentPageQueryModel
 from utils.page_util import PageUtil
+from utils.sql_util import unix_to_char
 
 
 class ProjectDocumentDao:
@@ -92,8 +93,8 @@ class ProjectDocumentDao:
                 p.name AS projectName,
                 u.nick_name AS adminName,
                 u.user_name AS userName,
-                FROM_UNIXTIME(d.create_time, '%Y-%m-%d %H:%i:%s') AS createTimeStr,
-                FROM_UNIXTIME(d.update_time, '%Y-%m-%d %H:%i:%s') AS updateTimeStr
+                {unix_to_char('d.create_time', '%Y-%m-%d %H:%i:%s')} AS createTimeStr,
+                {unix_to_char('d.update_time', '%Y-%m-%d %H:%i:%s')} AS updateTimeStr
             FROM oa_project_document d
             LEFT JOIN oa_project p ON d.project_id = p.id
             LEFT JOIN sys_user u ON d.admin_id = u.user_id

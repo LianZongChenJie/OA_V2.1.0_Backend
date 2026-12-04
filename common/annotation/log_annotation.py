@@ -101,6 +101,9 @@ class Log:
             # 根据响应结果的类型使用不同的方法获取响应结果参数
             result_dict = self._get_result_dict(result, request_from_swagger, request_from_redoc)
             json_result = json.dumps(result_dict, ensure_ascii=False)
+            # 按日志表字段长度截断，避免 PostgreSQL 写入超长报错
+            if len(json_result) > self._oper_param_len:
+                json_result = json_result[: self._oper_param_len]
             # 根据响应结果获取响应状态及异常信息
             status, error_msg = self._get_status_and_error_msg(result_dict)
             # 根据日志类型向对应的日志表插入数据
@@ -127,7 +130,7 @@ class Log:
                 operation_log = OperLogModel(
                     title=self.title,
                     businessType=self.business_type,
-                    method=func_path,
+                    method=func_path[:100],
                     requestMethod=request_method,
                     operatorType=operator_type,
                     operName=oper_name,

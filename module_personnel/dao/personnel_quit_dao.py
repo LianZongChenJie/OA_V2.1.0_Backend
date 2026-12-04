@@ -9,6 +9,7 @@ from module_admin.entity.do.dept_do import SysDept
 from module_admin.entity.do.post_do import SysPost
 from module_admin.entity.do.user_do import SysUser, SysUserPost
 from utils.page_util import PageUtil
+from utils.sql_util import find_in_set, group_concat
 from module_personnel.entity.vo.personnel_quit_vo import OaPersonalQuitBaseModel, OaPersonnelQuitPageQueryModel
 from module_personnel.entity.do.personnel_quit_do import OaPersonalQuit
 from typing import Any
@@ -22,7 +23,7 @@ class PersonnelQuitDao:
         post_subq = (
             select(
                 SysUserPost.user_id,
-                func.group_concat(SysPost.post_name, ',').label('post_names')
+                group_concat(SysPost.post_name).label('post_names')
             )
             .join(SysPost, SysUserPost.post_id == SysPost.post_id)
             .group_by(SysUserPost.user_id)
@@ -32,9 +33,9 @@ class PersonnelQuitDao:
         connect_ji_subq = (
             select(
                 OaPersonalQuit.id.label("quit_id"),
-                func.group_concat(SysUser.nick_name, ',').label("rec_ji_names")
+                group_concat(SysUser.nick_name).label("rec_ji_names")
             )
-            .join(SysUser, func.find_in_set(SysUser.user_id, OaPersonalQuit.connect_uids))
+            .join(SysUser, find_in_set(SysUser.user_id, OaPersonalQuit.connect_uids))
             .group_by(OaPersonalQuit.id)
             .subquery("conn_agg")
         )
@@ -44,16 +45,16 @@ class PersonnelQuitDao:
         #         SysDept.dept_id,
         #         func.group_concat(SysUser.nick_name, ',').label('leader_names')
         #     )
-        #     .join(SysUser, func.find_in_set(SysUser.user_id, SysDept.leader_id) > 0)
+        #     .join(SysUser, find_in_set(SysUser.user_id, SysDept.leader_id))
         #     .group_by(SysDept.dept_id)
         #     .subquery("leader_agg")
         # )
         check_subq = (
             select(
                 OaPersonalQuit.id.label("quit_id"),
-                func.group_concat(SysUser.nick_name, ',').label("check_names")
+                group_concat(SysUser.nick_name).label("check_names")
             )
-            .join(SysUser, func.find_in_set(SysUser.user_id, OaPersonalQuit.check_uids))
+            .join(SysUser, find_in_set(SysUser.user_id, OaPersonalQuit.check_uids))
             .group_by(OaPersonalQuit.id)
             .subquery("check_agg")
         )
@@ -99,7 +100,7 @@ class PersonnelQuitDao:
             conditions.append(OaPersonalQuit.check_status == query_object.check_status)
 
         if query_object.dept_ids:
-            conditions.append(func.find_in_set(quit_user.dept_id, query_object.dept_ids) > 0)
+            conditions.append(find_in_set(quit_user.dept_id, query_object.dept_ids))
 
         if query_object.check_status is not None:
             conditions.append(OaPersonalQuit.check_status == query_object.check_status)
@@ -117,21 +118,21 @@ class PersonnelQuitDao:
         if query_object.tab == 1:
             conditions.append(OaPersonalQuit.admin_id == user_id)
         if query_object.tab == 2:
-            conditions.append(func.find_in_set(user_id, OaPersonalQuit.check_uids) > 0)
+            conditions.append(find_in_set(user_id, OaPersonalQuit.check_uids))
         if query_object.tab == 3:
-            conditions.append(func.find_in_set(user_id, OaPersonalQuit.check_history_uids) > 0)
+            conditions.append(find_in_set(user_id, OaPersonalQuit.check_history_uids))
         if query_object.tab == 4:
-            conditions.append(func.find_in_set(user_id, OaPersonalQuit.check_copy_uids) > 0)
+            conditions.append(find_in_set(user_id, OaPersonalQuit.check_copy_uids))
 
         elif query_object.check_uids:
-            conditions.append(func.find_in_set(query_object.check_uids, OaPersonalQuit.check_uids) > 0)
+            conditions.append(find_in_set(query_object.check_uids, OaPersonalQuit.check_uids))
 
         elif query_object.check_history_uids:
             conditions.append(
-                func.find_in_set(query_object.check_history_uids, OaPersonalQuit.check_history_uids) > 0)
+                find_in_set(query_object.check_history_uids, OaPersonalQuit.check_history_uids))
 
         elif query_object.check_copy_uids:
-            conditions.append(func.find_in_set(query_object.check_copy_uids, OaPersonalQuit.check_copy_uids) > 0)
+            conditions.append(find_in_set(query_object.check_copy_uids, OaPersonalQuit.check_copy_uids))
 
         else:
             # 没有特定条件时，使用 OR 组合
@@ -139,13 +140,13 @@ class PersonnelQuitDao:
             if query_object.admin_id:
                 or_conditions.append(OaPersonalQuit.admin_id == query_object.admin_id)
             if query_object.check_uids:
-                or_conditions.append(func.find_in_set(query_object.check_uids, OaPersonalQuit.check_uids) > 0)
+                or_conditions.append(find_in_set(query_object.check_uids, OaPersonalQuit.check_uids))
             if query_object.check_copy_uids:
                 or_conditions.append(
-                    func.find_in_set(query_object.check_copy_uids, OaPersonalQuit.check_copy_uids) > 0)
+                    find_in_set(query_object.check_copy_uids, OaPersonalQuit.check_copy_uids))
             if query_object.check_history_uids:
                 or_conditions.append(
-                    func.find_in_set(query_object.check_history_uids, OaPersonalQuit.check_history_uids) > 0)
+                    find_in_set(query_object.check_history_uids, OaPersonalQuit.check_history_uids))
 
             if or_conditions:
                 conditions.append(or_(*or_conditions))
@@ -156,7 +157,11 @@ class PersonnelQuitDao:
 
         # 应用所有条件
         if conditions:
-            query = query.where(*conditions).group_by(OaPersonalQuit.uid)
+            query = query.where(*conditions).group_by(
+                OaPersonalQuit.id, quit_user.user_id, rec_user.user_id, admin_user.user_id,
+                lead_user.user_id, dept_tbl.dept_id, post_subq.c.post_names,
+                connect_ji_subq.c.rec_ji_names, check_subq.c.check_names,
+            )
 
         # 排序
         query = query.order_by(desc(OaPersonalQuit.create_time))
@@ -194,7 +199,7 @@ class PersonnelQuitDao:
         post_subq = (
             select(
                 SysUserPost.user_id,
-                func.group_concat(SysPost.post_name, ',').label('post_names')
+                group_concat(SysPost.post_name).label('post_names')
             )
             .join(SysPost, SysUserPost.post_id == SysPost.post_id)
             .group_by(SysUserPost.user_id)
@@ -204,9 +209,9 @@ class PersonnelQuitDao:
         connect_ji_subq = (
             select(
                 OaPersonalQuit.id.label("quit_id"),
-                func.group_concat(SysUser.nick_name, ',').label("rec_ji_names")
+                group_concat(SysUser.nick_name).label("rec_ji_names")
             )
-            .join(SysUser, func.find_in_set(SysUser.user_id, OaPersonalQuit.connect_uids))
+            .join(SysUser, find_in_set(SysUser.user_id, OaPersonalQuit.connect_uids))
             .group_by(OaPersonalQuit.id)
             .subquery("conn_agg")
         )
@@ -214,9 +219,9 @@ class PersonnelQuitDao:
         leader_subq = (
             select(
                 SysDept.dept_id,
-                func.group_concat(SysUser.nick_name, ',').label('leader_names')
+                group_concat(SysUser.nick_name).label('leader_names')
             )
-            .join(SysUser, func.find_in_set(SysUser.user_id, SysDept.leader_id) > 0)
+            .join(SysUser, find_in_set(SysUser.user_id, SysDept.leader_id))
             .group_by(SysDept.dept_id)
             .subquery("leader_agg")
         )

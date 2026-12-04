@@ -114,7 +114,7 @@ class JobService:
         edit_job = page_object.model_dump(exclude_unset=True)
         cls._deal_edit_job(page_object, edit_job)
         job_info = await cls.job_detail_services(query_db, page_object.job_id)
-        if job_info:
+        if job_info.job_id:
             if page_object.type != 'status':
                 if not CronUtil.validate_cron_expression(page_object.cron_expression):
                     raise ServiceException(message=f'修改定时任务{page_object.job_name}失败，Cron表达式不正确')
@@ -164,7 +164,7 @@ class JobService:
         """
         SchedulerUtil.remove_scheduler_job(job_id=page_object.job_id)
         job_info = await cls.job_detail_services(query_db, page_object.job_id)
-        if job_info:
+        if job_info.job_id:
             SchedulerUtil.execute_scheduler_job_once(job_info=job_info)
             return CrudResponseModel(is_success=True, message='执行成功')
         raise ServiceException(message='定时任务不存在')

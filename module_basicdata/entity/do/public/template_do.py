@@ -27,7 +27,7 @@ class OaTemplate(Base):
     msg_content_3 = Column(String(500), nullable=False, default='', comment='消息模板内容(审批通过发抄送人)')
     email_link = Column(String(255), nullable=False, default='', comment='邮箱消息模板链接')
     status = Column(SmallInteger, nullable=False, default=1, comment='状态：-1删除 0禁用 1启用')
-    admin_id = Column(String, nullable=False, default=0, comment='创建人')
+    admin_id = Column(Integer, nullable=False, default=0, comment='创建人')
     create_time = Column(BigInteger, nullable=False, default=0, comment='创建时间')
     update_time = Column(BigInteger, nullable=False, default=0, comment='更新时间')
     delete_time = Column(BigInteger, nullable=False, default=0, comment='删除时间')

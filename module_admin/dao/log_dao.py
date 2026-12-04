@@ -11,7 +11,6 @@ from module_admin.entity.vo.log_vo import LogininforModel, LoginLogPageQueryMode
 from utils.common_util import SnakeCaseUtil
 from utils.page_util import PageUtil
 from utils.time_format_util import TimeFormatUtil
-from utils.timeformat import format_timestamp
 
 class OperationLogDao:
     """
@@ -160,7 +159,7 @@ class OperationLogDao:
         query = (select(SysOperLog.oper_name,SysUser.nick_name, func.count(1))
                  .join(SysUser, SysUser.user_name == SysOperLog.oper_name, isouter=True)
                  .select_from(SysOperLog).group_by(
-            SysOperLog.oper_name).where(SysOperLog.oper_time >= oper_time).order_by(desc(func.count(1))).limit(10))
+            SysOperLog.oper_name, SysUser.nick_name).where(SysOperLog.oper_time >= datetime.fromisoformat(oper_time)).order_by(desc(func.count(1))).limit(10))
         result = await db.execute(query)
         return result.mappings().all()
 
@@ -172,13 +171,13 @@ class OperationLogDao:
         :return:
         """
         now = datetime.now()
-        today_start = format_timestamp(int(now.replace(hour=0, minute=0, second=0, microsecond=0).timestamp()))
-        today_end = format_timestamp(int(now.replace(hour=23, minute=59, second=59, microsecond=999999).timestamp()))
+        today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        today_end = now.replace(hour=23, minute=59, second=59, microsecond=999999)
 
         # 一年前的日期
         one_year_ago = now - timedelta(days=365)
-        start_date = one_year_ago.strftime('%Y-%m-%d')
-        end_date = (now - timedelta(days=1)).strftime('%Y-%m-%d')
+        start_date = one_year_ago.date()
+        end_date = (now - timedelta(days=1)).date()
         # 查询今天访问量
         today_stmt = select(func.count()).select_from(SysOperLog).where(
             and_(
@@ -200,7 +199,7 @@ class OperationLogDao:
         ).order_by(OaAdminLogCount.date)
 
         result = await db.execute(yearly_stmt)
-        data_three = {row.date: row.num for row in result}
+        data_three = {row.date.strftime('%Y-%m-%d'): row.num for row in result}
         data_three[now.strftime('%Y-%m-%d')] = today_count
         return data_three
 
@@ -221,12 +220,10 @@ class OperationLogDao:
         yesterday = now - timedelta(days=1)
 
         # 前一天的开始时间（00:00:00）
-        yesterday_start = format_timestamp(
-            int(yesterday.replace(hour=0, minute=0, second=0, microsecond=0).timestamp()))
+        yesterday_start = yesterday.replace(hour=0, minute=0, second=0, microsecond=0)
 
         # 前一天的结束时间（23:59:59）
-        yesterday_end = format_timestamp(
-            int(yesterday.replace(hour=23, minute=59, second=59, microsecond=999999).timestamp()))
+        yesterday_end = yesterday.replace(hour=23, minute=59, second=59, microsecond=999999)
         # 查询今天访问量
         today_stmt = select(func.count()).select_from(SysOperLog).where(
             and_(

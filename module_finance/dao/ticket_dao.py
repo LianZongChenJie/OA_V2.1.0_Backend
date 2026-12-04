@@ -8,6 +8,7 @@ from module_admin.entity.do.customer_do import OaCustomer
 from module_admin.entity.do.dept_do import SysDept
 from module_admin.entity.do.user_do import SysUser
 from utils.page_util import PageUtil
+from utils.sql_util import find_in_set, group_concat
 from module_finance.entity.vo.ticket_vo import OaTicketBaseModel, OaTicketPageQueryModel, OaTicketPaymentBaseModel, \
     OaTicketPaymentPageQueryModel
 from module_finance.entity.do.ticket_do import OaTicket,OaTicketPayment
@@ -37,24 +38,24 @@ class TicketDao:
         if query_object.tab == 1:
             conditions.append(OaTicket.admin_id == user_id)
         elif query_object.tab == 2:
-            conditions.append(func.find_in_set(str(user_id), OaTicket.check_uids) > 0)
+            conditions.append(find_in_set(str(user_id), OaTicket.check_uids))
         elif query_object.tab == 3:
-            conditions.append(func.find_in_set(str(user_id), OaTicket.check_history_uids) > 0)
+            conditions.append(find_in_set(str(user_id), OaTicket.check_history_uids))
         elif query_object.tab == 4:
-            conditions.append(func.find_in_set(str(user_id), OaTicket.check_copy_uids) > 0)
+            conditions.append(find_in_set(str(user_id), OaTicket.check_copy_uids))
         elif query_object.tab == 5:
             conditions.append(OaTicket.pay_status == 2)
 
         # 处理其他查询条件（与 tab 条件独立）
         if query_object.check_uids and query_object.tab not in [0, 1, 2, 3, 4, 5]:
-            conditions.append(func.find_in_set(query_object.check_uids, OaTicket.check_uids) > 0)
+            conditions.append(find_in_set(query_object.check_uids, OaTicket.check_uids))
 
         if query_object.check_history_uids and query_object.tab not in [0, 1, 2, 3, 4, 5]:
             conditions.append(
-                func.find_in_set(query_object.check_history_uids, OaTicket.check_history_uids) > 0)
+                find_in_set(query_object.check_history_uids, OaTicket.check_history_uids))
 
         if query_object.check_copy_uids and query_object.tab not in [0, 1, 2, 3, 4, 5]:
-            conditions.append(func.find_in_set(query_object.check_copy_uids, OaTicket.check_copy_uids) > 0)
+            conditions.append(find_in_set(query_object.check_copy_uids, OaTicket.check_copy_uids))
 
         # 处理发票类型条件（所有用户都需要）
         if query_object.invoice_type:
@@ -84,17 +85,17 @@ class TicketDao:
                        supplier.title.label('customer_name'),
                        admin.nick_name.label('admin_name'),
                        dept.dept_name.label('dept_name'),
-                       func.group_concat(check.nick_name, ',').label('check_name'),
+                       group_concat(check.nick_name).label('check_name'),
                        )
                  .join(supplier, supplier.id == OaTicket.supplier_id, isouter=True)
                  .join(admin, admin.user_id == OaTicket.admin_id, isouter=True)
                  .join(dept, dept.dept_id == OaTicket.did, isouter=True)
-                 .join(check, func.find_in_set(check.user_id, OaTicket.check_uids), isouter=True)
+                 .join(check, find_in_set(check.user_id, OaTicket.check_uids), isouter=True)
                  )
 
         # 应用所有条件
         conditions = cls.build_conditions(query_object, data_scope_sql, user_id, is_admin)
-        query = query.where(*conditions).group_by(OaTicket.id)
+        query = query.where(*conditions).group_by(OaTicket.id, supplier.id, admin.user_id, dept.dept_id)
 
         # 排序
         return query.order_by(desc(OaTicket.create_time))
@@ -183,7 +184,7 @@ class TicketDao:
                  .join(supplier, supplier.id == OaTicket.supplier_id, isouter=True)
                  .join(admin, admin.user_id == OaTicket.admin_id, isouter=True)
                  .join(dept, dept.dept_id == OaTicket.did, isouter=True)
-                 .join(check, func.find_in_set(check.user_id, OaTicket.check_uids), isouter=True)
+                 .join(check, find_in_set(check.user_id, OaTicket.check_uids), isouter=True)
         .where(
             OaTicket.id == id))
         info = await db.execute(query)
@@ -303,9 +304,9 @@ class TicketDao:
             conditions.append(
                 or_(
                     OaTicket.admin_id == user_id,
-                    func.find_in_set(str(user_id), OaTicket.check_uids) > 0,
-                    func.find_in_set(str(user_id), OaTicket.check_copy_uids) > 0,
-                    func.find_in_set(str(user_id), OaTicket.check_history_uids) > 0
+                    find_in_set(str(user_id), OaTicket.check_uids),
+                    find_in_set(str(user_id), OaTicket.check_copy_uids),
+                    find_in_set(str(user_id), OaTicket.check_history_uids)
                 )
             )
         
@@ -325,7 +326,7 @@ class TicketDao:
         query = select(func.count()).select_from(OaTicket).where(
             OaTicket.delete_time == 0,
             OaTicket.check_status == 1,
-            func.find_in_set(str(user_id), OaTicket.check_uids),
+            find_in_set(str(user_id), OaTicket.check_uids),
         )
         result = await db.execute(query)
         count = result.scalar()

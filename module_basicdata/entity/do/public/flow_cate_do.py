@@ -1,5 +1,5 @@
 from config.database import Base
-from sqlalchemy import Column, Integer, String, BigInteger, SmallInteger, Boolean
+from sqlalchemy import Column, Integer, String, BigInteger, SmallInteger
 
 class OaFlowCate(Base):
     """审批类型实体类"""
@@ -29,13 +29,13 @@ class OaFlowCate(Base):
     is_reversed = Column(Integer, nullable=False, default=0, comment='是否支持反确认')
 
     # 表单配置
-    form = Column(Boolean, nullable=False, default=1, comment='预设字段，表单模式：1固定表单,2自定义表单')
+    form = Column(SmallInteger, nullable=False, default=1, comment='预设字段，表单模式：1固定表单,2自定义表单')
     add_url = Column(String(255), nullable=False, default='', comment='新建链接：固定表单模式必填')
     view_url = Column(String(255), nullable=False, default='', comment='查看链接：固定表单模式必填')
     form_id = Column(Integer, nullable=False, default=0, comment='表单id：自定义表单模式必填')
 
     # 显示与状态
-    is_list = Column(Boolean, nullable=False, default=1, comment='是否列表页显示：0不显示 1显示')
+    is_list = Column(SmallInteger, nullable=False, default=1, comment='是否列表页显示：0不显示 1显示')
     status = Column(SmallInteger, nullable=False, default=1, comment='状态：-1删除 0禁用 1启用')
     template_id = Column(Integer, nullable=False, default=0, comment='审批消息模板id')
 

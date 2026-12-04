@@ -2,7 +2,6 @@ from datetime import datetime
 from decimal import Decimal
 
 from sqlalchemy import BigInteger, Column, DateTime, Integer, String, DECIMAL, Date, Text
-from sqlalchemy.dialects.mysql import BIGINT
 
 from config.database import Base
 import enum
@@ -39,7 +38,7 @@ class OaProjectTender(Base):
     __tablename__ = 'oa_project_tender'
     __table_args__ = {'comment': '项目投标信息表'}
 
-    id = Column(BIGINT(unsigned=True), primary_key=True, nullable=False, autoincrement=True, comment='主键 ID')
+    id = Column(BigInteger, primary_key=True, nullable=False, autoincrement=True, comment='主键 ID')
     month = Column(String(10), nullable=True, comment='月份')
     tender_leader_id = Column(String(100), nullable=True, comment='标书负责人id')
     tender_leader = Column(String(50), nullable=True, comment='标书负责人')
@@ -77,14 +76,14 @@ class OaProjectTenderAttachment(Base):
     __tablename__ = 'oa_project_tender_attachment'
     __table_args__ = {'comment': '项目投标附件表'}
 
-    id = Column(BIGINT(unsigned=True), primary_key=True, nullable=False, autoincrement=True, comment='主键 ID')
-    project_tender_id = Column(BIGINT(unsigned=True), nullable=False, comment='关联的项目投标记录 ID')
+    id = Column(BigInteger, primary_key=True, nullable=False, autoincrement=True, comment='主键 ID')
+    project_tender_id = Column(BigInteger, nullable=False, comment='关联的项目投标记录 ID')
     file_name = Column(String(255), nullable=False, comment='原始文件名')
     file_path = Column(String(500), nullable=False, comment='文件存储路径（相对路径）')
-    file_size = Column(BIGINT(unsigned=True), nullable=False, default=0, comment='文件大小（字节）')
+    file_size = Column(BigInteger, nullable=False, default=0, comment='文件大小（字节）')
     file_ext = Column(String(20), nullable=True, comment='文件扩展名')
     file_mime = Column(String(100), nullable=True, comment='文件 MIME 类型')
-    sort = Column(BIGINT(unsigned=True), nullable=False, default=0, comment='排序值')
+    sort = Column(BigInteger, nullable=False, default=0, comment='排序值')
     create_time = Column(DateTime, nullable=False, default=datetime.now, comment='创建时间')
     update_time = Column(DateTime, nullable=True, onupdate=datetime.now, comment='更新时间')
     delete_time = Column(BigInteger, nullable=True, default=0, comment='软删除时间')

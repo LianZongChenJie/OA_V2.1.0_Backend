@@ -178,6 +178,8 @@ class GenTableService:
         :return: 需要生成的业务表id对应的信息
         """
         gen_table = await GenTableDao.get_gen_table_by_id(query_db, table_id)
+        if not gen_table:
+            raise ServiceException(message='业务表不存在')
         result = await cls.set_table_from_options(GenTableModel(**CamelCaseUtil.transform_result(gen_table)))
 
         return result
@@ -262,9 +264,10 @@ class GenTableService:
         :param table_id: 业务表id
         :return: 预览数据列表
         """
-        gen_table = GenTableModel(
-            **CamelCaseUtil.transform_result(await GenTableDao.get_gen_table_by_id(query_db, table_id))
-        )
+        gen_table_info = await GenTableDao.get_gen_table_by_id(query_db, table_id)
+        if not gen_table_info:
+            raise ServiceException(message='业务表不存在')
+        gen_table = GenTableModel(**CamelCaseUtil.transform_result(gen_table_info))
         await cls.set_sub_table(query_db, gen_table)
         await cls.set_pk_column(gen_table)
         env = TemplateInitializer.init_jinja2()
@@ -330,9 +333,10 @@ class GenTableService:
         :param table_name: 业务表名称
         :return: 生成代码渲染模板相关信息
         """
-        gen_table = GenTableModel(
-            **CamelCaseUtil.transform_result(await GenTableDao.get_gen_table_by_name(query_db, table_name))
-        )
+        gen_table_info = await GenTableDao.get_gen_table_by_name(query_db, table_name)
+        if not gen_table_info:
+            raise ServiceException(message=f'业务表不存在，表名：{table_name}')
+        gen_table = GenTableModel(**CamelCaseUtil.transform_result(gen_table_info))
         await cls.set_sub_table(query_db, gen_table)
         await cls.set_pk_column(gen_table)
         context = TemplateUtils.prepare_context(gen_table)
@@ -366,6 +370,8 @@ class GenTableService:
         :return: 同步数据库结果
         """
         gen_table = await GenTableDao.get_gen_table_by_name(query_db, table_name)
+        if not gen_table:
+            raise ServiceException(message=f'业务表不存在，表名：{table_name}')
         table = GenTableModel(**CamelCaseUtil.transform_result(gen_table))
         table_columns = table.columns
         table_column_map = {column.column_name: column for column in table_columns}

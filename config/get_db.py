@@ -4,6 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from config.database import AsyncSessionLocal, Base, async_engine
 from utils.log_util import logger
+from utils.sql_util import init_schema_type_cache, register_sql_type_coercion
 
 
 async def get_db() -> AsyncGenerator[AsyncSession, None]:
@@ -25,6 +26,10 @@ async def init_create_table() -> None:
     logger.info('🔎 初始化数据库连接...')
     async with async_engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+        table_count = await init_schema_type_cache(conn)
+        if table_count:
+            logger.info(f'✅️ 已缓存 {table_count} 张表的字段类型')
+    register_sql_type_coercion()
     logger.info('✅️ 数据库连接成功')
 
 

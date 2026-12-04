@@ -65,18 +65,18 @@ class TalentService:
     async def get_info_service(cls, query_db: \
             AsyncSession, id: int) -> OaTalentDetailModel:
         try:
-            detail = OaTalentDetailModel()
             info = await TalentDao.get_info_by_id(query_db, id)
+            if not info:
+                raise ServiceException(message='未找到该数据')
             records = await FlowRecordDao.get_records_dict(query_db, info.id, info.check_flow_id)
-            detail = {}
-            detail.update(info)
+            detail = info.to_dict()
             detail['records'] = records
-            if not detail:
-                raise ServiceException(message="未找到该数据")
             return ModelConverter.convert_to_camel_case(detail)
-        except Exception as e:
+        except ServiceException:
+            raise
+        except Exception:
             await query_db.rollback()
-            raise ServiceException(message=f"查询失败")
+            raise ServiceException(message='查询失败')
 
     @classmethod
     async def check_unique_services(cls, query_db: AsyncSession, page_object: OaTalentBaseModel) -> bool:

@@ -79,7 +79,7 @@ class OaTemplateDao:
                 await db.execute(
                     select(OaTemplate)
                     .where(
-                        OaTemplate.status == '1',
+                        OaTemplate.status == 1,
                         OaTemplate.name == template.name if template.name else True
                     )
                     .order_by(desc(OaTemplate.create_time))

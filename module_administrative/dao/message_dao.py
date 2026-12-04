@@ -1,4 +1,4 @@
-from sqlalchemy import union_all
+from sqlalchemy import cast, String, union_all
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 from sqlalchemy.sql import ColumnElement
@@ -14,6 +14,7 @@ from typing import Any
 from datetime import datetime
 from common.vo import PageModel
 from utils.page_util import PageUtil
+from utils.sql_util import find_in_set, group_concat
 
 
 class MessageDao:
@@ -143,7 +144,7 @@ class MessageDao:
             OaMsg.id,
             OaMsg.title,
             OaMsg.from_uid,
-            OaMsg.to_uid,
+            cast(OaMsg.to_uid, String).label('to_uid'),
             OaMsg.delete_time,
             OaMsg.create_time,
             from_user.nick_name.label('from_name'),
@@ -162,9 +163,9 @@ class MessageDao:
         copy_agg = (
             select(
                 OaMessage.id.label('msg_id'),
-                func.group_concat(func.distinct(SysUser.nick_name)).label('copy_names')
+                group_concat(SysUser.nick_name, is_distinct=True).label('copy_names')
             )
-            .join(SysUser, func.find_in_set(SysUser.user_id, OaMessage.copy_uids))
+            .join(SysUser, find_in_set(SysUser.user_id, OaMessage.copy_uids))
             .group_by(OaMessage.id)
             .subquery()
         )
@@ -236,9 +237,9 @@ class MessageDao:
         to_subquery = (
             select(
                 OaMessage.id.label('msg_id'),
-                func.group_concat(SysUser.nick_name, ',').label('to_names')
+                group_concat(SysUser.nick_name).label('to_names')
             )
-            .join(SysUser, func.find_in_set(SysUser.user_id, OaMessage.uids) > 0)
+            .join(SysUser, find_in_set(SysUser.user_id, OaMessage.uids))
             .group_by(OaMessage.id)
             .subquery()
         )
@@ -246,9 +247,9 @@ class MessageDao:
         copy_subquery = (
             select(
                 OaMessage.id.label('msg_id'),
-                func.group_concat(SysUser.nick_name, ',').label('copy_names')
+                group_concat(SysUser.nick_name).label('copy_names')
             )
-            .join(SysUser, func.find_in_set(SysUser.user_id, OaMessage.copy_uids) > 0)
+            .join(SysUser, find_in_set(SysUser.user_id, OaMessage.copy_uids))
             .group_by(OaMessage.id)
             .subquery()
         )
@@ -257,9 +258,9 @@ class MessageDao:
         dept_subquery = (
             select(
                 OaMessage.id.label('msg_id'),
-                func.group_concat(SysDept.dept_name, ',').label('dept_names')
+                group_concat(SysDept.dept_name).label('dept_names')
             )
-            .join(SysDept, func.find_in_set(SysDept.dept_id, OaMessage.dids) > 0)
+            .join(SysDept, find_in_set(SysDept.dept_id, OaMessage.dids))
             .group_by(OaMessage.id)
             .subquery()
         )
@@ -268,9 +269,9 @@ class MessageDao:
         post_subquery = (
             select(
                 OaMessage.id.label('msg_id'),
-                func.group_concat(SysPost.post_name, ',').label('post_names')
+                group_concat(SysPost.post_name).label('post_names')
             )
-            .join(SysPost, func.find_in_set(SysPost.post_id, OaMessage.pids) > 0)
+            .join(SysPost, find_in_set(SysPost.post_id, OaMessage.pids))
             .group_by(OaMessage.id)
             .subquery()
         )

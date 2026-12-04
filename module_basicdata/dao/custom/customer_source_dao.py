@@ -79,7 +79,7 @@ class CustomerSourceDao:
                 await db.execute(
                     select(OaCustomerSource)
                     .where(
-                        OaCustomerSource.status == '1',
+                        OaCustomerSource.status == 1,
                         OaCustomerSource.title == model.title if model.title else True
                     )
                     .order_by(desc(OaCustomerSource.create_time))

@@ -45,7 +45,7 @@ class FlowCheckDao:
         """更新业务表审批状态"""
         table_name = check_table if check_table.startswith('oa_') else f'oa_{check_table}'
         set_clauses = [f"{key} = :{key}" for key in update_data.keys()]
-        sql = f"UPDATE `{table_name}` SET {', '.join(set_clauses)} WHERE id = :action_id"
+        sql = f"UPDATE {table_name} SET {', '.join(set_clauses)} WHERE id = :action_id"
         await db.execute(text(sql), {**update_data, 'action_id': action_id})
 
     @classmethod

@@ -16,6 +16,7 @@ from typing import Any
 from datetime import datetime
 
 from utils.review_util import ReviewUtil
+from utils.sql_util import find_in_set
 
 
 class SealDao:
@@ -42,7 +43,7 @@ class SealDao:
         ).join(
             admin, OaSeal.admin_id == admin.user_id, isouter=True
         ).join(
-            last_checker, OaSeal.check_last_uid == last_checker.user_id, isouter=True
+            last_checker, find_in_set(last_checker.user_id, OaSeal.check_last_uid), isouter=True
         )
 
         # 构建条件列表
@@ -69,14 +70,14 @@ class SealDao:
             conditions.append(OaSeal.title.like(f"%{query_object.keywords}%"))
 
         elif query_object.check_uids:
-            conditions.append(func.find_in_set(query_object.check_uids, OaSeal.check_uids) > 0)
+            conditions.append(find_in_set(query_object.check_uids, OaSeal.check_uids))
 
         elif query_object.check_history_uids:
             conditions.append(
-                func.find_in_set(query_object.check_history_uids, OaSeal.check_history_uids) > 0)
+                find_in_set(query_object.check_history_uids, OaSeal.check_history_uids))
 
         elif query_object.check_copy_uids:
-            conditions.append(func.find_in_set(query_object.check_copy_uids, OaSeal.check_copy_uids) > 0)
+            conditions.append(find_in_set(query_object.check_copy_uids, OaSeal.check_copy_uids))
 
         else:
             # 没有特定条件时，使用 OR 组合
@@ -84,13 +85,13 @@ class SealDao:
             if query_object.admin_id:
                 or_conditions.append(OaSeal.admin_id == query_object.admin_id)
             if query_object.check_uids:
-                or_conditions.append(func.find_in_set(query_object.check_uids, OaSeal.check_uids) > 0)
+                or_conditions.append(find_in_set(query_object.check_uids, OaSeal.check_uids))
             if query_object.check_copy_uids:
                 or_conditions.append(
-                    func.find_in_set(query_object.check_copy_uids, OaSeal.check_copy_uids) > 0)
+                    find_in_set(query_object.check_copy_uids, OaSeal.check_copy_uids))
             if query_object.check_history_uids:
                 or_conditions.append(
-                    func.find_in_set(query_object.check_history_uids, OaSeal.check_history_uids) > 0)
+                    find_in_set(query_object.check_history_uids, OaSeal.check_history_uids))
 
 
             if or_conditions:
@@ -170,11 +171,11 @@ class SealDao:
         ).join(
             admin, OaSeal.admin_id == admin.user_id, isouter=True
         ).join(
-            last_checker, OaSeal.check_last_uid == last_checker.user_id, isouter=True
+            last_checker, find_in_set(last_checker.user_id, OaSeal.check_last_uid), isouter=True
         ).join(
             SysSealCate, SysSealCate.id == OaSeal.seal_cate_id, isouter=True
         )
-        .join(copy, func.find_in_set(copy.user_id, OaSeal.check_copy_uids), isouter=True)
+        .join(copy, find_in_set(copy.user_id, OaSeal.check_copy_uids), isouter=True)
         .where(OaSeal.id == id))
         result = await db.execute(query)
         row = result.first()
@@ -327,7 +328,7 @@ class SealDao:
         query = select(func.count()).select_from(OaSeal).where(
             OaSeal.delete_time == 0,
             OaSeal.check_status == 1,
-            func.find_in_set(str(user_id), OaSeal.check_uids),
+            find_in_set(str(user_id), OaSeal.check_uids),
         )
         result = await db.execute(query)
         count = result.scalar()

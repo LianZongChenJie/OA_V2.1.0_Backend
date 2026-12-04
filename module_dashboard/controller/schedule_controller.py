@@ -137,4 +137,4 @@ async def get_calendar_schedule_by_id(
     id: int,
 ) -> Response:
     result =  await ScheduleService.get_calendar_info_service(query_db, id)
-    return ResponseUtil.success(model_content=result)
+    return ResponseUtil.success(dict_content=result)

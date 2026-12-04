@@ -9,6 +9,7 @@ from common.vo import PageModel
 from module_project.entity.do.project_task_do import OaProjectTask
 from module_project.entity.vo.project_task_vo import ProjectTaskModel, ProjectTaskPageQueryModel
 from utils.page_util import PageUtil
+from utils.sql_util import unix_to_char
 from utils.timeformat import format_date
 from utils.log_util import logger
 
@@ -25,7 +26,7 @@ class ProjectTaskDao:
         """
         from sqlalchemy import text
         
-        sql = text("""
+        sql = text(f"""
             SELECT 
                 t.id,
                 t.title,
@@ -68,10 +69,10 @@ class ProjectTaskDao:
                     ELSE '未知'
                 END AS statusName,
                 wc.title AS workName,
-                FROM_UNIXTIME(t.end_time, '%Y-%m-%d') AS endTimeStr,
-                FROM_UNIXTIME(t.create_time, '%Y-%m-%d %H:%i:%s') AS createTimeStr,
-                FROM_UNIXTIME(t.update_time, '%Y-%m-%d %H:%i:%s') AS updateTimeStr,
-                FROM_UNIXTIME(t.over_time, '%Y-%m-%d %H:%i:%s') AS overTimeStr
+                {unix_to_char('t.end_time', '%Y-%m-%d')} AS endTimeStr,
+                {unix_to_char('t.create_time', '%Y-%m-%d %H:%i:%s')} AS createTimeStr,
+                {unix_to_char('t.update_time', '%Y-%m-%d %H:%i:%s')} AS updateTimeStr,
+                {unix_to_char('t.over_time', '%Y-%m-%d %H:%i:%s')} AS overTimeStr
             FROM oa_project_task t
             LEFT JOIN oa_project p ON t.project_id = p.id
             LEFT JOIN sys_user u1 ON t.admin_id = u1.user_id

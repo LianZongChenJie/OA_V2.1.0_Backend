@@ -56,6 +56,8 @@ class AreaService:
 
     @classmethod
     async def update(cls, db: AsyncSession, model: AreaBaseModel) -> CrudResponseModel:
+        if not model.id:
+            raise ServiceException(message='区域ID不能为空')
         if not await cls.check_name_unique_services(db, model):
             raise ServiceException(message=f'修改{model.name}失败，名称已存在')
         result = await AreaDao.update(db, model)

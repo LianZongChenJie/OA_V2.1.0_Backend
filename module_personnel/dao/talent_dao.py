@@ -5,6 +5,7 @@ from sqlalchemy import select, update, desc
 from sqlalchemy.sql import ColumnElement, func,or_
 from common.vo import PageModel
 from utils.page_util import PageUtil
+from utils.sql_util import find_in_set
 from module_personnel.entity.vo.talent_vo import OaTalentBaseModel, OaTalentPageQueryModel
 from module_personnel.entity.do.talent_do import OaTalent
 from typing import Any
@@ -36,14 +37,14 @@ class TalentDao:
             conditions.append(OaTalent.admin_id == query_object.admin_id)
 
         elif query_object.check_uids:
-            conditions.append(func.find_in_set(query_object.check_uids, OaTalent.check_uids) > 0)
+            conditions.append(find_in_set(query_object.check_uids, OaTalent.check_uids))
 
         elif query_object.check_history_uids:
             conditions.append(
-                func.find_in_set(query_object.check_history_uids, OaTalent.check_history_uids) > 0)
+                find_in_set(query_object.check_history_uids, OaTalent.check_history_uids))
 
         elif query_object.check_copy_uids:
-            conditions.append(func.find_in_set(query_object.check_copy_uids, OaTalent.check_copy_uids) > 0)
+            conditions.append(find_in_set(query_object.check_copy_uids, OaTalent.check_copy_uids))
 
         else:
             # 没有特定条件时，使用 OR 组合
@@ -51,13 +52,13 @@ class TalentDao:
             if query_object.admin_id:
                 or_conditions.append(OaTalent.admin_id == query_object.admin_id)
             if query_object.check_uids:
-                or_conditions.append(func.find_in_set(query_object.check_uids, OaTalent.check_uids) > 0)
+                or_conditions.append(find_in_set(query_object.check_uids, OaTalent.check_uids))
             if query_object.check_copy_uids:
                 or_conditions.append(
-                    func.find_in_set(query_object.check_copy_uids, OaTalent.check_copy_uids) > 0)
+                    find_in_set(query_object.check_copy_uids, OaTalent.check_copy_uids))
             if query_object.check_history_uids:
                 or_conditions.append(
-                    func.find_in_set(query_object.check_history_uids, OaTalent.check_history_uids) > 0)
+                    find_in_set(query_object.check_history_uids, OaTalent.check_history_uids))
 
             if or_conditions:
                 conditions.append(or_(*or_conditions))

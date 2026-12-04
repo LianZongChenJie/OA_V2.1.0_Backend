@@ -450,10 +450,13 @@ class MeetingOrderService:
         新增预定信息 service
         """
         try:
+            # 验证必填参数
+            if page_object.room_id is None or page_object.start_date is None or page_object.end_date is None:
+                raise ServiceException(message='会议室、开始时间、结束时间不能为空')
+
             # 验证结束时间大于开始时间
-            if page_object.end_date and page_object.start_date:
-                if page_object.end_date <= page_object.start_date:
-                    raise ServiceException(message='结束时间需要大于开始时间')
+            if page_object.end_date <= page_object.start_date:
+                raise ServiceException(message='结束时间需要大于开始时间')
 
             # 检查同一会议室在相同时间段内是否存在相同主题的预定记录（排除待审核和已拒绝的记录）
             duplicate_check = await MeetingOrderDao.check_duplicate_order(
@@ -499,10 +502,15 @@ class MeetingOrderService:
         """
         编辑预定信息 service
         """
+        # 验证必填参数
+        if page_object.id is None:
+            raise ServiceException(message='预定记录 id 不能为空')
+        if page_object.room_id is None or page_object.start_date is None or page_object.end_date is None:
+            raise ServiceException(message='会议室、开始时间、结束时间不能为空')
+
         # 验证结束时间大于开始时间
-        if page_object.end_date and page_object.start_date:
-            if page_object.end_date <= page_object.start_date:
-                raise ServiceException(message='结束时间需要大于开始时间')
+        if page_object.end_date <= page_object.start_date:
+            raise ServiceException(message='结束时间需要大于开始时间')
 
         # 检查时间冲突（排除当前记录）
         conflict_count = await MeetingOrderDao.check_time_conflict(
@@ -519,7 +527,7 @@ class MeetingOrderService:
         order_data = page_object.model_dump(exclude_unset=True)
         order_info = await cls.meeting_order_detail_services(query_db, page_object.id)
 
-        if order_info.id:
+        if order_info and order_info.get('id'):
             try:
                 order_data['update_time'] = int(datetime.now().timestamp())
                 await MeetingOrderDao.edit_meeting_order_dao(query_db, order_data)
@@ -541,7 +549,7 @@ class MeetingOrderService:
         if page_object.id:
             try:
                 order = await cls.meeting_order_detail_services(query_db, page_object.id)
-                if not order.id:
+                if not order or not order.get('id'):
                     raise ServiceException(message='预定记录不存在')
 
                 await MeetingOrderDao.delete_meeting_order_dao(query_db, page_object.id)
@@ -750,6 +758,8 @@ class MeetingRecordsService:
         新增会议纪要信息 service
         """
         try:
+            if not page_object.content:
+                raise ServiceException(message='会议内容不能为空')
             # 检查是否存在重复的会议纪要（同一会议室、同一会议时间）
             duplicate_count = await MeetingRecordsDao.check_duplicate_records(
                 query_db,

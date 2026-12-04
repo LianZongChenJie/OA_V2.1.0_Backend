@@ -146,6 +146,8 @@ class OvertimesService:
         :return: 新增加班记录校验结果
         """
         try:
+            if not page_object.reason:
+                raise ServiceException(message='加班原因不能为空')
             current_time = int(datetime.now().timestamp())
             overtimes_data = page_object.model_dump(
                 exclude_unset=True,

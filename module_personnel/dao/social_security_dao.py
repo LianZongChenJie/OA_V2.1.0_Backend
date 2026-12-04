@@ -4,6 +4,7 @@ from sqlalchemy import select, update, desc, func, or_, and_
 from sqlalchemy.sql import ColumnElement
 from common.vo import PageModel
 from utils.page_util import PageUtil
+from utils.sql_util import group_concat
 from module_personnel.entity.vo.social_security_vo import (
     OaSocialSecurityBaseModel, 
     OaSocialSecurityPageQueryModel,
@@ -562,7 +563,7 @@ class SocialSecurityUserDao:
         query = (
             select(
                 OaSocialSecurity,
-                func.group_concat(SysUser.nick_name).label('related_users')
+                group_concat(SysUser.nick_name).label('related_users')
             )
             .outerjoin(OaSocialSecurityUser, OaSocialSecurity.id == OaSocialSecurityUser.social_id)
             .outerjoin(SysUser, OaSocialSecurityUser.user_id == SysUser.user_id)

@@ -7,6 +7,7 @@ from module_admin.entity.do.dept_do import SysDept
 from module_admin.entity.do.user_do import SysUser
 from module_basicdata.entity.do.public.enterprise_do import OaEnterprise
 from utils.page_util import PageUtil
+from utils.sql_util import find_in_set, group_concat
 from module_finance.entity.vo.invoice_vo import OaInvoiceBaseModel, OaInvoicePageQueryModel, \
     OaInvoiceIncomePageQueryModel
 from module_finance.entity.do.invoice_do import OaInvoice, OaInvoiceIncome
@@ -52,23 +53,23 @@ class InvoiceDao:
         if query_object.tab == 1:
             conditions.append(OaInvoice.admin_id == user_id)
         if query_object.tab == 2:
-            conditions.append(func.find_in_set(user_id, OaInvoice.check_uids) > 0)
+            conditions.append(find_in_set(user_id, OaInvoice.check_uids))
         if query_object.tab == 3:
-            conditions.append(func.find_in_set(user_id, OaInvoice.check_history_uids) > 0)
+            conditions.append(find_in_set(user_id, OaInvoice.check_history_uids))
         if query_object.tab == 4:
-            conditions.append(func.find_in_set(user_id, OaInvoice.check_copy_uids) > 0)
+            conditions.append(find_in_set(user_id, OaInvoice.check_copy_uids))
         if query_object.tab == 5:
             conditions.append(OaInvoice.enter_status == 2)
 
         elif query_object.check_uids:
-            conditions.append(func.find_in_set(query_object.check_uids, OaInvoice.check_uids) > 0)
+            conditions.append(find_in_set(query_object.check_uids, OaInvoice.check_uids))
 
         elif query_object.check_history_uids:
             conditions.append(
-                func.find_in_set(query_object.check_history_uids, OaInvoice.check_history_uids) > 0)
+                find_in_set(query_object.check_history_uids, OaInvoice.check_history_uids))
 
         elif query_object.check_copy_uids:
-            conditions.append(func.find_in_set(query_object.check_copy_uids, OaInvoice.check_copy_uids) > 0)
+            conditions.append(find_in_set(query_object.check_copy_uids, OaInvoice.check_copy_uids))
 
         if query_object.is_code is not None:
             if query_object.is_code == 1:
@@ -108,7 +109,7 @@ class InvoiceDao:
                         open.nick_name.label('open_name'),
                         dept.dept_name.label('dept_name'),
                         enter.title.label('enter_name'),
-                        func.group_concat(check.nick_name, ',').label('check_name'),
+                        group_concat(check.nick_name).label('check_name'),
                         # 添加最新回款时间字段
                         func.coalesce(latest_income_subq.c.latest_enter_time, 0).label('latest_enter_time'),
                         # 可选：添加最新回款金额
@@ -119,14 +120,17 @@ class InvoiceDao:
         .join(open, OaInvoice.open_admin_id == open.user_id, isouter=True)
          .join(dept, OaInvoice.did == dept.dept_id, isouter=True)
          .join(enter, OaInvoice.invoice_subject == enter.id, isouter=True)
-         .join(check, func.find_in_set(check.user_id, OaInvoice.check_uids), isouter=True)
+         .join(check, find_in_set(check.user_id, OaInvoice.check_uids), isouter=True)
          # 关联最新回款子查询
          .outerjoin(latest_income_subq, OaInvoice.id == latest_income_subq.c.invoice_id)
                  )
 
         # 应用所有条件
         conditions = cls.build_conditions(query_object, data_scope_sql, user_id)
-        query = query.where(*conditions).group_by(OaInvoice.id)
+        query = query.where(*conditions).group_by(
+            OaInvoice.id, admin.user_id, open.user_id, dept.dept_id, enter.id,
+            latest_income_subq.c.latest_enter_time, latest_income_subq.c.latest_amount,
+        )
 
         # 排序
         return query.order_by(desc(OaInvoice.create_time))
@@ -337,7 +341,7 @@ class InvoiceDao:
         query = select(func.count()).select_from(OaInvoice).where(
             OaInvoice.delete_time == 0,
             OaInvoice.check_status == 1,
-            func.find_in_set(str(user_id), OaInvoice.check_uids),
+            find_in_set(str(user_id), OaInvoice.check_uids),
         )
         result = await db.execute(query)
         count = result.scalar()

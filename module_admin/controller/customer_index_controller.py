@@ -13,6 +13,7 @@ from common.aspect.pre_auth import CurrentUserDependency, PreAuthDependency
 from common.enums import BusinessType
 from common.router import APIRouterPro
 from common.vo import DataResponseModel, PageResponseModel
+from config.env import DataBaseConfig
 from exceptions.exception import ServiceException
 from module_admin.entity.do.customer_contact_do import OaCustomerContact
 from module_admin.entity.do.customer_do import OaCustomer
@@ -165,13 +166,11 @@ async def rush_customer_list(
         total = count_result.scalar() or 0
         
         # 随机排序
-        query = query.order_by(func.rand())
-        
-        # 分页（兼容驼峰命名参数）
-        final_page_num = pageNum if pageNum is not None else page_num
-        final_page_size = pageSize if pageSize is not None else page_size
-        offset = (final_page_num - 1) * final_page_size
-        query = query.limit(final_page_size).offset(offset)
+        query = query.order_by(func.random() if DataBaseConfig.db_type == 'postgresql' else func.rand())
+
+        # 分页
+        offset = (page_num - 1) * page_size
+        query = query.limit(page_size).offset(offset)
         
         result = await query_db.execute(query)
         customer_list = result.scalars().all()

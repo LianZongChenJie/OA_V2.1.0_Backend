@@ -141,6 +141,8 @@ class TicketService:
             AsyncSession, id: int) -> dict[str, Any]:
         try:
             info = await TicketDao.get_info_by_id(query_db, id)
+            if not info:
+                raise ServiceException(message='未找到该数据')
             records = await FlowRecordDao.get_records_dict(query_db, info['OaTicket'].id, info['OaTicket'].check_flow_id)
             info = dict(info)
             info.update(info['OaTicket'].to_dict())
@@ -191,6 +193,8 @@ class TicketService:
     async def open_status(cls, db: AsyncSession, data: OaTicketBaseModel):
         try:
             ticket = await TicketDao.get_info_by_id(db, data.id)
+            if not ticket:
+                return CrudResponseModel(is_success=False, message='未找到该数据')
             ticket = ticket['OaTicket']
             if ticket.pay_status != 0:
                 return CrudResponseModel(is_success=False, message='当前收票发票已付款，无法作废')
@@ -209,6 +213,20 @@ class TicketService:
             return CrudResponseModel(is_success=False, message='操作失败')
 
 # -------------------------- 以上为发票到账记录0_0 ----------------------------------
+
+    @classmethod
+    async def payment(cls, db: AsyncSession, data: OaTicketBaseModel, userId: int):
+        try:
+            info = await TicketDao.get_info_by_id(db, data.id)
+            if info and info['OaTicket'].check_status != 0 and info['OaTicket'].check_flow_id != 0:
+                return CrudResponseModel(is_success=False, message='请先审批通过再打款')
+            result = await TicketDao.payment(db, data, userId)
+            if result:
+                return CrudResponseModel(is_success=True, message='打款成功')
+            return CrudResponseModel(is_success=False, message='打款失败')
+        except Exception:
+            await db.rollback()
+            return CrudResponseModel(is_success=False, message='打款失败')
 
     @classmethod
     async def payment_add(cls, db: AsyncSession, data_list: list[OaTicketPaymentBaseModel], userId: int):
@@ -254,6 +272,8 @@ class TicketService:
     async def payment_del(cls, db: AsyncSession, ids: list[int]):
         try:
             ticket_id = await TicketDao.get_ticket_by_payment_id(db, ids[0])
+            if not ticket_id:
+                return CrudResponseModel(is_success=False, message='数据不存在')
             ticket = await TicketDao.get_info_by_id(db, ticket_id['ticket_id'])
             if not ticket:
                 return CrudResponseModel(is_success=False, message='数据不存在')

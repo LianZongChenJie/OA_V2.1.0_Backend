@@ -6,6 +6,7 @@ from config.database import Base
 from module_admin.entity.do.dept_do import SysDept
 from module_admin.entity.do.role_do import SysRoleDept
 from utils.dependency_util import DependencyUtil
+from utils.sql_util import find_in_set
 
 
 class GetDataScope:
@@ -76,7 +77,7 @@ class GetDataScope:
                 param_sql_list.append(
                     getattr(self.query_alias, self.dept_alias).in_(
                         select(SysDept.dept_id).where(
-                            or_(SysDept.dept_id == dept_id, func.find_in_set(dept_id, SysDept.ancestors))
+                            or_(SysDept.dept_id == dept_id, find_in_set(dept_id, SysDept.ancestors))
                         )
                     )
                     if hasattr(self.query_alias, self.dept_alias)

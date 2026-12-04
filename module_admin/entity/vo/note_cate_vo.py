@@ -1,6 +1,6 @@
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pydantic.alias_generators import to_camel
 from pydantic_validation_decorator import NotBlank, Size, Xss
 
@@ -17,6 +17,19 @@ class NoteCateModel(BaseModel):
     sort: int | None = Field(default=0, description='排序')
     title: str | None = Field(default=None, description='标题')
     status: Literal[-1, 0, 1] | None = Field(default=1, description='1 可用 -1 禁用')
+
+    @field_validator('status', mode='before')
+    @classmethod
+    def validate_status(cls, v):
+        """将字符串类型的 status 转换为整数"""
+        if v is None or v == '':
+            return None
+        if isinstance(v, str):
+            try:
+                return int(v)
+            except (ValueError, TypeError):
+                return None
+        return v
     create_time: int | None = Field(default=None, description='添加时间')
     update_time: int | None = Field(default=None, description='修改时间')
     delete_time: int | None = Field(default=None, description='删除时间')

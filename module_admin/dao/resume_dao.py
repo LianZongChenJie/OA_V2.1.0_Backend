@@ -26,13 +26,31 @@ class ResumeDao:
         获取简历列表
         """
         # 创建子查询获取每个简历最新的推荐记录
-        latest_recommend_subq = select(
-            ResumeRecommend.resume_id,
-            ResumeRecommend.project_name.label('project_name'),
-            ResumeRecommend.customer_name.label('customer_name'),
-            func.max(ResumeRecommend.recommend_time).label('latest_time')
-        ).where(ResumeRecommend.delete_time == 0)
-        latest_recommend_subq = latest_recommend_subq.group_by(ResumeRecommend.resume_id).subquery('latest_recommend')
+        # 使用窗口函数按简历分组取最新一条，避免 PostgreSQL 严格 GROUP BY 报错
+        ranked_recommend_subq = (
+            select(
+                ResumeRecommend.resume_id.label('resume_id'),
+                ResumeRecommend.project_name.label('project_name'),
+                ResumeRecommend.customer_name.label('customer_name'),
+                func.row_number()
+                .over(
+                    partition_by=ResumeRecommend.resume_id,
+                    order_by=ResumeRecommend.recommend_time.desc(),
+                )
+                .label('row_num'),
+            )
+            .where(ResumeRecommend.delete_time == 0)
+            .subquery('ranked_recommend')
+        )
+        latest_recommend_subq = (
+            select(
+                ranked_recommend_subq.c.resume_id,
+                ranked_recommend_subq.c.project_name,
+                ranked_recommend_subq.c.customer_name,
+            )
+            .where(ranked_recommend_subq.c.row_num == 1)
+            .subquery('latest_recommend')
+        )
 
         # 创建最终查询，关联推荐记录
         query = select(

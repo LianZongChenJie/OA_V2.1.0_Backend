@@ -155,7 +155,7 @@ class FlowCheckService:
             subject = flow_cate.title
             
             detail_result = await db.execute(
-                text(f"SELECT * FROM `{table_name}` WHERE id = :action_id"),
+                text(f"SELECT * FROM {table_name} WHERE id = :action_id"),
                 {'action_id': request.action_id}
             )
             detail_row = detail_result.first()
@@ -504,7 +504,7 @@ class FlowCheckService:
                 text(f"""
                     SELECT id, admin_id, check_status, check_flow_id, check_step_sort, 
                            check_uids, check_copy_uids, create_time
-                    FROM `{table_name}`
+                    FROM {table_name}
                     WHERE id = :action_id
                 """),
                 {'action_id': action_id}
@@ -735,7 +735,9 @@ class FlowCheckService:
         try:
             from sqlalchemy import select
             from module_basicdata.entity.do.public.flow_do import OaFlow
-            
+            from module_admin.entity.do.post_do import SysPost
+            from module_admin.entity.do.user_do import SysUser, SysUserPost
+
             flow_result = await db.execute(
                 select(OaFlow).where(
                     OaFlow.id == flow_id,
@@ -757,18 +759,21 @@ class FlowCheckService:
             result_steps = []
             
             for step_index, step_config in enumerate(flow_list):
-                check_role = step_config.get('checkRole', 0)
+                check_role = int(step_config.get('checkRole', step_config.get('check_role', 0)) or 0)
+                check_types = int(step_config.get('checkTypes', step_config.get('check_types', 1)) or 1)
                 check_uids_str = ''
                 user_list = []
                 
                 if check_role == 0:
-                    check_uids_str = step_config.get('checkUids', '')
+                    check_uids_str = step_config.get('checkUids', step_config.get('check_uids', ''))
                     if check_uids_str:
                         uids_list = [int(uid.strip()) for uid in check_uids_str.split(',') if uid.strip()]
                         if uids_list:
                             users_result = await db.execute(
-                                text("SELECT id, name, thumb FROM oa_admin WHERE id IN :uids AND status = 1"),
-                                {'uids': tuple(uids_list)}
+                                select(SysUser.user_id, SysUser.nick_name, SysUser.avatar).where(
+                                    SysUser.user_id.in_(uids_list),
+                                    SysUser.status == '0'
+                                )
                             )
                             user_list = [
                                 {
@@ -788,18 +793,18 @@ class FlowCheckService:
                     check_uids_str = 'dynamic_parent_leader'
                 
                 elif check_role == 3:
-                    position_id = step_config.get('checkPositionId', 0)
+                    position_id = int(step_config.get('checkPositionId', step_config.get('check_position_id', 0)) or 0)
                     if position_id:
                         position_result = await db.execute(
-                            text("SELECT title FROM oa_position WHERE id = :position_id"),
-                            {'position_id': position_id}
+                            select(SysPost.post_name).where(SysPost.post_id == position_id)
                         )
                         position_row = position_result.first()
                         position_name = position_row[0] if position_row else ''
                         
                         position_users_result = await db.execute(
-                            text("SELECT id, name, thumb FROM oa_admin WHERE position_id = :position_id AND status = 1"),
-                            {'position_id': position_id}
+                            select(SysUser.user_id, SysUser.nick_name, SysUser.avatar)
+                            .join(SysUserPost, SysUserPost.user_id == SysUser.user_id)
+                            .where(SysUserPost.post_id == position_id, SysUser.status == '0')
                         )
                         user_list = [
                             {
@@ -816,13 +821,15 @@ class FlowCheckService:
                         user_list = [{'id': 0, 'name': '指定职位(未配置)', 'thumb': ''}]
                 
                 elif check_role == 4:
-                    check_uids_str = step_config.get('checkUids', '')
+                    check_uids_str = step_config.get('checkUids', step_config.get('check_uids', ''))
                     if check_uids_str:
                         uids_list = [int(uid.strip()) for uid in check_uids_str.split(',') if uid.strip()]
                         if uids_list:
                             users_result = await db.execute(
-                                text("SELECT id, name, thumb FROM oa_admin WHERE id IN :uids AND status = 1"),
-                                {'uids': tuple(uids_list)}
+                                select(SysUser.user_id, SysUser.nick_name, SysUser.avatar).where(
+                                    SysUser.user_id.in_(uids_list),
+                                    SysUser.status == '0'
+                                )
                             )
                             user_list = [
                                 {
@@ -848,11 +855,11 @@ class FlowCheckService:
                 
                 step_info = {
                     'sort': step_index + 1,
-                    'flowName': step_config.get('flowName', role_name_map.get(check_role, '未知')),
+                    'flowName': step_config.get('flowName', step_config.get('flow_name', role_name_map.get(check_role, '未知'))),
                     'checkRole': check_role,
                     'checkRoleName': role_name_map.get(check_role, '未知'),
-                    'checkTypes': step_config.get('checkTypes', 1),
-                    'checkTypesName': '会签' if step_config.get('checkTypes', 1) == 1 else '或签',
+                    'checkTypes': check_types,
+                    'checkTypesName': '会签' if check_types == 1 else '或签',
                     'checkPositionId': step_config.get('checkPositionId', 0),
                     'checkUids': check_uids_str,
                     'users': user_list

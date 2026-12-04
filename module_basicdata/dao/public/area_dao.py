@@ -60,7 +60,7 @@ class AreaDao:
     async def get_list(cls, db: AsyncSession, area: AreaBaseModel) -> list[AreaBaseModel]:
         query = (select(OaArea)
         .where(
-            OaArea.status == "1",
+            OaArea.status == 1,
             OaArea.pid == area.pid if (area.pid is not None) else True,))
         result = await db.execute(query)
         area_list = result.scalars().all()
@@ -95,7 +95,7 @@ class AreaDao:
     async def delete(cls, db: AsyncSession, id: int) -> AreaTreeModel:
         result = await db.execute(
             update(OaArea)
-            .values(status="-1")
+            .values(status=-1)
             .where(OaArea.id == id)
         )
         await db.commit()
@@ -131,7 +131,7 @@ class AreaDao:
                 await db.execute(
                     select(OaArea)
                     .where(
-                        OaArea.status == '1',
+                        OaArea.status == 1,
                         OaArea.pid == model.pid if model.pid else True,
                         OaArea.name == model.name if model.name else True
                     )

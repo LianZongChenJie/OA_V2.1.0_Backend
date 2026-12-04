@@ -1,5 +1,4 @@
 from sqlalchemy import BigInteger, Column, Integer, String, Text, Float
-from sqlalchemy.dialects.mysql import MEDIUMTEXT
 
 from config.database import Base
 
@@ -16,7 +15,7 @@ class CustomerChance(Base):
     contact_id = Column(Integer, nullable=False, default=0, comment='联系人 ID')
     services_id = Column(Integer, nullable=False, default=0, comment='需求服务 ID')
     stage = Column(Integer, nullable=False, default=0, comment='当前阶段')
-    content = Column(MEDIUMTEXT, comment='需求描述')
+    content = Column(Text, comment='需求描述')
     discovery_time = Column(BigInteger, nullable=False, default=0, comment='发现时间')
     expected_time = Column(BigInteger, nullable=False, default=0, comment='预计签单时间')
     expected_amount = Column(Float(15, 2), nullable=False, default=0.00, comment='预计签单金额')

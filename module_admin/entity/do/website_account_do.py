@@ -1,7 +1,6 @@
 from datetime import datetime
 
 from sqlalchemy import BigInteger, Column, DateTime, Integer, String, Text
-from sqlalchemy.dialects.mysql import BIGINT
 
 from config.database import Base
 
@@ -10,7 +9,7 @@ class OaWebsiteAccount(Base):
     __tablename__ = 'oa_website_account'
     __table_args__ = {'comment': '网站账号信息表'}
 
-    id = Column(BIGINT(unsigned=True), primary_key=True, nullable=False, autoincrement=True, comment='主键 ID')
+    id = Column(BigInteger, primary_key=True, nullable=False, autoincrement=True, comment='主键 ID')
     website_name = Column(String(255), nullable=False, comment='网站名称')
     website_url = Column(String(1512), nullable=False, comment='网址')
     username = Column(String(100), nullable=True, comment='用户名')

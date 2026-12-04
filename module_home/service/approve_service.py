@@ -12,6 +12,7 @@ from module_admin.entity.do.dept_do import SysDept
 from module_home.dao.approve_dao import ApproveDao
 from module_home.entity.vo.approve_vo import ApprovePageQueryModel
 from utils.common_util import CamelCaseUtil
+from utils.sql_util import raw_find_in_set
 
 
 class ApproveService:
@@ -196,15 +197,15 @@ class ApproveService:
 
         if status == 0:
             # 待我审核或我已审核
-            where_clause = f"(FIND_IN_SET('{user_id}', check_uids) OR FIND_IN_SET('{user_id}', check_history_uids))"
+            where_clause = f"({raw_find_in_set('check_uids', user_id)} OR {raw_find_in_set('check_history_uids', user_id)})"
         elif status == 1:
             # 待我审核
-            where_clause = f"FIND_IN_SET('{user_id}', check_uids)"
+            where_clause = raw_find_in_set('check_uids', user_id)
         elif status == 2:
             # 我已审核
-            where_clause = f"FIND_IN_SET('{user_id}', check_history_uids)"
+            where_clause = raw_find_in_set('check_history_uids', user_id)
         else:
-            where_clause = f"(FIND_IN_SET('{user_id}', check_uids) OR FIND_IN_SET('{user_id}', check_history_uids))"
+            where_clause = f"({raw_find_in_set('check_uids', user_id)} OR {raw_find_in_set('check_history_uids', user_id)})"
 
         result = await ApproveDao.get_approve_unified_list(query_db, query_object, where_clause, user_id, True)
 
@@ -229,7 +230,7 @@ class ApproveService:
         :return: 审批列表
         """
         status = query_object.status
-        where_clause = f"FIND_IN_SET('{user_id}', check_copy_uids) > 0"
+        where_clause = raw_find_in_set('check_copy_uids', user_id)
 
         if status == 1:
             where_clause += " AND check_status < 2"

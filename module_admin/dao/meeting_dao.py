@@ -12,6 +12,7 @@ from module_admin.entity.vo.meeting_vo import (
     MeetingRecordsPageQueryModel,
 )
 from utils.page_util import PageUtil
+from utils.sql_util import find_in_set
 
 
 class MeetingRoomDao:
@@ -405,8 +406,8 @@ class MeetingRecordsDao:
 
         if query_object.join_uids:
             query = query.filter(or_(
-                func.find_in_set(query_object.join_uids, OaMeetingRecords.join_uids) > 0,
-                func.find_in_set(query_object.sign_uids, OaMeetingRecords.sign_uids) > 0
+                find_in_set(query_object.join_uids, OaMeetingRecords.join_uids),
+                find_in_set(query_object.sign_uids, OaMeetingRecords.sign_uids)
             ))
 
         query = query.order_by(OaMeetingRecords.id.desc())

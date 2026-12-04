@@ -14,7 +14,7 @@ class EnterpriseDao:
     async def get_enterprise_list(cls, db: AsyncSession, query_object: OaEnterpriseBaseModel, data_scope_sql: ColumnElement, is_page: bool = False) -> PageModel | list[list[dict[str, Any]]]:
         query = (select(OaEnterprise)
                  .where(
-                    OaEnterprise.status != "-1"
+                    OaEnterprise.status != -1
                  if query_object
                  else True,
                  data_scope_sql,
@@ -46,7 +46,7 @@ class EnterpriseDao:
     @classmethod
     async def delete_enterprise(cls, db: AsyncSession, id: int):
         result = await db.execute(
-            update(OaEnterprise).values(status="-1").where(OaEnterprise.id == id)
+            update(OaEnterprise).values(status=-1).where(OaEnterprise.id == id)
         )
         await db.commit()
         return result.rowcount
@@ -56,7 +56,7 @@ class EnterpriseDao:
         query = (select(OaEnterprise)
                 .where(
                     OaEnterprise.id == id,
-                    OaEnterprise.status != "-1"))
+                    OaEnterprise.status != -1))
         enterprise_info = await db.scalar(query)
         return enterprise_info
 
@@ -82,7 +82,7 @@ class EnterpriseDao:
                 await db.execute(
                     select(OaEnterprise)
                     .where(
-                        OaEnterprise.status == '1',
+                        OaEnterprise.status == 1,
                         OaEnterprise.title == model.title if model.title else True
                     )
                     .order_by(desc(OaEnterprise.create_time))

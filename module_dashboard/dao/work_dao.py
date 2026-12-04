@@ -11,6 +11,7 @@ from module_dashboard.entity.do.work_do import OaWork
 from module_dashboard.entity.do.work_record_do import OaWorkRecord
 from typing import Any
 from datetime import datetime
+from utils.sql_util import find_in_set
 
 
 class WorkDao:
@@ -35,7 +36,7 @@ class WorkDao:
             conditions.append(OaWork.admin_id == query_object.admin_id)
 
         if query_object.to_uids:
-            conditions.append(func.find_in_set(query_object.to_uids, OaWork.to_uids))
+            conditions.append(find_in_set(query_object.to_uids, OaWork.to_uids))
             conditions.append(OaWork.send_time != 0)
 
         if query_object.types:

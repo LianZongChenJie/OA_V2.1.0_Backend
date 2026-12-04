@@ -101,7 +101,11 @@ class PropertyUnitDao:
         )
         result = (await db.execute(query)).scalars().all()
 
-        return [item.__dict__ for item in result if not item._sa_instance_state.deleted]
+        return [
+            {key: value for key, value in item.__dict__.items() if key != '_sa_instance_state'}
+            for item in result
+            if not item._sa_instance_state.deleted
+        ]
 
     @classmethod
     async def add_property_unit_dao(cls, db: AsyncSession, property_unit: PropertyUnitModel) -> SysPropertyUnit:

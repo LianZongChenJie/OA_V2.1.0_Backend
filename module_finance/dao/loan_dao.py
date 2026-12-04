@@ -6,6 +6,7 @@ from common.vo import PageModel
 from module_admin.entity.do.dept_do import SysDept
 from module_admin.entity.do.user_do import SysUser
 from utils.page_util import PageUtil
+from utils.sql_util import find_in_set, group_concat
 from module_finance.entity.vo.loan_vo import OaLoanBaseModel, OaLoanPageQueryModel, OaLoanQueryModel
 from module_finance.entity.do.loan_do import OaLoan
 from module_finance.entity.do.expense_do import OaExpense
@@ -47,25 +48,25 @@ class LoanDao:
         if query_object.tab == 1:
             conditions.append(OaLoan.admin_id == user_id)
         elif query_object.tab == 2:
-            conditions.append(func.find_in_set(str(user_id), OaLoan.check_uids) > 0)
+            conditions.append(find_in_set(str(user_id), OaLoan.check_uids))
         elif query_object.tab == 3:
-            conditions.append(func.find_in_set(str(user_id), OaLoan.check_history_uids) > 0)
+            conditions.append(find_in_set(str(user_id), OaLoan.check_history_uids))
         elif query_object.tab == 4:
-            conditions.append(func.find_in_set(str(user_id), OaLoan.check_copy_uids) > 0)
+            conditions.append(find_in_set(str(user_id), OaLoan.check_copy_uids))
         elif query_object.tab == 5:
             conditions.append(OaLoan.pay_status == 1)
 
         # 根据不同的查询条件添加特定条件
 
         elif query_object.check_uids:
-            conditions.append(func.find_in_set(query_object.check_uids, OaLoan.check_uids) > 0)
+            conditions.append(find_in_set(query_object.check_uids, OaLoan.check_uids))
 
         elif query_object.check_history_uids:
             conditions.append(
-                func.find_in_set(query_object.check_history_uids, OaLoan.check_history_uids) > 0)
+                find_in_set(query_object.check_history_uids, OaLoan.check_history_uids))
 
         elif query_object.check_copy_uids:
-            conditions.append(func.find_in_set(query_object.check_copy_uids, OaLoan.check_copy_uids) > 0)
+            conditions.append(find_in_set(query_object.check_copy_uids, OaLoan.check_copy_uids))
         elif query_object.check_status:
             conditions.append(OaLoan.check_status == query_object.check_status)
 
@@ -75,13 +76,13 @@ class LoanDao:
             if query_object.admin_id:
                 or_conditions.append(OaLoan.admin_id == query_object.admin_id)
             if query_object.check_uids:
-                or_conditions.append(func.find_in_set(query_object.check_uids, OaLoan.check_uids) > 0)
+                or_conditions.append(find_in_set(query_object.check_uids, OaLoan.check_uids))
             if query_object.check_copy_uids:
                 or_conditions.append(
-                    func.find_in_set(query_object.check_copy_uids, OaLoan.check_copy_uids) > 0)
+                    find_in_set(query_object.check_copy_uids, OaLoan.check_copy_uids))
             if query_object.check_history_uids:
                 or_conditions.append(
-                    func.find_in_set(query_object.check_history_uids, OaLoan.check_history_uids) > 0)
+                    find_in_set(query_object.check_history_uids, OaLoan.check_history_uids))
 
             if or_conditions:
                 conditions.append(or_(*or_conditions))
@@ -105,17 +106,17 @@ class LoanDao:
                         pay.nick_name.label('pay_name'),
                         admin.nick_name.label('admin_name'),
                         dept.dept_name.label('dept_name'),
-                        func.group_concat(check.nick_name, ',').label('check_name')
+                        group_concat(check.nick_name).label('check_name')
                         )
         .join(pay, OaLoan.pay_admin_id == pay.user_id, isouter=True)
         .join(admin, OaLoan.admin_id == admin.user_id, isouter=True)
          .join(dept, OaLoan.did == dept.dept_id, isouter=True)
-         .join(check, func.find_in_set(check.user_id, OaLoan.check_uids), isouter=True)
+         .join(check, find_in_set(check.user_id, OaLoan.check_uids), isouter=True)
          )
 
         # 应用查询条件
         conditions = cls.build_conditions(query_object, data_scope_sql, user_id)
-        query = query.where(*conditions).group_by(OaLoan.id)
+        query = query.where(*conditions).group_by(OaLoan.id, pay.user_id, admin.user_id, dept.dept_id)
 
         # 排序
         return query.order_by(desc(OaLoan.create_time))

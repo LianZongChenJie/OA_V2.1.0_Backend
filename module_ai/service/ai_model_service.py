@@ -75,6 +75,8 @@ class AiModelService:
         :return: 新增AI模型校验结果
         """
         try:
+            if not page_object.model_code:
+                raise ServiceException(message='模型编码不能为空')
             if page_object.api_key:
                 page_object.api_key = CryptoUtil.encrypt(page_object.api_key)
             await AiModelDao.add_ai_model_dao(query_db, page_object)

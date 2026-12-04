@@ -362,6 +362,8 @@ class UserService:
         :param page_object: 重置用户对象
         :return: 重置用户校验结果
         """
+        if not page_object.password:
+            raise ServiceException(message='密码不能为空')
         reset_user = page_object.model_dump(exclude_unset=True, exclude={'admin'})
         if page_object.old_password:
             user = (await UserDao.get_user_detail_by_id(query_db, user_id=page_object.user_id)).get('user_basic_info')
@@ -590,6 +592,8 @@ class UserService:
         :return: 已分配角色列表
         """
         query_user = await UserDao.get_user_detail_by_id(query_db, page_object.user_id)
+        if not query_user or not query_user.get('user_basic_info'):
+            raise ServiceException(message='用户不存在')
         post_ids = ','.join([str(row.post_id) for row in query_user.get('user_post_info')])
         role_ids = ','.join([str(row.role_id) for row in query_user.get('user_role_info')])
         user = UserInfoModel(

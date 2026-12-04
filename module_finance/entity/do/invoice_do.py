@@ -1,6 +1,5 @@
-from sqlalchemy import Column, Integer, String, BigInteger, SmallInteger, Index, Text
+from sqlalchemy import Column, Integer, String, BigInteger, SmallInteger, Index, Text, Numeric
 from config.database import Base
-from sqlalchemy.dialects.mysql import DECIMAL
 
 
 class OaInvoice(Base):
@@ -26,7 +25,7 @@ class OaInvoice(Base):
     customer_id = Column(Integer, nullable=False, default=0, comment='关联客户ID')
     contract_id = Column(Integer, nullable=False, default=0, comment='关联合同协议ID')
     project_id = Column(Integer, nullable=False, default=0, comment='关联项目ID')
-    amount = Column(DECIMAL(15, 2), nullable=False, default=0.00, comment='发票金额')
+    amount = Column(Numeric(15, 2), nullable=False, default=0.00, comment='发票金额')
     did = Column(Integer, nullable=False, default=0, comment='发票申请部门')
     admin_id = Column(Integer, nullable=False, default=0, comment='发票申请人')
     open_status = Column(SmallInteger, nullable=True, default=0, comment='开票状态：0未开票 1已开票 2已作废')
@@ -47,7 +46,7 @@ class OaInvoice(Base):
     file_ids = Column(String(500), nullable=False, default='', comment='附件ID，如:1,2,3')
     other_file_ids = Column(String(500), nullable=False, default='', comment='其他附件ID，如:1,2,3')
     remark = Column(Text, nullable=True, comment='备注')
-    enter_amount = Column(DECIMAL(15, 2), nullable=False, default=0.00, comment='已到账金额')
+    enter_amount = Column(Numeric(15, 2), nullable=False, default=0.00, comment='已到账金额')
     enter_status = Column(SmallInteger, nullable=True, default=0, comment='回款状态：0未回款 1部分回款 2全部回款')
     enter_time = Column(BigInteger, nullable=False, default=0, comment='最新回款时间')
     create_time = Column(BigInteger, nullable=False, default=0, comment='创建时间')
@@ -82,7 +81,7 @@ class OaInvoiceIncome(Base):
 
     id = Column(Integer, primary_key=True, autoincrement=True, comment='ID')
     invoice_id = Column(Integer, nullable=False, default=0, comment='发票ID')
-    amount = Column(DECIMAL(15, 2), nullable=False, default=0.00, comment='到账金额')
+    amount = Column(Numeric(15, 2), nullable=False, default=0.00, comment='到账金额')
     admin_id = Column(Integer, nullable=False, default=0, comment='到账登记人')
     enter_time = Column(BigInteger, nullable=False, default=0, comment='到账时间')
     remarks = Column(Text, nullable=True, comment='备注')

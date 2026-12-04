@@ -1,6 +1,5 @@
 # 1. 创建 DO 文件：module_admin/entity/do/customer_trace_do.py
 from sqlalchemy import BigInteger, Column, Integer, String, Text
-from sqlalchemy.dialects.mysql import MEDIUMTEXT
 
 from config.database import Base
 
@@ -17,7 +16,7 @@ class CustomerTrace(Base):
     chance_id = Column(Integer, nullable=False, default=0, comment='销售机会 id')
     types = Column(Integer, nullable=False, default=0, comment='跟进方式')
     stage = Column(Integer, nullable=False, default=0, comment='当前阶段')
-    content = Column(MEDIUMTEXT, comment='跟进内容')
+    content = Column(Text, comment='跟进内容')
     follow_time = Column(BigInteger, nullable=False, default=0, comment='跟进时间')
     next_time = Column(BigInteger, nullable=False, default=0, comment='下次跟进时间')
     file_ids = Column(String(2000), nullable=False, default='', comment='附件信息 JSON 数组')

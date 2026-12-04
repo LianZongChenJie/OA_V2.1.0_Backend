@@ -63,6 +63,8 @@ class CheckService:
         """
         check_files = query_model.check_files
         flow = await OaFlowDao.get_flow_detail(db, query_model.flow_id)
+        if not flow:
+            raise ServiceException(message='审批流程不存在')
         flow_cate = await FlowCateDao.get_flow_cate_info(db, flow.cate_id)
         subject = flow_cate.title
         template_id = flow_cate.template_id
@@ -372,6 +374,8 @@ class CheckService:
         :return:
         """
         cate = await FlowCateDao.get_flow_cate_info_by_name(db, check_name)
+        if not cate:
+            raise ServiceException(message='审批类型不存在')
         flow = await OaFlowDao.get_flow_info_by_cate_id(db, cate.id)
         return flow
 
@@ -391,6 +395,9 @@ class CheckService:
             if flow.flow_list:
                 step_list = json.loads(flow.flow_list)
                 for flow_step in step_list:
+                    flow_step['check_role'] = str(flow_step.get('check_role') or 0)
+                    flow_step['check_position_id'] = int(flow_step.get('check_position_id') or 0)
+                for flow_step in step_list:
                     flow_step['check_position']= ''
                     if flow_step['check_role'] == '1':
                         flow_step['check_uids'] = await DeptDao.get_dept_manages(db, user_id)
@@ -401,8 +408,9 @@ class CheckService:
                         flow_step['check_uids'] = await UserDao.get_user_by_post_id(db, flow_step['check_position_id'])
                         if flow_step['check_uids']:
                             flow_step['check_uids'] = ','.join(str(uid) for uid in flow_step['check_uids'])
-                    flow_step['check_user_names'] = await UserDao.get_user_name_by_user_id(db, flow_step['check_uids'].split(','))
-                    flow_step['check_uids'] = ','.join([x for x in flow_step['check_uids'].split(',') if x != '0'])
+                    check_uids = str(flow_step.get('check_uids') or '').split(',')
+                    flow_step['check_user_names'] = await UserDao.get_user_name_by_user_id(db, check_uids)
+                    flow_step['check_uids'] = ','.join([x for x in check_uids if x != '0'])
                     flow_list.append(flow_step)
         else:
             return []
@@ -422,6 +430,8 @@ class CheckService:
         :return: 
         """
         flow = await OaFlowDao.get_flow_detail(db, query_model.flow_id)
+        if not flow:
+            raise ServiceException(message='审批流程不存在')
         flow_cate = await FlowCateDao.get_flow_cate_info(db, flow.cate_id)
         flow_data = await OaFlowDao.get_flow_info_by_cate_id(db, flow_cate.id)
         flow_cate = flow_cate.to_dict()
@@ -455,6 +465,9 @@ class CheckService:
             check_position_id = 0
 
             flow_steps = json.loads(flow_data['flow_list'])
+            for flow_step in flow_steps:
+                flow_step['check_role'] = str(flow_step.get('check_role') or 0)
+                flow_step['check_position_id'] = int(flow_step.get('check_position_id') or 0)
             for flow_step in flow_steps:
                 check_uids = []
                 if flow_step['check_role'] == '1':
@@ -733,6 +746,8 @@ class CheckService:
         if query_model.check_status != 1:
             return CrudResponseModel(is_success=False,message="提交审核状态不支持此功能")
         flow = await OaFlowDao.get_flow_detail(db, query_model.flow_id)
+        if not flow:
+            raise ServiceException(message='审批流程不存在')
         flow_cate = await FlowCateDao.get_flow_cate_info(db, flow.cate_id)
         subject = flow_cate.title
         action_id = query_model.action_id

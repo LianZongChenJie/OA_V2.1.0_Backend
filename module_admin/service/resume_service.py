@@ -90,6 +90,8 @@ class ResumeService:
     @classmethod
     async def add_resume_services(cls, query_db: AsyncSession, page_object: AddResumeModel) -> CrudResponseModel:
         """新增简历"""
+        if not page_object.name:
+            raise ServiceException(message='姓名不能为空')
         # 不允许直接新增已入职状态的简历
         if page_object.status == '4':  # 已入职
             raise ServiceException(message='不允许直接新增已录用状态的简历')

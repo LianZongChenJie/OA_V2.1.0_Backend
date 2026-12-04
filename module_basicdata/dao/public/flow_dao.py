@@ -11,6 +11,7 @@ from typing import Any
 from sqlalchemy import select, update, desc, asc, or_, func
 
 from utils.page_util import PageUtil
+from utils.sql_util import find_in_set
 
 
 class OaFlowDao:
@@ -74,7 +75,7 @@ class OaFlowDao:
                 await db.execute(
                     select(OaFlow)
                     .where(
-                        OaFlow.status == '1',
+                        OaFlow.status == 1,
                         OaFlow.title == model.title if model.title else True
                     )
                     .order_by(desc(OaFlow.create_time))
@@ -95,7 +96,7 @@ class OaFlowDao:
         :param cate_id:
         :return:
         """
-        query = select(OaFlow).where(OaFlow.cate_id == cate_id, OaFlow.status == '1', OaFlow.delete_time == 0)
+        query = select(OaFlow).where(OaFlow.cate_id == cate_id, OaFlow.status == 1, OaFlow.delete_time == 0)
         result = await db.execute(query)
         return result.scalars().first()
 
@@ -108,6 +109,6 @@ class OaFlowDao:
         :param dept_id:
         :return:
         """
-        query = select(OaFlow).where(OaFlow.cate_id == cate_id, OaFlow.status == '1', OaFlow.delete_time == 0, or_(OaFlow.department_ids == '', func.find_in_set(dept_id, OaFlow.department_ids)))
+        query = select(OaFlow).where(OaFlow.cate_id == cate_id, OaFlow.status == 1, OaFlow.delete_time == 0, or_(OaFlow.department_ids == '', find_in_set(dept_id, OaFlow.department_ids)))
         result = await db.execute(query)
         return result.scalars().all()

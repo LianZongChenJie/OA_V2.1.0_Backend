@@ -63,7 +63,7 @@ async def update_area(
         return ResponseUtil.success(data=area.message)
     except Exception as e:
         logger.error(e)
-        return ResponseUtil.error(msg=e.message)
+        return ResponseUtil.error(msg=str(e))
 
 @area_controller.put(
     "/changeStatus",

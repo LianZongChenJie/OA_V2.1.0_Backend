@@ -15,6 +15,7 @@ from module_admin.entity.vo.official_docs_vo import (
     ReviewedOfficialDocsModel,
 )
 from utils.page_util import PageUtil
+from utils.sql_util import find_in_set
 
 
 class OfficialDocsDao:
@@ -149,13 +150,13 @@ class OfficialDocsDao:
                 if user_id:
                     query = query.where(
                         OaOfficialDocs.check_status == 1,
-                        func.find_in_set(str(user_id), OaOfficialDocs.check_uids)
+                        find_in_set(str(user_id), OaOfficialDocs.check_uids)
                     )
             elif query_object.tab == 3:
                 # 我已审批
                 if user_id:
                     query = query.where(
-                        func.find_in_set(str(user_id), OaOfficialDocs.check_history_uids)
+                        find_in_set(str(user_id), OaOfficialDocs.check_history_uids)
                     )
             elif query_object.tab == 4:
                 # 发送给我的（主送 + 抄送）
@@ -163,9 +164,9 @@ class OfficialDocsDao:
                     # 同时检查 send_uids（主送）、copy_uids（抄送）和 check_copy_uids（审核抄送）
                     query = query.where(
                         or_(
-                            func.find_in_set(str(user_id), OaOfficialDocs.send_uids),
-                            func.find_in_set(str(user_id), OaOfficialDocs.copy_uids),
-                            func.find_in_set(str(user_id), OaOfficialDocs.check_copy_uids)
+                            find_in_set(str(user_id), OaOfficialDocs.send_uids),
+                            find_in_set(str(user_id), OaOfficialDocs.copy_uids),
+                            find_in_set(str(user_id), OaOfficialDocs.check_copy_uids)
                         )
                     )
 
@@ -204,7 +205,7 @@ class OfficialDocsDao:
         query = select(OaOfficialDocs).where(
             OaOfficialDocs.delete_time == 0,
             OaOfficialDocs.check_status == 1,
-            func.find_in_set(str(user_id), OaOfficialDocs.check_uids),
+            find_in_set(str(user_id), OaOfficialDocs.check_uids),
             )
 
         if query_object.keywords:
@@ -234,7 +235,7 @@ class OfficialDocsDao:
         query = select(OaOfficialDocs).where(
             OaOfficialDocs.delete_time == 0,
             OaOfficialDocs.check_status == 2,
-            func.find_in_set(str(user_id), OaOfficialDocs.check_history_uids),
+            find_in_set(str(user_id), OaOfficialDocs.check_history_uids),
             )
 
         if query_object.keywords:
@@ -317,7 +318,7 @@ class OfficialDocsDao:
         query = select(func.count()).select_from(OaOfficialDocs).where(
             OaOfficialDocs.delete_time == 0,
             OaOfficialDocs.check_status == 1,
-            func.find_in_set(str(user_id), OaOfficialDocs.check_uids),
+            find_in_set(str(user_id), OaOfficialDocs.check_uids),
         )
         result = await db.execute(query)
         count = result.scalar()

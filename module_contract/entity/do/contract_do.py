@@ -1,6 +1,5 @@
 # module_contract/entity/do/contract_do.py
 from sqlalchemy import BigInteger, Column, Integer, String, Text, Float, SmallInteger
-from sqlalchemy.dialects.mysql import MEDIUMTEXT
 
 from config.database import Base
 
@@ -36,18 +35,18 @@ class OaContract(Base):
     sign_time = Column(BigInteger, nullable=False, default=0, comment='合同签订时间')
     did = Column(Integer, nullable=False, default=0, comment='合同所属部门')
     cost = Column(Float(15, 2), nullable=False, default=0.00, comment='合同金额')
-    content = Column(MEDIUMTEXT, comment='合同内容')
+    content = Column(Text, comment='合同内容')
     is_tax = Column(SmallInteger, nullable=False, default=0, comment='是否含税：0 未含税，1 含税')
     tax = Column(Float(15, 2), nullable=False, default=0.00, comment='税点')
     stop_uid = Column(Integer, nullable=False, default=0, comment='中止人')
     stop_time = Column(BigInteger, nullable=False, default=0, comment='中止时间')
-    stop_remark = Column(MEDIUMTEXT, comment='中止备注信息')
+    stop_remark = Column(Text, comment='中止备注信息')
     void_uid = Column(Integer, nullable=False, default=0, comment='作废人')
     void_time = Column(BigInteger, nullable=False, default=0, comment='作废时间')
-    void_remark = Column(MEDIUMTEXT, comment='作废备注信息')
+    void_remark = Column(Text, comment='作废备注信息')
     archive_uid = Column(Integer, nullable=False, default=0, comment='归档人')
     archive_time = Column(BigInteger, nullable=False, default=0, comment='归档时间')
-    remark = Column(MEDIUMTEXT, comment='备注信息')
+    remark = Column(Text, comment='备注信息')
     create_time = Column(BigInteger, nullable=False, default=0, comment='添加时间')
     update_time = Column(BigInteger, nullable=False, default=0, comment='修改时间')
     delete_time = Column(BigInteger, nullable=False, default=0, comment='删除时间')

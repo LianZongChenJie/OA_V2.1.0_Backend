@@ -11,6 +11,7 @@ from common.aspect.pre_auth import CurrentUserDependency, PreAuthDependency
 from common.enums import BusinessType
 from common.router import APIRouterPro
 from common.vo import DataResponseModel, PageResponseModel, ResponseBaseModel
+from exceptions.exception import ServiceException
 from module_contract.entity.vo.contract_vo import (
     AddContractModel,
     DeleteContractModel,

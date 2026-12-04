@@ -1,6 +1,6 @@
 from typing import Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field, field_serializer
+from pydantic import BaseModel, ConfigDict, Field, field_serializer, field_validator
 from pydantic.alias_generators import to_camel
 from pydantic_validation_decorator import NotBlank, Size, Xss
 
@@ -78,6 +78,19 @@ class ProjectModel(BaseModel):
     start_time: int | None = Field(default=None, description='项目开始时间')
     end_time: int | None = Field(default=None, description='项目结束时间')
     status: Literal[0, 1, 2, 3, 4] | None = Field(default=None, description='状态：0 未设置，1 未开始，2 进行中，3 已完成，4 已关闭')
+
+    @field_validator('status', mode='before')
+    @classmethod
+    def validate_status(cls, v):
+        """将字符串类型的 status 转换为整数"""
+        if v is None or v == '':
+            return None
+        if isinstance(v, str):
+            try:
+                return int(v)
+            except (ValueError, TypeError):
+                return None
+        return v
     content: str | None = Field(default=None, description='项目描述')
     create_time: int | None = Field(default=None, description='添加时间')
     update_time: int | None = Field(default=None, description='修改时间')

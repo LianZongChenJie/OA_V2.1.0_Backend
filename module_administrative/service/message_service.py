@@ -35,8 +35,10 @@ class MessageService:
     async def get_send_detail(cls, query_db: AsyncSession, message_id: int):
         try:
             if not message_id:
-                raise ServiceException('message_id不能为空')
+                raise ServiceException(message='message_id不能为空')
             detail = await MessageDao.get_detail(query_db, message_id)
+            if not detail:
+                raise ServiceException(message='消息不存在')
             detail = dict(detail)
             detail.update(detail['OaMessage'].to_dict())
             detail.pop('OaMessage')
@@ -52,67 +54,67 @@ class MessageService:
                 await cls.send(query_db, result.id)
             return CrudResponseModel(is_success=True, message='新增成功')
         except Exception as e:
-            raise ServiceException('新增失败:' + str(e))
+            raise ServiceException(message='新增失败:' + str(e))
 
     @classmethod
     async def update(cls, query_db: AsyncSession, update_model: OaMessageBaseModel,):
         try:
             if not update_model.id:
-                raise ServiceException('message_id不能为空')
+                raise ServiceException(message='message_id不能为空')
             update_model.update_time = int(datetime.now().timestamp())
             await MessageDao.update(query_db, update_model)
             return CrudResponseModel(is_success=True, message='编辑成功')
         except Exception as e:
-            raise ServiceException('编辑失败:' + str(e))
+            raise ServiceException(message='编辑失败:' + str(e))
 
     @classmethod
     async def delete(cls, query_db: AsyncSession, message_ids: list[int], table: str):
         try:
             if not message_ids:
-                raise ServiceException('message_id不能为空')
+                raise ServiceException(message='message_id不能为空')
             if table == 'message':
                 await MessageDao.delete(query_db, message_ids)
             elif table == 'msg':
                 await MsgDao.delete(query_db, message_ids)
             else:
-                raise ServiceException('table参数错误')
+                raise ServiceException(message='table参数错误')
             return CrudResponseModel(is_success=True, message='删除成功')
         except Exception as e:
-            raise ServiceException('删除失败:' + str(e))
+            raise ServiceException(message='删除失败:' + str(e))
 
     @classmethod
     async def restore(cls, query_db: AsyncSession, message_id: int, table: str):
         try:
             if not message_id:
-                raise ServiceException('message_id不能为空')
+                raise ServiceException(message='message_id不能为空')
             if table == 'message':
                 await MessageDao.restore(query_db, message_id)
             elif table == 'msg':
                 await MsgDao.restore(query_db, message_id)
             return CrudResponseModel(is_success=True, message='恢复成功')
         except Exception as e:
-            raise ServiceException('恢复失败:' + str(e))
+            raise ServiceException(message='恢复失败:' + str(e))
 
     @classmethod
     async def clear(cls, query_db: AsyncSession, message_id: int, table: str):
         try:
             if not message_id:
-                raise ServiceException('message_id不能为空')
+                raise ServiceException(message='message_id不能为空')
             if table == 'message':
                 await MessageDao.clear(query_db, message_id)
             elif table == 'msg':
                 await MsgDao.clear(query_db, message_id)
             else:
-                raise ServiceException('table参数错误')
+                raise ServiceException(message='table参数错误')
             return CrudResponseModel(is_success=True, message='清除成功')
         except Exception as e:
-            raise ServiceException('清除失败:' + str(e))
+            raise ServiceException(message='清除失败:' + str(e))
 
     @classmethod
     async def send(cls, query_db: AsyncSession, message_id: int):
         try:
             if not message_id:
-                raise ServiceException('message_id不能为空')
+                raise ServiceException(message='message_id不能为空')
             message = await MessageDao.get_detail(query_db, message_id)
             message = message['OaMessage']
 
@@ -294,7 +296,7 @@ class MessageService:
                 receive_list.rows = row_list
             return ModelConverter.convert_to_camel_case(receive_list)
         except Exception as e:
-            raise ServiceException('查询收件箱失败:' + str(e))
+            raise ServiceException(message='查询收件箱失败:' + str(e))
 
     @classmethod
     async def get_unread_count(cls, query_db: AsyncSession, user_id: int) -> int:
@@ -302,7 +304,7 @@ class MessageService:
         try:
             return await MsgDao.count_unread(query_db, user_id)
         except Exception as e:
-            raise ServiceException('查询未读消息数量失败:' + str(e))
+            raise ServiceException(message='查询未读消息数量失败:' + str(e))
 
     @classmethod
     async def set_star(cls, query_db: AsyncSession, message_ids: list[int], is_star: int):
@@ -315,11 +317,11 @@ class MessageService:
         """
         try:
             if not message_ids:
-                raise ServiceException('message_id不能为空')
+                raise ServiceException(message='message_id不能为空')
             await MsgDao.set_star(query_db, message_ids, is_star)
             return CrudResponseModel(is_success=True, message='设置成功')
         except Exception as e:
-            raise ServiceException('设置失败:' + str(e))
+            raise ServiceException(message='设置失败:' + str(e))
 
 
     @classmethod
@@ -332,11 +334,11 @@ class MessageService:
         """
         try:
             if not message_id:
-                raise ServiceException('message_id不能为空')
+                raise ServiceException(message='message_id不能为空')
             await MsgDao.set_read(query_db, [message_id])
             result = await MsgDao.get_msg_by_id(query_db, message_id)
             if result is None:
-                raise ServiceException('未找到该消息')
+                raise ServiceException(message='未找到该消息')
             result = dict(result)
             result.update(result['OaMsg'].to_dict())
             result.pop('OaMsg')
@@ -361,7 +363,7 @@ class MessageService:
                 result['attachments'] = []
             return ModelConverter.convert_to_camel_case(result)
         except Exception as e:
-            raise ServiceException('阅读失败:' + str(e))
+            raise ServiceException(message='阅读失败:' + str(e))
 
     @classmethod
     async def set_reads(cls, query_db: AsyncSession, message_ids: list[int]):
@@ -373,11 +375,11 @@ class MessageService:
         """
         try:
             if not message_ids:
-                raise ServiceException('message_id不能为空')
+                raise ServiceException(message='message_id不能为空')
             await MsgDao.set_read(query_db, message_ids)
             return CrudResponseModel(is_success=True, message='设置成功')
         except Exception as e:
-            raise ServiceException('阅读失败:' + str(e))
+            raise ServiceException(message='阅读失败:' + str(e))
 
 
     @classmethod
@@ -393,7 +395,7 @@ class MessageService:
         message_list = []
         template = await OaTemplateDao.get_template_by_Id(query_db, template_id)
         if not template:
-            raise ServiceException('发送模板消息失败，模板不存在！')
+            raise ServiceException(message='发送模板消息失败，模板不存在！')
 
         if data.get('file_ids') is None:
             data['file_ids'] = ''
@@ -430,7 +432,7 @@ class MessageService:
         try:
             await MsgDao.add_list(query_db, message_list)
         except Exception as e:
-            raise ServiceException('发送失败:' + str(e))
+            raise ServiceException(message='发送失败:' + str(e))
 
     @classmethod
     async def send_template_add_list(cls, user_ids: list[int], file_ids: str, action_id: int, title:str, content:str, template_id:int):
@@ -455,7 +457,7 @@ class MessageService:
                 message_list.append(msg)
             return message_list
         except Exception as e:
-            raise ServiceException('添加失败:' + str(e))
+            raise ServiceException(message='添加失败:' + str(e))
 
     @classmethod
     async def get_template_title_and_content(cls,template: OaTemplate, from_user:str, create_time:str, is_copy=False, is_check=False, is_user=False, is_end=False, is_pass=False):
@@ -472,7 +474,7 @@ class MessageService:
         :return:
         """
         if not template:
-            raise ServiceException('模板不能为空')
+            raise ServiceException(message='模板不能为空')
         if is_copy:
             title = template.msg_title_3.replace('{from_user}', from_user)
             content = template.msg_content_3.replace('{create_time}', create_time).replace('{from_user}', from_user).replace('{date}', format_date(int(datetime.now().timestamp())))

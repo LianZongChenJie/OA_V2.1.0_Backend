@@ -69,7 +69,7 @@ class ExpenseCateDao:
                 await db.execute(
                     select(OaExpenseCate)
                     .where(
-                        OaExpenseCate.status == '1',
+                        OaExpenseCate.status == 1,
                         OaExpenseCate.title == model.title if model.title else True
                     )
                     .order_by(desc(OaExpenseCate.create_time))

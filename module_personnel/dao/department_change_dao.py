@@ -12,6 +12,7 @@ from module_personnel.entity.do.department_change_do import OaDepartmentChange
 from typing import Any
 from datetime import datetime
 from utils.review_util import ReviewUtil
+from utils.sql_util import find_in_set
 
 class DepartmentChangeDao:
 
@@ -46,7 +47,7 @@ class DepartmentChangeDao:
         ).join(
             admin, OaDepartmentChange.admin_id == admin.user_id, isouter=True
         ).join(
-            last_checker, OaDepartmentChange.check_last_uid == last_checker.user_id, isouter=True
+            last_checker, find_in_set(last_checker.user_id, OaDepartmentChange.check_last_uid), isouter=True
         )
 
         # 构建条件列表
@@ -65,27 +66,27 @@ class DepartmentChangeDao:
             conditions.append(OaDepartmentChange.admin_id == query_object.admin_id)
 
         elif query_object.check_uids:
-            conditions.append(func.find_in_set(query_object.check_uids, OaDepartmentChange.check_uids) > 0)
+            conditions.append(find_in_set(query_object.check_uids, OaDepartmentChange.check_uids))
 
         elif query_object.check_history_uids:
             conditions.append(
-                func.find_in_set(query_object.check_history_uids, OaDepartmentChange.check_history_uids) > 0)
+                find_in_set(query_object.check_history_uids, OaDepartmentChange.check_history_uids))
 
         elif query_object.check_copy_uids:
-            conditions.append(func.find_in_set(query_object.check_copy_uids, OaDepartmentChange.check_copy_uids) > 0)
+            conditions.append(find_in_set(query_object.check_copy_uids, OaDepartmentChange.check_copy_uids))
 
         else:
             or_conditions = []
             if query_object.admin_id:
                 or_conditions.append(OaDepartmentChange.admin_id == query_object.admin_id)
             if query_object.check_uids:
-                or_conditions.append(func.find_in_set(query_object.check_uids, OaDepartmentChange.check_uids) > 0)
+                or_conditions.append(find_in_set(query_object.check_uids, OaDepartmentChange.check_uids))
             if query_object.check_copy_uids:
                 or_conditions.append(
-                    func.find_in_set(query_object.check_copy_uids, OaDepartmentChange.check_copy_uids) > 0)
+                    find_in_set(query_object.check_copy_uids, OaDepartmentChange.check_copy_uids))
             if query_object.check_history_uids:
                 or_conditions.append(
-                    func.find_in_set(query_object.check_history_uids, OaDepartmentChange.check_history_uids) > 0)
+                    find_in_set(query_object.check_history_uids, OaDepartmentChange.check_history_uids))
 
             if or_conditions:
                 conditions.append(or_(*or_conditions))
@@ -182,7 +183,7 @@ class DepartmentChangeDao:
         ).join(
             admin, OaDepartmentChange.admin_id == admin.user_id, isouter=True
         ).join(
-            last_checker, OaDepartmentChange.check_last_uid == last_checker.user_id, isouter=True
+            last_checker, find_in_set(last_checker.user_id, OaDepartmentChange.check_last_uid), isouter=True
         ).where(
             OaDepartmentChange.id == id,
             OaDepartmentChange.delete_time == 0

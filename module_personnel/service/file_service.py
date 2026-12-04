@@ -3,7 +3,7 @@ import os
 from datetime import datetime
 
 from fastapi import File, Form, Path, Query, Request, Response, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from exceptions.exception import ServiceException
@@ -109,10 +109,12 @@ class FileService:
             raise ServiceException(message='文件删除失败')
 
     @classmethod
-    async def download_file(cls, db: AsyncSession, file_id: int)-> FileResponse:
+    async def download_file(cls, db: AsyncSession, file_id: int) -> Response:
         file = await FileDAO.get_file_by_id(file_id, db)
         if file is None:
             raise ServiceException(message='文件不存在')
+        if file.filepath.startswith(('http://', 'https://')):
+            return RedirectResponse(url=file.filepath)
         return FileResponse(
             path=file.filepath,
             filename=file.name,

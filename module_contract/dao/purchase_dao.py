@@ -8,6 +8,7 @@ from module_contract.entity.do.purchase_do import OaPurchase
 from module_contract.entity.vo.purchase_vo import PurchasePageQueryModel
 from utils.page_util import PageUtil
 from utils.log_util import logger
+from utils.sql_util import find_in_set
 
 
 class PurchaseDao:
@@ -59,7 +60,7 @@ class PurchaseDao:
                 or_(
                     OaPurchase.admin_id == user_id,
                     OaPurchase.sign_uid == user_id,
-                    func.find_in_set(str(user_id), OaPurchase.share_ids)
+                    find_in_set(str(user_id), OaPurchase.share_ids)
                 )
             )
 
@@ -112,9 +113,9 @@ class PurchaseDao:
             if query_object.sign_uid is not None:
                 conditions.append(OaPurchase.sign_uid == query_object.sign_uid)
         elif query_object.tab == 1:
-            conditions.append(func.find_in_set(str(user_id), OaPurchase.check_uids))
+            conditions.append(find_in_set(str(user_id), OaPurchase.check_uids))
         elif query_object.tab == 2:
-            conditions.append(func.find_in_set(str(user_id), OaPurchase.check_history_uids))
+            conditions.append(find_in_set(str(user_id), OaPurchase.check_history_uids))
 
         # 不进行权限过滤，权限控制由菜单是否显示来处理
 
@@ -547,7 +548,7 @@ class PurchaseDao:
                 or_(
                     OaPurchase.admin_id == user_id,  # 我创建的
                     OaPurchase.sign_uid == user_id,  # 我是签订人的
-                    func.find_in_set(str(user_id), OaPurchase.share_ids)  # 共享给我的
+                    find_in_set(str(user_id), OaPurchase.share_ids)  # 共享给我的
                 )
             )
         
@@ -567,7 +568,7 @@ class PurchaseDao:
         query = select(func.count()).select_from(OaPurchase).where(
             OaPurchase.delete_time == 0,
             OaPurchase.check_status == 1,
-            func.find_in_set(str(user_id), OaPurchase.check_uids),
+            find_in_set(str(user_id), OaPurchase.check_uids),
         )
         result = await db.execute(query)
         count = result.scalar()

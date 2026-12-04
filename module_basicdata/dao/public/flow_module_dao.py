@@ -67,7 +67,7 @@ class OAFlowModuleDao:
         :param flow_module_id: 审批模块表信息id
         :return:
         """
-        result = await db.execute(update(FlowModule).where(FlowModule.id == flow_module_id).values(status = '-1'))
+        result = await db.execute(update(FlowModule).where(FlowModule.id == flow_module_id).values(status=-1))
         return result.rowcount
 
     @classmethod
@@ -114,10 +114,10 @@ class OAFlowModuleDao:
                 await db.execute(
                     select(FlowModule)
                     .where(
-                        FlowModule.status == '1',
+                        FlowModule.status == 1,
                         FlowModule.title == flowModule.title if flowModule.title else True
                     )
-                    .order_by(desc(flowModule.create_time))
+                    .order_by(desc(FlowModule.create_time))
                     .distinct()
                 )
             )

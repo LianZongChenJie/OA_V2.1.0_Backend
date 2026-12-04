@@ -1,6 +1,5 @@
-from sqlalchemy import Column, Integer, String, BigInteger, SmallInteger, Index
+from sqlalchemy import Column, Integer, String, BigInteger, SmallInteger, Index, Numeric
 from config.database import Base
-from sqlalchemy.dialects.mysql import DECIMAL
 
 
 class OaLoan(Base):
@@ -23,14 +22,14 @@ class OaLoan(Base):
     subject_id = Column(Integer, nullable=False, default=0, comment='借支企业主体')
     code = Column(String(100), nullable=False, default='', comment='借支编码')
     title = Column(String(500), nullable=False, default='', comment='借款主题')
-    cost = Column(DECIMAL(15, 2), nullable=False, default=0.00, comment='借支金额')
+    cost = Column(Numeric(15, 2), nullable=False, default=0.00, comment='借支金额')
     types = Column(SmallInteger, nullable=False, default=1, comment='借支类型：1日常备用金,2项目预支款')
     loan_time = Column(BigInteger, nullable=False, default=0, comment='预期借支日期')
     plan_time = Column(BigInteger, nullable=False, default=0, comment='预计还款日期')
     content = Column(String(1000), default='', comment='借支理由')
     admin_id = Column(Integer, nullable=False, default=0, comment='借支人')
     did = Column(Integer, nullable=False, default=0, comment='借支部门ID')
-    balance_cost = Column(DECIMAL(15, 2), nullable=False, default=0.00, comment='已冲账金额')
+    balance_cost = Column(Numeric(15, 2), nullable=False, default=0.00, comment='已冲账金额')
     balance_status = Column(SmallInteger, nullable=False, default=0, comment='冲账状态 0待冲账,1部分冲账,2已冲账')
     project_id = Column(Integer, nullable=False, default=0, comment='关联项目ID')
     file_ids = Column(String(500), nullable=False, default='', comment='附件ID，如:1,2,3')

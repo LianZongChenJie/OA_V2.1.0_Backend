@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import Path, Query, Request, Response
+from fastapi import Depends, Path, Query, Request, Response
 from pydantic_validation_decorator import ValidateFields
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -357,7 +357,7 @@ async def query_car_fee_detail(
 )
 async def get_car_mileage_list(
         request: Request,
-        car_mileage_page_query: Annotated[CarMileagePageQueryModel, Query()],
+        car_mileage_page_query: Annotated[CarMileagePageQueryModel, Depends()],
         car_id: Annotated[int, Query(description='车辆 ID')],
         query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:

@@ -1,4 +1,5 @@
 from sqlalchemy.ext.asyncio import AsyncSession
+from config.env import DataBaseConfig
 
 from module_admin.dao.official_docs_dao import OfficialDocsDao
 from module_admin.entity.do.log_do import SysOperLog
@@ -92,7 +93,15 @@ class MainService:
         yesterday = today - timedelta(days=1)
         today = today.strftime('%Y-%m-%d')
         yesterday = yesterday.strftime('%Y-%m-%d')
-        sql = 'SELECT HOUR(oper_time) AS hour, COUNT(*) AS count FROM sys_oper_log WHERE oper_name = :user_name AND DATE(oper_time) = :param_time GROUP BY HOUR(oper_time) ORDER BY hour ASC'
+        if DataBaseConfig.db_type == 'postgresql':
+            sql = (
+                "SELECT EXTRACT(HOUR FROM oper_time)::int AS hour, COUNT(*) AS count "
+                "FROM sys_oper_log WHERE oper_name = :user_name "
+                "AND to_char(oper_time, 'YYYY-MM-DD') = :param_time "
+                "GROUP BY EXTRACT(HOUR FROM oper_time) ORDER BY hour ASC"
+            )
+        else:
+            sql = 'SELECT HOUR(oper_time) AS hour, COUNT(*) AS count FROM sys_oper_log WHERE oper_name = :user_name AND DATE(oper_time) = :param_time GROUP BY HOUR(oper_time) ORDER BY hour ASC'
         try:
             today_data = await CheckDao.execute_list_sql(db, sql, {'user_name': user_name, 'param_time': today})
             yesterday_data = await CheckDao.execute_list_sql(db, sql, {'user_name': user_name, 'param_time': yesterday})

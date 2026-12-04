@@ -111,7 +111,7 @@ async def get_page_list(
 ) -> Response:
     user_id = current_user.user.user_id
     query_object.admin_id = user_id
-    result = await TicketService.get_page_list_service(query_db,query_object,data_scope_sql,user_id,True)
+    result = await TicketService.get_page_list_service(query_db,query_object,data_scope_sql,user_id,False,True)
     return ResponseUtil.success(model_content=result)
 
 @finance_invoice_controller.post(

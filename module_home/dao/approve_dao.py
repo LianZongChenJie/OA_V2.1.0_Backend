@@ -3,6 +3,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from common.vo import PageModel
+from config.env import DataBaseConfig
 from module_home.entity.vo.approve_vo import ApprovePageQueryModel
 
 
@@ -49,14 +50,28 @@ class ApproveDao:
             check_name = table_info['name']
             type_field = table_info['type_field']
 
-            # 检查表是否存在
-            check_table_sql = f"SHOW TABLES LIKE '{table_name}'"
-            table_exists = await db.execute(text(check_table_sql))
+            # 检查表是否存在（兼容 MySQL / PostgreSQL）
+            if DataBaseConfig.db_type == 'postgresql':
+                table_exists = await db.execute(
+                    text(
+                        'SELECT 1 FROM information_schema.tables '
+                        'WHERE table_schema = current_schema() AND table_name = :table_name'
+                    ),
+                    {'table_name': table_name},
+                )
+            else:
+                table_exists = await db.execute(text(f"SHOW TABLES LIKE '{table_name}'"))
             if not table_exists.scalar():
                 continue
 
             # 构建 SELECT 语句
             if type_field:
+                # union 各分支的 invoice_type 类型需一致，统一转成字符串
+                type_expr = (
+                    f"CAST({type_field} AS VARCHAR)"
+                    if DataBaseConfig.db_type == 'postgresql'
+                    else f"CAST({type_field} AS CHAR)"
+                )
                 select_sql = f"""
                     SELECT 
                         id, admin_id, did, create_time, check_status, check_flow_id, 
@@ -64,7 +79,7 @@ class ApproveDao:
                         check_copy_uids, check_time, 
                         '{table_name}' as table_name, 
                         '{check_name}' as check_name, 
-                        {type_field} as invoice_type, 
+                        {type_expr} as invoice_type, 
                         '{check_name}' as types
                     FROM {table_name}
                 """

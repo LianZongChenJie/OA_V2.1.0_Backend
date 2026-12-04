@@ -10,6 +10,7 @@ from module_contract.entity.do.contract_do import OaContract
 from module_contract.entity.vo.contract_vo import ContractModel, ContractPageQueryModel
 from utils.log_util import logger
 from utils.page_util import PageUtil
+from utils.sql_util import find_in_set
 
 
 class ContractDao:
@@ -189,7 +190,7 @@ class ContractDao:
                 or_(
                     OaContract.admin_id == user_id,
                     OaContract.sign_uid == user_id,
-                    func.find_in_set(str(user_id), OaContract.share_ids)
+                    find_in_set(str(user_id), OaContract.share_ids)
                 )
             )
 
@@ -236,9 +237,9 @@ class ContractDao:
             if query_object.sign_uid is not None:
                 conditions.append(OaContract.sign_uid == query_object.sign_uid)
         elif query_object.tab == 1:
-            conditions.append(func.find_in_set(str(user_id), OaContract.check_uids))
+            conditions.append(find_in_set(str(user_id), OaContract.check_uids))
         elif query_object.tab == 2:
-            conditions.append(func.find_in_set(str(user_id), OaContract.check_history_uids))
+            conditions.append(find_in_set(str(user_id), OaContract.check_history_uids))
 
         # 不进行权限过滤，权限控制由菜单是否显示来处理
         # 只按查询参数（如 tab）进行过滤
@@ -744,7 +745,7 @@ class ContractDao:
                 or_(
                     OaContract.admin_id == user_id,  # 我创建的
                     OaContract.sign_uid == user_id,  # 我是签订人的
-                    func.find_in_set(str(user_id), OaContract.share_ids)  # 共享给我的
+                    find_in_set(str(user_id), OaContract.share_ids)  # 共享给我的
                 )
             )
         
@@ -764,7 +765,7 @@ class ContractDao:
         query = select(func.count()).select_from(OaContract).where(
             OaContract.delete_time == 0,
             OaContract.check_status == 1,
-            func.find_in_set(str(user_id), OaContract.check_uids),
+            find_in_set(str(user_id), OaContract.check_uids),
         )
         result = await db.execute(query)
         count = result.scalar()

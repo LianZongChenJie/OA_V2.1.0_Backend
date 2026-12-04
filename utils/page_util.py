@@ -51,6 +51,8 @@ class PageUtil:
         :param is_page: 是否开启分页
         :return: 分页数据对象
         """
+        page_num = page_num or 1
+        page_size = page_size or 10
         if is_page:
             total = (await db.execute(select(func.count()).select_from(query.subquery()))).scalar()
             query_result = await db.execute(query.offset((page_num - 1) * page_size).limit(page_size))
@@ -93,6 +95,8 @@ class PageUtil:
         :param is_page:
         :return:
         """
+        page_num = page_num or 1
+        page_size = page_size or 10
         if is_page:
             total = (await db.execute(select(func.count()).select_from(query.subquery()))).scalar()
             query_result = await db.execute(query.offset((page_num - 1) * page_size).limit(page_size))

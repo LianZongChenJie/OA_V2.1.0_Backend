@@ -51,7 +51,7 @@ class FlowCateDao:
 
     @classmethod
     async def delete_flow_cate(cls, db: AsyncSession, id: int):
-        result = await db.execute(update(OaFlowCate).values(status="-1").where(OaFlowCate.id == id))
+        result = await db.execute(update(OaFlowCate).values(status=-1).where(OaFlowCate.id == id))
         await db.commit()
         return result.rowcount
 
@@ -81,7 +81,7 @@ class FlowCateDao:
                 await db.execute(
                     select(OaFlowCate)
                     .where(
-                        OaFlowCate.status == '1',
+                        OaFlowCate.status == 1,
                         OaFlowCate.title == model.title if model.title else True
                     )
                     .order_by(desc(OaFlowCate.create_time))
@@ -101,7 +101,7 @@ class FlowCateDao:
                 await db.execute(
                     select(OaFlowCate)
                     .where(
-                        OaFlowCate.status == '1',
+                        OaFlowCate.status == 1,
                         OaFlowCate.name == name if name else True
                     )
                     .order_by(desc(OaFlowCate.create_time)).distinct()

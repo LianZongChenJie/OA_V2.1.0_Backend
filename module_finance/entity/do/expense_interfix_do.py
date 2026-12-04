@@ -1,6 +1,5 @@
-from sqlalchemy import Column, Integer, Text, BigInteger, SmallInteger, Index
+from sqlalchemy import Column, Integer, Text, BigInteger, SmallInteger, Index, Numeric
 from config.database import Base
-from sqlalchemy.dialects.mysql import DECIMAL
 
 class OaExpenseInterfix(Base):
     """报销关联数据表实体类"""
@@ -16,7 +15,7 @@ class OaExpenseInterfix(Base):
 
     id = Column(Integer, primary_key=True, autoincrement=True, comment='ID')
     exid = Column(Integer, nullable=False, default=0, comment='报销ID')
-    amount = Column(DECIMAL(15, 2), nullable=False, default=0.00, comment='金额')
+    amount = Column(Numeric(15, 2), nullable=False, default=0.00, comment='金额')
     cate_id = Column(SmallInteger, nullable=True, default=1, comment='报销类型ID')
     remarks = Column(Text, nullable=True, comment='备注')
     admin_id = Column(Integer, nullable=False, default=0, comment='登记人')

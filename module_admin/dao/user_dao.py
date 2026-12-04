@@ -20,6 +20,7 @@ from module_admin.entity.vo.user_vo import (
     UserRoleQueryModel,
 )
 from utils.page_util import PageUtil
+from utils.sql_util import coerce_model_values, find_in_set
 
 
 class UserDao:
@@ -291,16 +292,22 @@ class UserDao:
         :param is_page: 是否开启分页
         :return: 用户列表信息对象
         """
+        # PostgreSQL 严格分组：先为每个用户确定一个岗位，避免 GROUP BY 非聚合列
+        one_post_subquery = (
+            select(SysUserPost.user_id, func.min(SysUserPost.post_id).label('post_id'))
+            .group_by(SysUserPost.user_id)
+            .subquery('one_post')
+        )
         query = (
             select(SysUser, SysDept, SysPost)
-            .join(SysUserPost, SysUser.user_id == SysUserPost.user_id, isouter=True)
-            .join(SysPost, SysUserPost.post_id == SysPost.post_id, isouter=True)
+            .join(one_post_subquery, SysUser.user_id == one_post_subquery.c.user_id, isouter=True)
+            .join(SysPost, one_post_subquery.c.post_id == SysPost.post_id, isouter=True)
             .where(
                 SysUser.del_flag == '0',
                 or_(
                     SysUser.dept_id == query_object.dept_id,
                     SysUser.dept_id.in_(
-                        select(SysDept.dept_id).where(func.find_in_set(query_object.dept_id, SysDept.ancestors))
+                        select(SysDept.dept_id).where(find_in_set(query_object.dept_id, SysDept.ancestors))
                     )
                 )
                 if query_object.dept_id
@@ -327,7 +334,6 @@ class UserDao:
                 and_(SysUser.dept_id == SysDept.dept_id, SysDept.status == '0', SysDept.del_flag == '0'),
                 isouter=True,
             )
-            .group_by(SysUser.user_id)  #SysDept.dept_id
             .distinct()
         )
         # 动态排序
@@ -366,7 +372,7 @@ class UserDao:
         :param user: 需要更新的用户字典
         :return: 编辑校验结果
         """
-        await db.execute(update(SysUser), [user])
+        await db.execute(update(SysUser), [coerce_model_values(SysUser, user)])
 
     @classmethod
     async def delete_user_dao(cls, db: AsyncSession, user: UserModel) -> None:
@@ -611,6 +617,7 @@ class UserDao:
         :param user_ids: 用户岗位关联对象
         :return: 用户岗位关联信息
         """
+        user_ids = [int(user_id) for user_id in user_ids if str(user_id).strip()]
         query = select(SysUser.user_name).where(SysUser.user_id.in_(user_ids))
         result = await db.execute(query)
         return result.scalars().all()
@@ -696,7 +703,7 @@ class UserDao:
         for dept_id in dept_ids:
             if include_children:
                 child_dept_ids = select(SysDept.dept_id).where(
-                    func.find_in_set(str(dept_id), SysDept.ancestors) > 0
+                    find_in_set(str(dept_id), SysDept.ancestors)
                 )
                 dept_conditions.append(
                     or_(SysUser.dept_id == dept_id, SysUser.dept_id.in_(child_dept_ids))

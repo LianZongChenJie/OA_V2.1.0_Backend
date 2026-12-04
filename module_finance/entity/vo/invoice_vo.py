@@ -8,7 +8,7 @@ from decimal import Decimal
 
 class OaInvoiceBaseModel(BaseModel):
     """发票基础VO"""
-    model_config = ConfigDict(alias_generator=to_camel, from_attributes=True)
+    model_config = ConfigDict(alias_generator=to_camel, from_attributes=True, populate_by_name=True)
     id: int | None = Field(None, description='ID')
     code: str | None = Field(None, description='发票号码')
     customer_id: int | None = Field(None, description='关联客户ID')
@@ -98,7 +98,7 @@ class OaInvoiceDetailModel(BaseModel):
 
 class OaInvoiceIncomeBaseModel(BaseModel):
     """发票到账记录基础VO"""
-    model_config = ConfigDict(alias_generator=to_camel, from_attributes=True)
+    model_config = ConfigDict(alias_generator=to_camel, from_attributes=True, populate_by_name=True)
     id: int | None = Field(None, description='ID')
     invoice_id: int | None = Field(None, description='发票ID')
     amount: Decimal | None = Field(None, description='到账金额')

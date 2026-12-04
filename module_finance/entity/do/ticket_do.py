@@ -1,6 +1,5 @@
-from sqlalchemy import Column, Integer, String, BigInteger, SmallInteger, Index, Text
+from sqlalchemy import Column, Integer, String, BigInteger, SmallInteger, Index, Text, Numeric
 from config.database import Base
-from sqlalchemy.dialects.mysql import DECIMAL
 class OaTicket(Base):
     """收票表实体类"""
 
@@ -26,7 +25,7 @@ class OaTicket(Base):
     purchase_id = Column(Integer, nullable=False, default=0, comment='关联采购合同协议ID')
     customer_id = Column(Integer, nullable=False, default=0, comment='关联客户ID')
     project_id = Column(Integer, nullable=False, default=0, comment='关联项目ID')
-    amount = Column(DECIMAL(15, 2), nullable=False, default=0.00, comment='发票金额')
+    amount = Column(Numeric(15, 2), nullable=False, default=0.00, comment='发票金额')
     did = Column(Integer, nullable=False, default=0, comment='发票接受部门')
     admin_id = Column(Integer, nullable=False, default=0, comment='发票接受人')
     open_status = Column(SmallInteger, nullable=True, default=1, comment='开票状态：1正常 2已作废')
@@ -43,7 +42,7 @@ class OaTicket(Base):
     file_ids = Column(String(500), nullable=False, default='', comment='附件ID，如:1,2,3')
     other_file_ids = Column(String(500), nullable=False, default='', comment='其他附件ID，如:1,2,3')
     remark = Column(Text, nullable=True, comment='备注')
-    pay_amount = Column(DECIMAL(15, 2), nullable=False, default=0.00, comment='已付款金额')
+    pay_amount = Column(Numeric(15, 2), nullable=False, default=0.00, comment='已付款金额')
     cash_type = Column(Integer, nullable=True, default=1, comment='付款类型：1银行,2现金,3支付宝,4微信,5汇票,6支票,7托收,8其他')
     pay_status = Column(SmallInteger, nullable=True, default=0, comment='付款状态：0未付款 1部分付款 2全部付款')
     pay_time = Column(BigInteger, nullable=False, default=0, comment='最新回款时间')
@@ -76,7 +75,7 @@ class OaTicketPayment(Base):
 
     id = Column(Integer, primary_key=True, autoincrement=True, comment='ID')
     ticket_id = Column(Integer, nullable=False, default=0, comment='发票ID')
-    amount = Column(DECIMAL(15, 2), nullable=False, default=0.00, comment='付款金额')
+    amount = Column(Numeric(15, 2), nullable=False, default=0.00, comment='付款金额')
     admin_id = Column(Integer, nullable=False, default=0, comment='付款登记人')
     pay_time = Column(BigInteger, nullable=False, default=0, comment='付款时间')
     remarks = Column(Text, nullable=True, comment='备注')
