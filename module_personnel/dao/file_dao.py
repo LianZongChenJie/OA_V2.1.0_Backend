@@ -32,6 +32,7 @@ class FileDAO(AsyncSession):
     @classmethod
     async def get_files(cls, db: AsyncSession, ids: list) -> list[OaFile]:
         query = (select(
+            OaFile.id.label('id'),
             OaFile.name.label('name'),
             OaFile.filename.label('file_name'),
             OaFile.filepath.label('file_path'),

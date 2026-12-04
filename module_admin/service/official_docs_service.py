@@ -21,6 +21,7 @@ from module_admin.entity.vo.official_docs_vo import (
     ReviewedOfficialDocsModel,
 )
 from utils.common_util import CamelCaseUtil
+from utils.log_util import logger
 from utils.time_format_util import TimeFormatUtil
 
 
@@ -395,7 +396,7 @@ class OfficialDocsService:
         if page_object.id:
             try:
                 docs = await cls.official_docs_detail_services(query_db, page_object.id)
-                if not docs.id:
+                if not docs or not docs.get('id'):
                     raise ServiceException(message='公文不存在')
 
                 update_time = int(datetime.now().timestamp())

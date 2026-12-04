@@ -34,7 +34,6 @@ note_cate_controller = APIRouterPro(
     summary='获取公告分类分页列表接口',
     description='用于获取公告分类分页列表',
     response_model=PageResponseModel[NoteCateModel],
-    dependencies=[UserInterfaceAuthDependency('system:noteCate:list')],
 )
 async def get_system_note_cate_list(
         request: Request,
