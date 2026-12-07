@@ -6,13 +6,15 @@ import uuid
 from datetime import datetime
 from typing import Any
 
+from asyncpg.exceptions import UniqueViolationError
 from fastapi import Request
 from redis import asyncio as aioredis
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from common.vo import CrudResponseModel, PageModel
-from config.database import AsyncSessionLocal
+from config.database import AsyncSessionLocal, async_engine
 from config.env import LogConfig
 from exceptions.exception import ServiceException
 from middlewares.trace_middleware.ctx import TraceCtx
@@ -33,6 +35,7 @@ from module_admin.service.dict_service import DictDataService
 from utils.camel_converter import ModelConverter
 from utils.excel_util import ExcelUtil
 from utils.log_util import logger
+from utils.sql_util import sync_postgres_sequences
 
 
 class OperationLogService:
@@ -538,6 +541,20 @@ class LogAggregatorService:
                 operation_log = OperLogModel(**payload)
                 await OperationLogDao.add_operation_log_dao(session, operation_log)
                 await session.commit()
+            except IntegrityError as e:
+                await session.rollback()
+                if isinstance(e.orig, UniqueViolationError):
+                    # PostgreSQL sequence 落后于表数据，对齐后再重试一次
+                    await sync_postgres_sequences(async_engine)
+                    try:
+                        operation_log = OperLogModel(**payload)
+                        await OperationLogDao.add_operation_log_dao(session, operation_log)
+                        await session.commit()
+                    except Exception as retry_err:
+                        await session.rollback()
+                        logger.error(f'重试后保存操作日志仍然失败: {retry_err}')
+                else:
+                    logger.error(f'保存操作日志失败: {e}')
             except Exception as e:
                 await session.rollback()
                 logger.error(f'保存操作日志失败: {e}')
@@ -555,6 +572,19 @@ class LogAggregatorService:
                 login_log = LogininforModel(**payload)
                 await LoginLogDao.add_login_log_dao(session, login_log)
                 await session.commit()
+            except IntegrityError as e:
+                await session.rollback()
+                if isinstance(e.orig, UniqueViolationError):
+                    await sync_postgres_sequences(async_engine)
+                    try:
+                        login_log = LogininforModel(**payload)
+                        await LoginLogDao.add_login_log_dao(session, login_log)
+                        await session.commit()
+                    except Exception as retry_err:
+                        await session.rollback()
+                        logger.error(f'重试后保存登录日志仍然失败: {retry_err}')
+                else:
+                    logger.error(f'保存登录日志失败: {e}')
             except Exception as e:
                 await session.rollback()
                 logger.error(f'保存登录日志失败: {e}')

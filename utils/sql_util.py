@@ -4,9 +4,28 @@ from decimal import Decimal, InvalidOperation
 from numbers import Number
 from uuid import UUID
 
-from sqlalchemy import String, cast, distinct, event, func, literal, text
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    Column,
+    Date,
+    DateTime,
+    LargeBinary,
+    Numeric,
+    Select,
+    String,
+    Time,
+    cast,
+    distinct,
+    event,
+    func,
+    literal,
+    text,
+    update,
+)
 from sqlalchemy.engine import Engine
-from sqlalchemy.sql.dml import Insert, Update
+from sqlalchemy.sql.dml import Delete, Insert, Update
+from sqlalchemy.sql.elements import BinaryExpression, BindParameter
 
 from config.env import DataBaseConfig
 
@@ -305,36 +324,291 @@ def coerce_values_by_table(table_name: str, values: dict) -> dict:
 _HOOK_REGISTERED = False
 
 
+def _as_query_column(element):
+    """从表达式操作数中提取列对象（兼容 ORM 属性）"""
+    if isinstance(element, Column):
+        return element
+    clause_element = getattr(element, '__clause_element__', None)
+    if callable(clause_element):
+        column = clause_element()
+        if isinstance(column, Column):
+            return column
+    return None
+
+
+def _iter_column_bind_pairs(clause):
+    """遍历表达式树，找出「列 与 绑定参数」的成对关系"""
+    stack = [clause]
+    while stack:
+        node = stack.pop()
+        if isinstance(node, BinaryExpression):
+            left, right = node.left, node.right
+            column = _as_query_column(left)
+            if column is not None and isinstance(right, BindParameter):
+                yield column, right
+            else:
+                column = _as_query_column(right)
+                if column is not None and isinstance(left, BindParameter):
+                    yield column, left
+        get_children = getattr(node, 'get_children', None)
+        if get_children is not None:
+            stack.extend(get_children())
+
+
+def _coerce_bind_value(category: str, value):
+    """按字段类型转换绑定参数值，兼容 IN 列表"""
+    if isinstance(value, (list, tuple, set)):
+        return [_coerce_value(category, item) for item in value]
+    return _coerce_value(category, value)
+
+
+# 字段类型类别对应的 SQLAlchemy 类型，用于修正绑定参数的 SQL 类型
+_TYPE_CATEGORY_SA_TYPES = {
+    'int': BigInteger(),
+    'str': String(),
+    'numeric': Numeric(),
+    'datetime': DateTime(),
+    'date': Date(),
+    'time': Time(),
+    'bool': Boolean(),
+    'bytes': LargeBinary(),
+}
+
+
+def coerce_select_bind_params(clause, params) -> None:
+    """
+    按缓存中的字段类型规范化 SELECT 表达式中的绑定参数
+
+    既转换参数值，又修正绑定参数的 SQL 类型，避免 asyncpg 按错误的
+    参数类型生成 ``$1::VARCHAR`` 等占位符后，PostgreSQL 抛出
+    “operator does not exist: bigint = character varying”。
+    """
+    if not _SCHEMA_TYPE_CACHE:
+        return
+    for column, bind in _iter_column_bind_pairs(clause):
+        table = getattr(column, 'table', None)
+        if table is None:
+            continue
+        category = _SCHEMA_TYPE_CACHE.get(table.name, {}).get(column.name)
+        if not category:
+            continue
+        sa_type = _TYPE_CATEGORY_SA_TYPES.get(category)
+        if sa_type is not None:
+            bind.type = sa_type
+        if isinstance(params, dict) and bind.key in params:
+            params[bind.key] = _coerce_bind_value(category, params[bind.key])
+        else:
+            bind.value = _coerce_bind_value(category, bind.value)
+
+
+def _is_unset_audit_value(value) -> bool:
+    """判断审计时间字段是否未赋值（None/0/空串均视为未赋值）"""
+    if value is None:
+        return True
+    if isinstance(value, (int, float, Decimal)) and not isinstance(value, bool):
+        return value == 0
+    return isinstance(value, str) and value.strip() in ('', '0')
+
+
+def _sa_type_category(sa_type) -> str:
+    """按 SQLAlchemy 列类型判断字段类别"""
+    from sqlalchemy import BigInteger, Date, DateTime, Float, Integer, Numeric, SmallInteger, String, Time
+
+    if isinstance(sa_type, (Integer, BigInteger, SmallInteger)):
+        return 'int'
+    if isinstance(sa_type, (Numeric, Float)):
+        return 'numeric'
+    if isinstance(sa_type, DateTime):
+        return 'datetime'
+    if isinstance(sa_type, Date):
+        return 'date'
+    if isinstance(sa_type, Time):
+        return 'time'
+    if isinstance(sa_type, String):
+        return 'str'
+    return 'other'
+
+
+def _current_time_value(column):
+    """按字段实际类型生成当前时间值"""
+    category = _SCHEMA_TYPE_CACHE.get(column.table.name, {}).get(column.name)
+    if not category:
+        category = _sa_type_category(column.type)
+    if category == 'datetime':
+        return datetime.now()
+    if category == 'date':
+        return date.today()
+    if category == 'time':
+        return datetime.now().time()
+    if category == 'numeric':
+        return Decimal(str(int(datetime.now().timestamp())))
+    if category == 'str':
+        return datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+    # 默认按 Unix 秒级时间戳处理
+    return int(datetime.now().timestamp())
+
+
+def _fill_dict_audit(table, parameters, column_name: str) -> None:
+    """为按列名传参的字典（ORM flush / executemany）补齐审计时间字段"""
+    column = table.columns.get(column_name)
+    if column is None or not isinstance(parameters, dict):
+        return
+    if not any(key in table.columns for key in parameters):
+        return
+    if _is_unset_audit_value(parameters.get(column_name)):
+        parameters[column_name] = _current_time_value(column)
+
+
+def _fill_statement_audit(clauseelement, table, column_name: str):
+    """为 Core insert/update 的 values() 补齐审计时间字段"""
+    column = table.columns.get(column_name)
+    values = getattr(clauseelement, '_values', None)
+    if column is None or not values:
+        return clauseelement
+    existing = values.get(column)
+    existing_value = getattr(existing, 'value', existing)
+    if existing is not None and not _is_unset_audit_value(existing_value):
+        return clauseelement
+    try:
+        return clauseelement.values({column: _current_time_value(column)})
+    except Exception:
+        return clauseelement
+
+
+def fill_audit_time_fields(clauseelement, table, multiparams, params):
+    """
+    自动补齐审计时间字段：
+    Insert 补 create_time，Update 补 update_time
+    """
+    column_name = 'create_time' if isinstance(clauseelement, Insert) else 'update_time'
+    if table.columns.get(column_name) is None:
+        return clauseelement
+    clauseelement = _fill_statement_audit(clauseelement, table, column_name)
+    for parameter in multiparams or ():
+        _fill_dict_audit(table, parameter, column_name)
+    _fill_dict_audit(table, params, column_name)
+    return clauseelement
+
+
+def rewrite_delete_as_soft_delete(clauseelement, table):
+    """表含 delete_time 时，把硬删除改写为软删除 UPDATE"""
+    column = table.columns.get('delete_time')
+    if column is None:
+        return None
+    try:
+        statement = update(table).values({column: _current_time_value(column)})
+        if clauseelement.whereclause is not None:
+            statement = statement.where(clauseelement.whereclause)
+        return statement
+    except Exception:
+        return None
+
+
+async def sync_postgres_sequences(async_engine) -> dict[str, int]:
+    """
+    应用启动时自动把 PostgreSQL 的 serial/identity sequence 对齐到各表主键最大值。
+
+    触发场景：使用 pg_dump/pg_restore、Navicat、COPY 等工具显式写入过主键值后，
+    sequence 仍停留在旧值，下一次 ORM INSERT 会拿到已被占用的 id，报
+    duplicate key value violates unique constraint 错误。
+
+    对每张含自动主键的表执行：
+        SELECT setval(seq, GREATEST(COALESCE((SELECT MAX(pk) FROM tbl), 0), 1), true)
+    空表时给 1，避免 setval 拿到 0 触发 sequence minvalue 约束报错。
+
+    :param async_engine: SQLAlchemy AsyncEngine
+    :return: 本次成功同步的 sequence 数量
+    """
+    from config.database import Base
+    from utils.log_util import logger
+
+    if DataBaseConfig.db_type != 'postgresql':
+        return {}
+
+    synced: dict[str, int] = {}
+    failed: list[tuple[str, str]] = []
+    async with async_engine.begin() as conn:
+        for table in Base.metadata.sorted_tables:
+            pk_cols = [c for c in table.primary_key.columns if c.autoincrement]
+            for col in pk_cols:
+                try:
+                    seq_name_row = await conn.execute(
+                        text("SELECT pg_get_serial_sequence(:schema || '.' || :tbl, :col)"),
+                        {"schema": table.schema or "public", "tbl": table.name, "col": col.name},
+                    )
+                    seq_name = seq_name_row.scalar()
+                    if not seq_name:
+                        continue
+                    sql = (
+                        "SELECT setval(:seq, "
+                        "GREATEST(COALESCE((SELECT MAX("
+                        + col.name
+                        + ") FROM "
+                        + (table.schema or "public")
+                        + "."
+                        + table.name
+                        + "), 0), 1), true)"
+                    )
+                    result = await conn.execute(text(sql), {"seq": seq_name})
+                    new_val = result.scalar()
+                    synced[seq_name] = new_val
+                except Exception as e:
+                    failed.append((table.name, col.name))
+                    logger.warning(f'sync sequence 跳过 {table.name}.{col.name}: {e}')
+    if synced or failed:
+        logger.info(
+            f'PostgreSQL sequence 同步完成，成功 {len(synced)} 个'
+            + (f'，跳过 {len(failed)} 个' if failed else '')
+        )
+    return synced
+
+
 def register_sql_type_coercion() -> None:
     """
-    注册 SQLAlchemy 执行前钩子：按缓存的字段类型转换 DML 参数
+    注册 SQLAlchemy 执行前钩子：按缓存的字段类型转换 DML/SELECT 参数
 
-    覆盖 ORM flush 与 Core insert/update 两种写入方式。
+    覆盖 ORM flush、Core insert/update 以及查询条件中的绑定参数；
+    同时自动补齐 create_time/update_time，并支持 delete_time 软删除。
     """
     global _HOOK_REGISTERED
     if _HOOK_REGISTERED:
         return
 
     @event.listens_for(Engine, 'before_execute', retval=True)
-    def _coerce_dml_params(conn, clauseelement, multiparams, params, execution_options):
-        if not _SCHEMA_TYPE_CACHE or not isinstance(clauseelement, (Insert, Update)):
+    def _coerce_exec_params(conn, clauseelement, multiparams, params, execution_options):
+        if isinstance(clauseelement, Select):
+            if _SCHEMA_TYPE_CACHE:
+                coerce_select_bind_params(clauseelement, params)
+            return clauseelement, multiparams, params
+
+        if isinstance(clauseelement, Delete):
+            table = getattr(clauseelement, 'table', None)
+            if table is not None:
+                soft_delete = rewrite_delete_as_soft_delete(clauseelement, table)
+                if soft_delete is not None:
+                    return soft_delete, multiparams, params
+            return clauseelement, multiparams, params
+
+        if not isinstance(clauseelement, (Insert, Update)):
             return clauseelement, multiparams, params
         table = getattr(clauseelement, 'table', None)
         if table is None:
             return clauseelement, multiparams, params
-        column_types = _SCHEMA_TYPE_CACHE.get(table.name)
-        if not column_types:
-            return clauseelement, multiparams, params
 
-        def _fix(parameters):
-            if isinstance(parameters, dict):
-                return coerce_values_by_table(table.name, dict(parameters))
-            return parameters
+        clauseelement = fill_audit_time_fields(clauseelement, table, multiparams, params)
 
-        if multiparams:
-            multiparams = tuple(_fix(item) for item in multiparams)
-        if params:
-            params = _fix(params)
+        if _SCHEMA_TYPE_CACHE:
+            column_types = _SCHEMA_TYPE_CACHE.get(table.name)
+            if column_types:
+                def _fix(parameters):
+                    if isinstance(parameters, dict):
+                        return coerce_values_by_table(table.name, dict(parameters))
+                    return parameters
+
+                if multiparams:
+                    multiparams = tuple(_fix(item) for item in multiparams)
+                if params:
+                    params = _fix(params)
         return clauseelement, multiparams, params
 
     _HOOK_REGISTERED = True
