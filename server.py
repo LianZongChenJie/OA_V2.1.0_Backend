@@ -104,6 +104,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         logger.info(f'🚀 {AppConfig.app_name}启动成功')
         host = AppConfig.app_host
         port = AppConfig.app_port
+        logger.info(f'当前运行端口: {port}')
         if host == '0.0.0.0':
             local_ip = IPUtil.get_local_ip()
             network_ips = IPUtil.get_network_ips()

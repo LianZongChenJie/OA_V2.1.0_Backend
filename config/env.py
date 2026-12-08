@@ -305,8 +305,10 @@ class GetConfig:
         # 运行环境不为空时按命令行参数加载对应.env文件
         if run_env != '':
             env_file = f'.env.{run_env}'
-        # 加载配置
-        load_dotenv(env_file)
+        # 按项目根目录加载配置，避免受命令执行目录影响
+        project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        env_file_path = os.path.join(project_root, env_file)
+        load_dotenv(env_file_path)
 
 
 # 实例化获取配置类
