@@ -7,7 +7,6 @@ from fastapi import FastAPI
 from common.constant import LockConstant
 from common.router import auto_register_routers
 from config.env import AppConfig
-from config.database import async_engine
 from config.get_db import close_async_engine, init_create_table
 from config.get_redis import RedisUtil
 from config.get_scheduler import SchedulerUtil
@@ -18,7 +17,6 @@ from sub_applications.handle import handle_sub_applications
 from utils.common_util import worship
 from utils.log_util import logger
 from utils.server_util import APIDocsUtil, IPUtil, StartupUtil
-from utils.sql_util import sync_postgres_sequences
 
 
 async def _start_background_tasks(app: FastAPI) -> None:
@@ -92,7 +90,6 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         if startup_log_enabled:
             worship()
         await init_create_table()
-        await sync_postgres_sequences(async_engine)
         await RedisUtil.check_redis_connection(app.state.redis, log_enabled=startup_log_enabled)
         await RedisUtil.init_sys_dict(app.state.redis)
         await RedisUtil.init_sys_config(app.state.redis)
@@ -104,7 +101,6 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         logger.info(f'🚀 {AppConfig.app_name}启动成功')
         host = AppConfig.app_host
         port = AppConfig.app_port
-        logger.info(f'当前运行端口: {port}')
         if host == '0.0.0.0':
             local_ip = IPUtil.get_local_ip()
             network_ips = IPUtil.get_network_ips()
