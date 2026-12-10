@@ -21,6 +21,7 @@ from module_admin.entity.vo.official_docs_vo import (
     ReviewedOfficialDocsModel,
 )
 from utils.common_util import CamelCaseUtil
+from utils.log_util import logger
 from utils.time_format_util import TimeFormatUtil
 
 

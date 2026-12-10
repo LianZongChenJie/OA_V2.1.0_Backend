@@ -16,6 +16,7 @@ from module_personnel.util.file_config import UPLOAD_DIR
 from module_personnel.util.file_utils import generate_file_path, generate_file_name, save_upload_file, delete_file, find_project_root
 from module_personnel.util.mimetype import MIMETYPES
 from utils.camel_converter import ModelConverter
+from utils.log_util import logger
 from utils.timeformat import format_timestamp
 
 module = 'admin'
@@ -52,8 +53,10 @@ class FileService:
                 # 保存文件
                 old_file_name = file.filename
                 base_path = find_project_root()
-                file_path = generate_file_path(UPLOAD_DIR)
-                file_path = str(base_path) + '/' +  file_path
+                # UPLOAD_DIR 统一按项目根下的相对目录处理（兼容历史配置中以 '/' 开头的写法），
+                # 避免 generate_file_path 直接在系统根目录 /storage/upload 下建目录导致无权限失败
+                upload_root = os.path.join(str(base_path), UPLOAD_DIR.strip('/'))
+                file_path = generate_file_path(upload_root)
                 safe_filename = generate_file_name(file.filename)
                 file_path = os.path.join(file_path, safe_filename)
 
@@ -69,7 +72,7 @@ class FileService:
                 profile.name = old_file_name
                 profile.filename = safe_filename
                 profile.filepath = file_path
-                profile.thumbpath = None
+                profile.thumbpath = ''
                 profile.filesize = file_len
                 profile.fileext = file.filename.split('.')[-1]
                 # 根据文件扩展名从MIMETYPES字典中获取对应的MIME类型，若未找到则默认为空字符串
@@ -83,7 +86,7 @@ class FileService:
                 profile.download = 0
                 uploaded_files.append(profile)
             except Exception as e:
-                print(e)
+                logger.exception(f'文件保存失败：{file.filename}，原因：{e}')
         return uploaded_files
 
     @classmethod

@@ -39,6 +39,26 @@ async def upload_file(
     result = await FileService.add_file(files, query_db, admin_id)
     return ResponseUtil.success(data=result)
 
+
+@file_controller.post(
+    "/upload",
+    summary='上传单个文件',
+    description='用于上传单个文件（返回含 id 的文件对象，供业务表 file_ids 关联；仅要求登录）',
+    response_model=None,
+)
+@Log(title='文件上传', business_type=BusinessType.INSERT)
+async def upload_single_file(
+    request: Request,
+    query_db: Annotated[AsyncSession, DBSessionDependency()],
+    current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
+    file: UploadFile = File(..., description="单个文件"),
+) -> Response:
+    """单文件上传：返回单个文件对象（含 id），供新增合同等业务弹窗的附件组件使用"""
+    result = await FileService.add_file([file], query_db, current_user.user.user_id)
+    if not result:
+        return ResponseUtil.error(msg='上传失败')
+    return ResponseUtil.success(data=result[0])
+
 @file_controller.put(
     "/rename",
     summary='文件重命名',
