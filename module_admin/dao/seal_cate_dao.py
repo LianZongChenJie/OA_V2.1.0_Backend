@@ -72,13 +72,15 @@ class SealCateDao:
         if row.dids:
             dept_ids = [int(d.strip()) for d in str(row.dids).split(',') if d.strip() and d.strip().isdigit()]
             if dept_ids:
-                dept_sql = text("""
+                # 部门 ID 均为 int，直接内联；text() 绑定 tuple 在 PostgreSQL 下会生成 "IN $4" 导致语法错误
+                dept_ids_sql = ','.join(str(d) for d in sorted(dept_ids))
+                dept_sql = text(f"""
                     SELECT dept_name 
                     FROM sys_dept 
-                    WHERE dept_id IN :dept_ids 
+                    WHERE dept_id IN ({dept_ids_sql}) 
                     ORDER BY dept_id
                 """)
-                dept_result = await db.execute(dept_sql, {'dept_ids': tuple(dept_ids)})
+                dept_result = await db.execute(dept_sql)
                 dept_names_list = [r[0] for r in dept_result.fetchall()]
                 detail['deptNames'] = dept_names_list
                 detail['dept_names'] = dept_names_list

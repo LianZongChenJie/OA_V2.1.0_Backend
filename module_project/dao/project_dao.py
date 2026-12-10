@@ -172,8 +172,9 @@ class ProjectDao:
                     dept_ids.update([int(d.strip()) for d in son_dids.split(',') if d.strip()])
                 
                 if dept_ids:
-                    permission_conditions.append("p.did IN :dept_ids")
-                    params['dept_ids'] = tuple(dept_ids)
+                    # 部门 ID 均为 int，直接内联；text() 绑定 tuple 在 PostgreSQL 下会生成 "IN $4" 导致语法错误
+                    dept_ids_sql = ','.join(str(d) for d in sorted(dept_ids))
+                    permission_conditions.append(f"p.did IN ({dept_ids_sql})")
             
             if permission_conditions:
                 conditions.append("(" + " OR ".join(permission_conditions) + ")")

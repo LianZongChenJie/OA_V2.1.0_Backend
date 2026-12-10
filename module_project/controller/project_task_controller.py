@@ -139,8 +139,9 @@ async def get_project_task_list(
                 dept_ids.update([int(d.strip()) for d in son_dids.split(',') if d.strip()])
             
             if dept_ids:
-                permission_conditions.append("t.did IN :dept_ids")
-                params['dept_ids'] = tuple(dept_ids)
+                # 部门 ID 均为 int，直接内联；text() 绑定 tuple 在 PostgreSQL 下会生成 "IN $4" 导致语法错误
+                dept_ids_sql = ','.join(str(d) for d in sorted(dept_ids))
+                permission_conditions.append(f"t.did IN ({dept_ids_sql})")
         
         # 协助人员
         permission_conditions.append("t.assist_admin_ids LIKE :assist_ids")
