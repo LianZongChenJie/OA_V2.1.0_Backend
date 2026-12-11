@@ -300,6 +300,9 @@ class RouterRegister:
         # 获取项目根目录
         self.project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
         sys.path.insert(0, self.project_root)
+        # 可选：仅加载指定模块下的 controller（本地调试用，默认留空时保持原行为）
+        router_modules = os.environ.get('APP_ROUTER_MODULES', '').strip()
+        self.router_modules = {item.strip() for item in router_modules.split(',') if item.strip()} or None
 
     def _find_controller_files(self) -> list[str]:
         """
@@ -308,7 +311,13 @@ class RouterRegister:
         :return: py文件路径列表
         """
         pattern = os.path.join(self.project_root, '*', 'controller', '[!_]*.py')
-        return sorted(glob.glob(pattern))
+        controller_files = sorted(glob.glob(pattern))
+        if not self.router_modules:
+            return controller_files
+        return [
+            file_path for file_path in controller_files
+            if os.path.relpath(file_path, self.project_root).split(os.sep)[0] in self.router_modules
+        ]
 
     def _import_module_and_get_routers(self, controller_files: list[str]) -> list[tuple[str, APIRouter]]:
         """

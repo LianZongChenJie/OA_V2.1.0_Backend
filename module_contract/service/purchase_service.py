@@ -9,7 +9,10 @@ from common.vo import CrudResponseModel, PageModel
 from exceptions.exception import ServiceException
 from module_contract.dao.purchase_dao import PurchaseDao
 from module_contract.entity.do.purchase_do import OaPurchase
+from module_basicdata.entity.vo.public.flow_vo import OaFlowCheckBaseModel
+from module_basicdata.service.public.check_service import CheckService
 from module_contract.entity.vo.purchase_vo import (
+    AddAndSubmitPurchaseModel,
     AddPurchaseModel,
     DeletePurchaseModel,
     EditPurchaseModel,
@@ -178,8 +181,11 @@ class PurchaseService:
                         except (ValueError, TypeError):
                             pass
             
-            # 移除不需要传递给数据库的字段
-            extra_fields = ['contractTime', 'deptName', 'signUserName', 'preparedUserName', 'keeperUserName']
+            # 移除不需要传递给数据库的字段（含一步提交携带的审批参数）
+            extra_fields = [
+                'contractTime', 'deptName', 'signUserName', 'preparedUserName', 'keeperUserName',
+                'flow_id', 'flowId', 'check_copy_uids', 'checkCopyUids',
+            ]
             for field in extra_fields:
                 purchase_data.pop(field, None)
             
@@ -187,10 +193,62 @@ class PurchaseService:
             purchase_data['create_time'] = current_time
             purchase_data['update_time'] = current_time
             
-            await PurchaseDao.add(query_db, purchase_data)
-            return CrudResponseModel(is_success=True, message='新增成功')
+            db_purchase = await PurchaseDao.add(query_db, purchase_data)
+            purchase_id = db_purchase.id  # commit 前已提交并 refresh，直接取 id
+            return CrudResponseModel(is_success=True, message='新增成功', result={'id': purchase_id})
         except Exception as e:
             await query_db.rollback()
+            raise e
+
+    @classmethod
+    async def add_and_submit_services(
+            cls, request: Request, query_db: AsyncSession,
+            page_object: AddAndSubmitPurchaseModel, current_user_id: int
+    ) -> CrudResponseModel:
+        """
+        新增/编辑采购合同并直接提交审批（单接口）
+        失败时补偿删除合同记录，不留草稿。
+
+        :param request: Request 对象
+        :param query_db: orm 对象
+        :param page_object: 采购合同表单 + 审批参数
+        :param current_user_id: 当前用户 ID
+        :return: 操作结果
+        """
+        if not current_user_id or current_user_id <= 0:
+            raise ServiceException(message='当前用户信息异常，请重新登录')
+
+        is_new = not (page_object.id and page_object.id > 0)
+        purchase_id = None
+        try:
+            if is_new:
+                add_result = await cls.add_purchase_services(request, query_db, page_object, current_user_id)
+                purchase_id = (add_result.result or {}).get('id') if add_result.result else None
+                if not purchase_id:
+                    raise ServiceException(message='新增采购合同失败')
+            else:
+                purchase_id = page_object.id
+                await cls.edit_purchase_services(request, query_db, page_object)
+
+            # OaFlowCheckBaseModel 使用 camelCase 别名，必须用别名构造，否则字段会被忽略
+            check_model = OaFlowCheckBaseModel(
+                content='提交审批',
+                actionId=purchase_id,
+                flowId=page_object.flow_id,
+                checkFiles='',
+                checkCopyUids=page_object.check_copy_uids or '',
+            )
+            await CheckService.submit_check(query_db, check_model, current_user_id)
+
+            return CrudResponseModel(is_success=True, message='提交审批成功', result={'id': purchase_id})
+        except Exception as e:
+            # 补偿删除：仅新增场景，提交审批失败时不留草稿记录；编辑场景保留原记录
+            if is_new and purchase_id:
+                try:
+                    await PurchaseDao.hard_delete_purchase(query_db, purchase_id)
+                except Exception as delete_error:
+                    logger.error(f'补偿删除采购合同失败: id={purchase_id}, {str(delete_error)}', exc_info=True)
+            logger.error(f'新增并提交采购合同失败: {str(e)}', exc_info=True)
             raise e
 
     @classmethod

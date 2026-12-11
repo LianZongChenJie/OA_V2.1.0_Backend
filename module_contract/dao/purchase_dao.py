@@ -1,6 +1,6 @@
 from typing import Any
 
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import and_, delete as sa_delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from common.vo import PageModel
@@ -465,6 +465,19 @@ class PurchaseDao:
         )
         await db.commit()
         return result.rowcount
+
+    @classmethod
+    async def hard_delete_purchase(cls, db: AsyncSession, purchase_id: int) -> None:
+        """
+        物理删除采购合同（一步提交失败补偿删除用）
+
+        :param db: orm 对象
+        :param purchase_id: 采购合同 ID
+        :return:
+        """
+        await db.execute(sa_delete(OaPurchase).where(OaPurchase.id == purchase_id))
+        await db.commit()
+
 
     @classmethod
     async def get_by_id(cls, db: AsyncSession, purchase_id: int) -> OaPurchase | None:

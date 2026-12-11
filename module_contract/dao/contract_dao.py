@@ -703,6 +703,23 @@ class ContractDao:
         )
 
     @classmethod
+    async def hard_delete_contract(cls, db: AsyncSession, contract_id: int) -> None:
+        """
+        物理删除合同及其附件（一步提交失败补偿删除用）
+
+        :param db: orm 对象
+        :param contract_id: 合同 ID
+        :return:
+        """
+        from sqlalchemy import delete as sa_delete
+
+        from module_contract.entity.do.contract_attachment_do import OaContractAttachment
+
+        await db.execute(sa_delete(OaContractAttachment).where(OaContractAttachment.contract_id == contract_id))
+        await db.execute(sa_delete(OaContract).where(OaContract.id == contract_id))
+        await db.commit()
+
+    @classmethod
     async def check_chance_exists(cls, db: AsyncSession, chance_id: int, exclude_id: int | None = None) -> bool:
         """
         检查销售机会是否已关联合同

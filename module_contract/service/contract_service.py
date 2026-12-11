@@ -11,7 +11,10 @@ from exceptions.exception import ServiceException
 from module_contract.dao.contract_dao import ContractDao
 from module_contract.dao.contract_attachment_dao import ContractAttachmentDao
 from module_contract.entity.do.contract_do import OaContract
+from module_basicdata.entity.vo.public.flow_vo import OaFlowCheckBaseModel
+from module_basicdata.service.public.check_service import CheckService
 from module_contract.entity.vo.contract_vo import (
+    AddAndSubmitContractModel,
     AddContractModel,
     DeleteContractModel,
     EditContractModel,
@@ -19,6 +22,7 @@ from module_contract.entity.vo.contract_vo import (
     ContractPageQueryModel,
 )
 from utils.common_util import CamelCaseUtil
+from utils.log_util import logger
 
 
 class ContractService:
@@ -164,9 +168,60 @@ class ContractService:
                     await ContractAttachmentDao.add_attachment(query_db, attachment_data)
             
             await query_db.commit()
-            return CrudResponseModel(is_success=True, message='新增成功')
+            return CrudResponseModel(is_success=True, message='新增成功', result={'id': contract_id})
         except Exception as e:
             await query_db.rollback()
+            raise e
+
+    @classmethod
+    async def add_and_submit_services(
+            cls, request: Request, query_db: AsyncSession,
+            page_object: AddAndSubmitContractModel, current_user_id: int
+    ) -> CrudResponseModel:
+        """
+        新增/编辑销售合同并直接提交审批（单接口）
+        失败时补偿删除合同记录，不留草稿。
+
+        :param request: Request 对象
+        :param query_db: orm 对象
+        :param page_object: 合同表单 + 审批参数
+        :param current_user_id: 当前用户 ID
+        :return: 操作结果
+        """
+        if not current_user_id or current_user_id <= 0:
+            raise ServiceException(message='当前用户信息异常，请重新登录')
+
+        is_new = not (page_object.id and page_object.id > 0)
+        contract_id = None
+        try:
+            if is_new:
+                add_result = await cls.add_contract_services(request, query_db, page_object, current_user_id)
+                contract_id = (add_result.result or {}).get('id') if add_result.result else None
+                if not contract_id:
+                    raise ServiceException(message='新增合同失败')
+            else:
+                contract_id = page_object.id
+                await cls.edit_contract_services(request, query_db, page_object)
+
+            # OaFlowCheckBaseModel 使用 camelCase 别名，必须用别名构造，否则字段会被忽略
+            check_model = OaFlowCheckBaseModel(
+                content='提交审批',
+                actionId=contract_id,
+                flowId=page_object.flow_id,
+                checkFiles='',
+                checkCopyUids=page_object.check_copy_uids or '',
+            )
+            await CheckService.submit_check(query_db, check_model, current_user_id)
+
+            return CrudResponseModel(is_success=True, message='提交审批成功', result={'id': contract_id})
+        except Exception as e:
+            # 补偿删除：仅新增场景，提交审批失败时不留草稿记录；编辑场景保留原记录
+            if is_new and contract_id:
+                try:
+                    await ContractDao.hard_delete_contract(query_db, contract_id)
+                except Exception as delete_error:
+                    logger.error(f'补偿删除合同失败: id={contract_id}, {str(delete_error)}', exc_info=True)
+            logger.error(f'新增并提交合同失败: {str(e)}', exc_info=True)
             raise e
 
     @classmethod
@@ -202,9 +257,9 @@ class ContractService:
                     if k in valid_fields and k not in exclude_fields
                 }
                 
-                contract_info = await cls.contract_detail_services(query_db, page_object.id)
+                contract_detail = await cls.contract_detail_services(query_db, page_object.id)
 
-                if contract_info and contract_info.id:
+                if contract_detail and contract_detail.get('contract', {}).get('id'):
                     edit_contract['update_time'] = int(datetime.now().timestamp())
                     await ContractDao.edit_contract_dao(query_db, page_object.id, edit_contract)
                     
@@ -286,6 +341,17 @@ class ContractService:
         contract_data['share_names'] = contract_result.get('share_names', [])
         contract_data['check_status_name'] = contract_result.get('check_status_name')
 
+        # 格式化时间字段（与列表接口保持一致，否则前端详情弹窗日期控件无法回显）
+        for time_field, fmt in [('start_time', '%Y-%m-%d'), ('end_time', '%Y-%m-%d'), ('sign_time', '%Y-%m-%d')]:
+            value = contract_data.get(time_field)
+            try:
+                value_int = int(value) if value is not None else 0
+            except (ValueError, TypeError):
+                value_int = 0
+            contract_data[f'{time_field}_str'] = (
+                timestamp_to_datetime(value_int, fmt) if value_int > 0 else None
+            )
+
         # 添加审批记录
         flow_id = contract_data.get('check_flow_id', 0)
         if flow_id is not None and int(flow_id) > 0:
@@ -361,8 +427,8 @@ class ContractService:
         """
         if page_object.id:
             try:
-                contract = await cls.contract_detail_services(query_db, page_object.id)
-                if not contract.id:
+                contract_detail = await cls.contract_detail_services(query_db, page_object.id)
+                if not contract_detail or not contract_detail.get('contract', {}).get('id'):
                     raise ServiceException(message='合同不存在')
 
                 update_time = int(datetime.now().timestamp())

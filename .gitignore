@@ -32,3 +32,6 @@ storage/
 
 # 测试脚本
 test_*.py
+
+# 本地联调环境配置（含数据库凭据，禁止提交）
+.env.localdev

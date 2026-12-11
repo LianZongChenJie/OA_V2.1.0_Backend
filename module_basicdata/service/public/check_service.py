@@ -169,14 +169,14 @@ class CheckService:
             result = await cls.update_table_check(db, check_table, action_id, check_step_sort,check_uids, check_status, check_history_uids)
             if result:
                 record= OaFlowRecordBaseModel()
-                record.action_id = action_id,
-                record.check_table = check_table,
-                record.step_id = step_id,
-                record.check_uid = user_id,
-                record.flow_id = detail['check_flow_id'],
-                record.check_time = datetime.now().timestamp(),
-                record.check_files = query_model.check_files,
-                record.check_status = check_status,
+                record.action_id = action_id
+                record.check_table = check_table
+                record.step_id = step_id
+                record.check_uid = user_id
+                record.flow_id = detail['check_flow_id']
+                record.check_time = datetime.now().timestamp()
+                record.check_files = query_model.check_files
+                record.check_status = check_status
                 record.content = query_model.content
                 record.check_files = query_model.check_files if query_model.check_files is not None else ''
                 # 添加审批记录
@@ -254,14 +254,14 @@ class CheckService:
                                                   check_status, check_history_uids)
             if result:
                 record = OaFlowRecordBaseModel()
-                record.action_id = action_id,
-                record.check_table = check_table,
-                record.step_id = step_id,
-                record.check_uid = user_id,
-                record.flow_id = detail['check_flow_id'],
-                record.check_time = datetime.now().timestamp(),
-                record.check_files = query_model.check_files,
-                record.check_status = check_status,
+                record.action_id = action_id
+                record.check_table = check_table
+                record.step_id = step_id
+                record.check_uid = user_id
+                record.flow_id = detail['check_flow_id']
+                record.check_time = datetime.now().timestamp()
+                record.check_files = query_model.check_files
+                record.check_status = check_status
                 record.content = query_model.content
                 record.check_files = query_model.check_files if query_model.check_files is not None else ''
                 # 添加审批记录
@@ -323,14 +323,14 @@ class CheckService:
 
             if result:
                 record = OaFlowRecordBaseModel()
-                record.action_id = action_id,
-                record.check_table = check_table,
-                record.step_id = step_id,
-                record.check_uid = user_id,
-                record.flow_id = detail['check_flow_id'],
-                record.check_time = datetime.now().timestamp(),
-                record.check_files = query_model.check_files if query_model.check_files is not None else '',
-                record.check_status = check_status,
+                record.action_id = action_id
+                record.check_table = check_table
+                record.step_id = step_id
+                record.check_uid = user_id
+                record.flow_id = detail['check_flow_id']
+                record.check_time = datetime.now().timestamp()
+                record.check_files = query_model.check_files if query_model.check_files is not None else ''
+                record.check_status = check_status
                 record.content = query_model.content
                 # 添加审批记录
                 await FlowRecordDao.add(db, record)
@@ -442,14 +442,14 @@ class CheckService:
         await FlowRecordDao.delete_flow_info(db, flow_data['id'], query_model.action_id)
         # 新增审核记录
         record = OaFlowRecordBaseModel()
-        record.action_id = query_model.action_id,
-        record.check_table = flow_cate['check_table'],
-        record.step_id = 0,
-        record.check_uid = user_id,
-        record.flow_id = query_model.flow_id,
-        record.check_time = datetime.now().timestamp(),
-        record.check_status = 0,
-        record.check_files = query_model.check_files if query_model.check_files else '',
+        record.action_id = query_model.action_id
+        record.check_table = flow_cate['check_table']
+        record.step_id = 0
+        record.check_uid = user_id
+        record.flow_id = query_model.flow_id
+        record.check_time = datetime.now().timestamp()
+        record.check_status = 0
+        record.check_files = query_model.check_files if query_model.check_files else ''
         record.content = query_model.content
         await FlowRecordDao.add(db, record)
 
@@ -838,14 +838,14 @@ class CheckService:
                                               check_history_uids)
         if result:
             record = OaFlowRecordBaseModel()
-            record.action_id = action_id,
-            record.check_table = check_table,
-            record.step_id = step_id,
-            record.check_uid = user_id,
-            record.flow_id = detail['check_flow_id'],
-            record.check_time = datetime.now().timestamp(),
-            record.check_files = query_model.check_files,
-            record.check_status = check_status,
+            record.action_id = action_id
+            record.check_table = check_table
+            record.step_id = step_id
+            record.check_uid = user_id
+            record.flow_id = detail['check_flow_id']
+            record.check_time = datetime.now().timestamp()
+            record.check_files = query_model.check_files
+            record.check_status = check_status
             record.content = query_model.content
             record.check_files = query_model.check_files if query_model.check_files is not None else ''
             # 添加审批记录
