@@ -343,3 +343,18 @@ class RoleDao:
         ).scalar()
 
         return user_count
+
+    @classmethod
+    async def get_user_ids_by_role_id_dao(cls, db: AsyncSession, role_id: int) -> list[int]:
+        """
+        根据角色id查询关联的用户id列表
+
+        :param db: orm对象
+        :param role_id: 角色id
+        :return: 关联用户id列表
+        """
+        user_id_list = (
+            await db.execute(select(SysUserRole.user_id).where(SysUserRole.role_id == role_id).distinct())
+        ).scalars().all()
+
+        return list(user_id_list)

@@ -166,7 +166,7 @@ async def edit_system_user(
         await DeptService.set_leader(query_db, edit_user.dept_id, edit_user.user_id, edit_user.user_name, False)
     edit_user.update_by = current_user.user.user_name
     edit_user.update_time = datetime.now()
-    edit_user_result = await UserService.edit_user_services(query_db, edit_user)
+    edit_user_result = await UserService.edit_user_services(query_db, edit_user, request)
     logger.info(edit_user_result.message)
 
     return ResponseUtil.success(msg=edit_user_result.message)
@@ -550,7 +550,7 @@ async def update_system_role_user(
         await UserService.check_user_data_scope_services(query_db, user_id, user_data_scope_sql)
         await RoleService.check_role_data_scope_services(query_db, role_ids, role_data_scope_sql)
     add_user_role_result = await UserService.add_user_role_services(
-        query_db, CrudUserRoleModel(userId=user_id, roleIds=role_ids)
+        query_db, CrudUserRoleModel(userId=user_id, roleIds=role_ids), request
     )
     logger.info(add_user_role_result.message)
 

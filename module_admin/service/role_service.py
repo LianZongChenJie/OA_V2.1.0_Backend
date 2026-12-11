@@ -1,5 +1,6 @@
 from typing import Any
 
+from fastapi import Request
 from sqlalchemy import ColumnElement
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -20,6 +21,7 @@ from module_admin.entity.vo.role_vo import (
 from module_admin.entity.vo.user_vo import UserInfoModel, UserRolePageQueryModel
 from utils.common_util import CamelCaseUtil
 from utils.excel_util import ExcelUtil
+from utils.user_cache_util import clear_user_info_cache
 
 
 class RoleService:
@@ -167,12 +169,15 @@ class RoleService:
             raise e
 
     @classmethod
-    async def edit_role_services(cls, query_db: AsyncSession, page_object: AddRoleModel) -> CrudResponseModel:
+    async def edit_role_services(
+        cls, query_db: AsyncSession, page_object: AddRoleModel, request: Request | None = None
+    ) -> CrudResponseModel:
         """
         编辑角色信息service
 
         :param query_db: orm对象
         :param page_object: 编辑角色对象
+        :param request: Request对象，用于权限变更后清除关联用户缓存
         :return: 编辑角色校验结果
         """
         if page_object.role_id is None:
@@ -199,6 +204,7 @@ class RoleService:
                                 query_db, RoleMenuModel(roleId=page_object.role_id, menuId=menu)
                             )
                 await query_db.commit()
+                await cls._clear_role_users_cache(query_db, request, page_object.role_id)
                 return CrudResponseModel(is_success=True, message='更新成功')
             except Exception as e:
                 await query_db.rollback()
@@ -207,12 +213,32 @@ class RoleService:
             raise ServiceException(message='角色不存在')
 
     @classmethod
-    async def role_datascope_services(cls, query_db: AsyncSession, page_object: AddRoleModel) -> CrudResponseModel:
+    async def _clear_role_users_cache(
+        cls, query_db: AsyncSession, request: Request | None, role_id: int
+    ) -> None:
+        """
+        清除指定角色关联用户的用户信息缓存，使权限变更立即生效
+
+        :param query_db: orm对象
+        :param request: Request对象
+        :param role_id: 角色id
+        :return: None
+        """
+        if request is None:
+            return
+        user_id_list = await RoleDao.get_user_ids_by_role_id_dao(query_db, role_id)
+        await clear_user_info_cache(request.app.state.redis, user_id_list)
+
+    @classmethod
+    async def role_datascope_services(
+        cls, query_db: AsyncSession, page_object: AddRoleModel, request: Request | None = None
+    ) -> CrudResponseModel:
         """
         分配角色数据权限service
 
         :param query_db: orm对象
         :param page_object: 角色数据权限对象
+        :param request: Request对象，用于权限变更后清除关联用户缓存
         :return: 分配角色数据权限结果
         """
         edit_role = page_object.model_dump(exclude_unset=True, exclude={'admin', 'dept_ids'})
@@ -227,6 +253,7 @@ class RoleService:
                             query_db, RoleDeptModel(roleId=page_object.role_id, deptId=dept)
                         )
                 await query_db.commit()
+                await cls._clear_role_users_cache(query_db, request, page_object.role_id)
                 return CrudResponseModel(is_success=True, message='分配成功')
             except Exception as e:
                 await query_db.rollback()
