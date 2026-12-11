@@ -267,6 +267,17 @@ class RoleService:
             raise ServiceException(message='传入角色id为空')
 
     @classmethod
+    async def get_role_user_ids_services(cls, query_db: AsyncSession, role_id: int) -> list[int]:
+        """
+        根据角色id获取关联的用户id列表service
+
+        :param query_db: orm对象
+        :param role_id: 角色id
+        :return: 用户id列表
+        """
+        return await UserDao.get_user_ids_by_role_id(query_db, role_id)
+
+    @classmethod
     async def role_detail_services(cls, query_db: AsyncSession, role_id: int) -> RoleModel:
         """
         获取角色详细信息service

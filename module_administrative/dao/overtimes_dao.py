@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from common.vo import PageModel
 from module_administrative.entity.do.overtimes_do import OaOvertimes
 from module_administrative.entity.vo.overtimes_vo import OvertimesPageQueryModel
+from utils.cache_util import CacheUtil
 from utils.page_util import PageUtil
 
 
@@ -50,8 +51,9 @@ class OvertimesDao:
         # 根据 tab 标签页筛选
         if query_object.tab is not None:
             if query_object.tab == 1:
-                # 我申请的：查询当前用户创建的记录
-                query = query.where(OaOvertimes.admin_id == user_id)
+                # 我申请的：查询当前用户创建的记录（超级管理员查看全部）
+                if CacheUtil.should_filter_by_owner(user_id):
+                    query = query.where(OaOvertimes.admin_id == user_id)
             elif query_object.tab == 2:
                 # 待我审批：查询当前用户是审批人，且状态为审核中的记录
                 query = query.where(

@@ -47,6 +47,8 @@ async def login(
         captchaEnabled=captcha_enabled,
     )
     result = await LoginService.authenticate_user(request, query_db, user)
+    # 登录成功后清除用户信息缓存，保证每次登录都重新从数据库加载最新的权限、角色信息
+    await LoginService.clear_user_info_cache(request.app.state.redis, result[0].user_id)
     access_token_expires = timedelta(minutes=JwtConfig.jwt_expire_minutes)
     session_id = str(uuid.uuid4())
     access_token = await LoginService.create_access_token(

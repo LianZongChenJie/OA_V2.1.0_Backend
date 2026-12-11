@@ -12,6 +12,7 @@ from module_admin.entity.vo.customer_vo import CustomerModel, CustomerPageQueryM
 from module_basicdata.entity.do.custom.customer_gradle_do import OaCustomerGrade
 from module_basicdata.entity.do.custom.custome_source_do import OaCustomerSource
 from module_basicdata.entity.do.custom.industry_do import OaIndustry
+from utils.cache_util import CacheUtil
 from utils.page_util import PageUtil
 from utils.sql_util import raw_find_in_set
 from utils.time_format_util import timestamp_to_datetime
@@ -318,9 +319,10 @@ class CustomerDao:
         
         # tab 筛选条件
         if query_object.tab == 1:
-            # 我的客户
-            conditions.append("c.belong_uid = :user_id")
-            params['user_id'] = user_id
+            # 我的客户（超级管理员查看全部）
+            if CacheUtil.should_filter_by_owner(user_id):
+                conditions.append("c.belong_uid = :user_id")
+                params['user_id'] = user_id
         elif query_object.tab == 2:
             # 下属客户
             conditions.append("c.belong_uid != :user_id")

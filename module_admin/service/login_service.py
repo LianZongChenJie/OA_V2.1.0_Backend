@@ -1,6 +1,7 @@
 import json
 import random
 import uuid
+from collections.abc import Iterable
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -294,6 +295,31 @@ class LoginService:
             logger.debug(f'用户信息已缓存: key={cache_key}, ttl={cls._USER_CACHE_TTL}s')
         except Exception as e:
             logger.warning(f'Redis写入用户缓存异常: {e}')
+
+    @classmethod
+    async def clear_user_info_cache(
+        cls, redis_client: Any, user_ids: int | str | Iterable[int | str] | None
+    ) -> None:
+        """
+        清除指定用户的用户信息缓存，用于用户角色、权限等变更后立即生效
+
+        :param redis_client: Redis客户端
+        :param user_ids: 需要清除缓存的用户id，支持单个id或id列表
+        :return: None
+        """
+        if redis_client is None or user_ids is None:
+            return
+        user_id_list = [user_ids] if isinstance(user_ids, (int, str)) else list(user_ids)
+        cache_keys = [
+            f'{RedisInitKeyConfig.USER_INFO.key}:{user_id}' for user_id in user_id_list if user_id not in (None, '')
+        ]
+        if not cache_keys:
+            return
+        try:
+            await redis_client.delete(*cache_keys)
+            logger.debug(f'已清除用户信息缓存: {cache_keys}')
+        except Exception as e:
+            logger.warning(f'清除用户信息缓存异常: {e}')
 
     @classmethod
     async def _build_current_user(

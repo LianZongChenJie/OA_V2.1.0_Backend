@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from common.vo import PageModel
 from module_administrative.entity.do.outs_do import OaOuts
 from module_administrative.entity.vo.outs_vo import OutsModel, OutsPageQueryModel
+from utils.cache_util import CacheUtil
 from utils.page_util import PageUtil
 from utils.log_util import logger
 
@@ -51,8 +52,9 @@ class OutsDao:
         # 根据 tab 标签页筛选
         if query_object.tab is not None:
             if query_object.tab == 1:
-                # 我申请的：查询当前用户创建的记录
-                query = query.where(OaOuts.admin_id == user_id)
+                # 我申请的：查询当前用户创建的记录（超级管理员查看全部）
+                if CacheUtil.should_filter_by_owner(user_id):
+                    query = query.where(OaOuts.admin_id == user_id)
             elif query_object.tab == 2:
                 # 待我审批：查询当前用户是审批人，且状态为审核中的记录
                 query = query.where(

@@ -184,16 +184,6 @@ class ContractDao:
             conditions.append(OaContract.stop_time == 0)
             conditions.append(OaContract.void_time == 0)
 
-        # 如果不是超级管理员，添加用户权限过滤条件
-        if not is_admin:
-            conditions.append(
-                or_(
-                    OaContract.admin_id == user_id,
-                    OaContract.sign_uid == user_id,
-                    find_in_set(str(user_id), OaContract.share_ids)
-                )
-            )
-
         # 关键词搜索
         if query_object.keywords:
             conditions.append(
@@ -233,12 +223,24 @@ class ContractDao:
             end_of_day = end_date.replace(hour=23, minute=59, second=59)
             conditions.append(OaContract.end_time <= int(end_of_day.timestamp()))
 
-        if query_object.tab == 0:
-            if query_object.sign_uid is not None:
+        # 只在全部（tab 0）时判断是否为超级管理员：超级管理员查看全部，其他用户按归属人过滤
+        # 待我审核/我已审核（tab 1/2）的可见性由审批人字段决定，不能再按超级管理员放开
+        if query_object.tab in (None, 0):
+            if query_object.tab == 0 and query_object.sign_uid is not None:
                 conditions.append(OaContract.sign_uid == query_object.sign_uid)
+            if not is_admin:
+                conditions.append(
+                    or_(
+                        OaContract.admin_id == user_id,
+                        OaContract.sign_uid == user_id,
+                        find_in_set(str(user_id), OaContract.share_ids)
+                    )
+                )
         elif query_object.tab == 1:
+            # 待我审核
             conditions.append(find_in_set(str(user_id), OaContract.check_uids))
         elif query_object.tab == 2:
+            # 我已审核
             conditions.append(find_in_set(str(user_id), OaContract.check_history_uids))
 
         # 不进行权限过滤，权限控制由菜单是否显示来处理

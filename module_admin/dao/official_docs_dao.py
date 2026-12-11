@@ -14,6 +14,7 @@ from module_admin.entity.vo.official_docs_vo import (
     PendingOfficialDocsModel,
     ReviewedOfficialDocsModel,
 )
+from utils.cache_util import CacheUtil
 from utils.page_util import PageUtil
 from utils.sql_util import find_in_set
 
@@ -142,8 +143,8 @@ class OfficialDocsDao:
             user_id = getattr(query_object, '_user_id', 0)
             
             if query_object.tab == 1:
-                # 我创建的
-                if user_id:
+                # 我创建的（超级管理员查看全部）
+                if user_id and CacheUtil.should_filter_by_owner(user_id):
                     query = query.where(OaOfficialDocs.admin_id == user_id)
             elif query_object.tab == 2:
                 # 待我审批

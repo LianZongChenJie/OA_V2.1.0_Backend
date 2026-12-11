@@ -8,6 +8,7 @@ from common.vo import PageModel
 from module_admin.entity.do.dept_do import SysDept
 from module_admin.entity.do.post_do import SysPost
 from module_admin.entity.do.user_do import SysUser, SysUserPost
+from utils.cache_util import CacheUtil
 from utils.page_util import PageUtil
 from utils.sql_util import find_in_set, group_concat
 from module_personnel.entity.vo.personnel_quit_vo import OaPersonalQuitBaseModel, OaPersonnelQuitPageQueryModel
@@ -116,7 +117,8 @@ class PersonnelQuitDao:
             conditions.append(OaPersonalQuit.admin_id == query_object.admin_id)
 
         if query_object.tab == 1:
-            conditions.append(OaPersonalQuit.admin_id == user_id)
+            if CacheUtil.should_filter_by_owner(user_id):
+                conditions.append(OaPersonalQuit.admin_id == user_id)
         if query_object.tab == 2:
             conditions.append(find_in_set(user_id, OaPersonalQuit.check_uids))
         if query_object.tab == 3:

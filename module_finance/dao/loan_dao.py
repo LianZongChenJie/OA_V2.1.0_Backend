@@ -5,6 +5,7 @@ from sqlalchemy.sql import ColumnElement, func,or_
 from common.vo import PageModel
 from module_admin.entity.do.dept_do import SysDept
 from module_admin.entity.do.user_do import SysUser
+from utils.cache_util import CacheUtil
 from utils.page_util import PageUtil
 from utils.sql_util import find_in_set, group_concat
 from module_finance.entity.vo.loan_vo import OaLoanBaseModel, OaLoanPageQueryModel, OaLoanQueryModel
@@ -46,7 +47,8 @@ class LoanDao:
             conditions.append(OaLoan.check_time.between(start_timestamp, end_timestamp))
 
         if query_object.tab == 1:
-            conditions.append(OaLoan.admin_id == user_id)
+            if CacheUtil.should_filter_by_owner(user_id):
+                conditions.append(OaLoan.admin_id == user_id)
         elif query_object.tab == 2:
             conditions.append(find_in_set(str(user_id), OaLoan.check_uids))
         elif query_object.tab == 3:

@@ -40,6 +40,7 @@ from module_admin.entity.vo.user_vo import (
     UserRowModel, DeptLeaderModel,
 )
 from module_admin.service.dept_service import DeptService
+from module_admin.service.login_service import LoginService
 from module_admin.service.role_service import RoleService
 from module_admin.service.user_service import UserService
 from utils.common_util import bytes2file_response
@@ -167,6 +168,8 @@ async def edit_system_user(
     edit_user.update_by = current_user.user.user_name
     edit_user.update_time = datetime.now()
     edit_user_result = await UserService.edit_user_services(query_db, edit_user)
+    # 用户角色、部门等信息可能变更，清除该用户的用户信息缓存，使权限立即生效
+    await LoginService.clear_user_info_cache(request.app.state.redis, edit_user.user_id)
     logger.info(edit_user_result.message)
 
     return ResponseUtil.success(msg=edit_user_result.message)
@@ -199,6 +202,8 @@ async def delete_system_user(
                 await UserService.check_user_data_scope_services(query_db, int(user_id), data_scope_sql)
     delete_user = DeleteUserModel(userIds=user_ids, updateBy=current_user.user.user_name, updateTime=datetime.now())
     delete_user_result = await UserService.delete_user_services(query_db, delete_user)
+    # 清除被删除用户的用户信息缓存
+    await LoginService.clear_user_info_cache(request.app.state.redis, user_id_list)
     logger.info(delete_user_result.message)
 
     return ResponseUtil.success(msg=delete_user_result.message)
@@ -233,6 +238,8 @@ async def reset_system_user_pwd(
         type='pwd',
     )
     edit_user_result = await UserService.edit_user_services(query_db, edit_user)
+    # 密码状态变更，清除该用户的用户信息缓存
+    await LoginService.clear_user_info_cache(request.app.state.redis, reset_user.user_id)
     logger.info(edit_user_result.message)
 
     return ResponseUtil.success(msg=edit_user_result.message)
@@ -264,6 +271,8 @@ async def change_system_user_status(
         type='status',
     )
     edit_user_result = await UserService.edit_user_services(query_db, edit_user)
+    # 用户状态变更，清除该用户的用户信息缓存
+    await LoginService.clear_user_info_cache(request.app.state.redis, change_user.user_id)
     logger.info(edit_user_result.message)
 
     return ResponseUtil.success(msg=edit_user_result.message)
@@ -365,6 +374,8 @@ async def change_system_user_profile_avatar(
             type='avatar',
         )
         edit_user_result = await UserService.edit_user_services(query_db, edit_user)
+        # 头像变更，清除当前用户的用户信息缓存
+        await LoginService.clear_user_info_cache(request.app.state.redis, current_user.user.user_id)
         logger.info(edit_user_result.message)
 
         return ResponseUtil.success(model_content=AvatarModel(imgUrl=edit_user.avatar), msg=edit_user_result.message)
@@ -395,6 +406,8 @@ async def change_system_user_profile_info(
         role=current_user.user.role,
     )
     edit_user_result = await UserService.edit_user_services(query_db, edit_user)
+    # 个人信息变更，清除当前用户的用户信息缓存
+    await LoginService.clear_user_info_cache(request.app.state.redis, current_user.user.user_id)
     logger.info(edit_user_result.message)
 
     return ResponseUtil.success(msg=edit_user_result.message)
@@ -422,6 +435,8 @@ async def reset_system_user_password(
         updateTime=datetime.now(),
     )
     reset_user_result = await UserService.reset_user_services(query_db, reset_user)
+    # 密码变更，清除当前用户的用户信息缓存
+    await LoginService.clear_user_info_cache(request.app.state.redis, current_user.user.user_id)
     logger.info(reset_user_result.message)
 
     return ResponseUtil.success(msg=reset_user_result.message)
@@ -552,6 +567,8 @@ async def update_system_role_user(
     add_user_role_result = await UserService.add_user_role_services(
         query_db, CrudUserRoleModel(userId=user_id, roleIds=role_ids)
     )
+    # 用户角色变更，清除该用户的用户信息缓存，使权限立即生效
+    await LoginService.clear_user_info_cache(request.app.state.redis, user_id)
     logger.info(add_user_role_result.message)
 
     return ResponseUtil.success(msg=add_user_role_result.message)

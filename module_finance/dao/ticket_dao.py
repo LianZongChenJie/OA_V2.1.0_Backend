@@ -7,6 +7,7 @@ from common.vo import PageModel
 from module_admin.entity.do.customer_do import OaCustomer
 from module_admin.entity.do.dept_do import SysDept
 from module_admin.entity.do.user_do import SysUser
+from utils.cache_util import CacheUtil
 from utils.page_util import PageUtil
 from utils.sql_util import find_in_set, group_concat
 from module_finance.entity.vo.ticket_vo import OaTicketBaseModel, OaTicketPageQueryModel, OaTicketPaymentBaseModel, \
@@ -34,9 +35,10 @@ class TicketDao:
             end_timestamp = int(datetime.strptime(query_object.end_time, "%Y-%m-%d %H:%M:%S").timestamp())
             conditions.append(OaTicket.check_time.between(start_timestamp, end_timestamp))
 
-        # 页签条件（所有用户均生效，包含超级管理员）
+        # 页签条件（“我申请的”为个人查询，超级管理员查看全部）
         if query_object.tab == 1:
-            conditions.append(OaTicket.admin_id == user_id)
+            if CacheUtil.should_filter_by_owner(user_id):
+                conditions.append(OaTicket.admin_id == user_id)
         elif query_object.tab == 2:
             conditions.append(find_in_set(str(user_id), OaTicket.check_uids))
         elif query_object.tab == 3:

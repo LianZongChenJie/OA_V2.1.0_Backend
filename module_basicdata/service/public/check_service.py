@@ -168,17 +168,16 @@ class CheckService:
             # 更新审核状态
             result = await cls.update_table_check(db, check_table, action_id, check_step_sort,check_uids, check_status, check_history_uids)
             if result:
-                record= OaFlowRecordBaseModel()
-                record.action_id = action_id,
-                record.check_table = check_table,
-                record.step_id = step_id,
-                record.check_uid = user_id,
-                record.flow_id = detail['check_flow_id'],
-                record.check_time = datetime.now().timestamp(),
-                record.check_files = query_model.check_files,
-                record.check_status = check_status,
-                record.content = query_model.content
+                record = OaFlowRecordBaseModel()
+                record.action_id = action_id
+                record.check_table = check_table
+                record.step_id = step_id
+                record.check_uid = user_id
+                record.flow_id = detail['check_flow_id']
+                record.check_time = datetime.now().timestamp()
                 record.check_files = query_model.check_files if query_model.check_files is not None else ''
+                record.check_status = check_status
+                record.content = query_model.content
                 # 添加审批记录
                 await FlowRecordDao.add(db, record)
 
@@ -254,16 +253,15 @@ class CheckService:
                                                   check_status, check_history_uids)
             if result:
                 record = OaFlowRecordBaseModel()
-                record.action_id = action_id,
-                record.check_table = check_table,
-                record.step_id = step_id,
-                record.check_uid = user_id,
-                record.flow_id = detail['check_flow_id'],
-                record.check_time = datetime.now().timestamp(),
-                record.check_files = query_model.check_files,
-                record.check_status = check_status,
-                record.content = query_model.content
+                record.action_id = action_id
+                record.check_table = check_table
+                record.step_id = step_id
+                record.check_uid = user_id
+                record.flow_id = detail['check_flow_id']
+                record.check_time = datetime.now().timestamp()
                 record.check_files = query_model.check_files if query_model.check_files is not None else ''
+                record.check_status = check_status
+                record.content = query_model.content
                 # 添加审批记录
                 await FlowRecordDao.add(db, record)
                 # if flow_cate.template_id > 0:
@@ -323,14 +321,14 @@ class CheckService:
 
             if result:
                 record = OaFlowRecordBaseModel()
-                record.action_id = action_id,
-                record.check_table = check_table,
-                record.step_id = step_id,
-                record.check_uid = user_id,
-                record.flow_id = detail['check_flow_id'],
-                record.check_time = datetime.now().timestamp(),
-                record.check_files = query_model.check_files if query_model.check_files is not None else '',
-                record.check_status = check_status,
+                record.action_id = action_id
+                record.check_table = check_table
+                record.step_id = step_id
+                record.check_uid = user_id
+                record.flow_id = detail['check_flow_id']
+                record.check_time = datetime.now().timestamp()
+                record.check_files = query_model.check_files if query_model.check_files is not None else ''
+                record.check_status = check_status
                 record.content = query_model.content
                 # 添加审批记录
                 await FlowRecordDao.add(db, record)
@@ -421,6 +419,30 @@ class CheckService:
         return ModelConverter.convert_to_camel_case(data)
 
     @classmethod
+    async def resolve_dept_leader(cls, db: AsyncSession, detail: dict, user_id: int, is_parent: bool = False):
+        """
+        解析部门负责人
+
+        依次尝试记录所属人（uid/制定人/保管人/签订人）、创建人、当前提交人，
+        返回第一个能查到负责人的部门负责人，避免创建人所在部门未配置负责人时直接报错
+        """
+        candidate_uids = []
+        for key in ('uid', 'prepared_uid', 'keeper_uid', 'sign_uid', 'admin_id'):
+            try:
+                uid = int(detail.get(key))
+            except (TypeError, ValueError):
+                continue
+            if uid > 0 and uid not in candidate_uids:
+                candidate_uids.append(uid)
+        if user_id and int(user_id) not in candidate_uids:
+            candidate_uids.append(int(user_id))
+        for uid in candidate_uids:
+            leader = await DeptDao.get_dept_manages(db, uid, is_parent)
+            if leader:
+                return leader
+        return None
+
+    @classmethod
     async def submit_check(cls, db: AsyncSession, query_model: OaFlowCheckBaseModel, user_id: int):
         """
         提交审核
@@ -442,14 +464,14 @@ class CheckService:
         await FlowRecordDao.delete_flow_info(db, flow_data['id'], query_model.action_id)
         # 新增审核记录
         record = OaFlowRecordBaseModel()
-        record.action_id = query_model.action_id,
-        record.check_table = flow_cate['check_table'],
-        record.step_id = 0,
-        record.check_uid = user_id,
-        record.flow_id = query_model.flow_id,
-        record.check_time = datetime.now().timestamp(),
-        record.check_status = 0,
-        record.check_files = query_model.check_files if query_model.check_files else '',
+        record.action_id = query_model.action_id
+        record.check_table = flow_cate['check_table']
+        record.step_id = 0
+        record.check_uid = user_id
+        record.flow_id = query_model.flow_id
+        record.check_time = datetime.now().timestamp()
+        record.check_status = 0
+        record.check_files = query_model.check_files if query_model.check_files else ''
         record.content = query_model.content
         await FlowRecordDao.add(db, record)
 
@@ -471,28 +493,18 @@ class CheckService:
             for flow_step in flow_steps:
                 check_uids = []
                 if flow_step['check_role'] == '1':
-                    if detail.get('uid'):
-                        check_uid = await DeptDao.get_dept_manages(db, detail['uid'],False)
-                    else:
-                        check_uid = await DeptDao.get_dept_manages(db, detail['admin_id'],False)
+                    check_uid = await cls.resolve_dept_leader(db, detail, user_id)
                     if check_uid:
                         check_uids.extend(check_uid.split(','))
                     check_uids = [x for x in check_uids if x != '0']
                     flow_name = '当前部门负责人'
                     check_position_id = 0
                 if flow_step['check_role'] == '2':
-                    if detail.get('uid'):
-                        check_uid = await DeptDao.get_dept_manages(db, detail['uid'],True)
-                        if check_uid is None:
-                            logger.error('没有部门负责人，请联系管理员重新设置流程')
-                            raise ServiceException(message='没有部门负责人，请联系管理员重新设置流程')
-                    else:
-                        check_uid = await DeptDao.get_dept_manages(db, detail['admin_id'], True)
-                        if check_uid is None:
-                            logger.error('没有上级部门负责人，请联系管理员重新设置流程')
-                            raise ServiceException(message='没有上级部门负责人，请联系管理员重新设置流程')
-                    if check_uid:
-                        check_uids.extend(check_uid.split(','))
+                    check_uid = await cls.resolve_dept_leader(db, detail, user_id, True)
+                    if not check_uid:
+                        logger.error('没有上级部门负责人，请联系管理员重新设置流程')
+                        raise ServiceException(message='没有上级部门负责人，请联系管理员重新设置流程')
+                    check_uids.extend(check_uid.split(','))
                     check_uids = [x for x in check_uids if x != '0']
                     flow_name = '上级部门负责人'
                     check_position_id = 0
@@ -838,16 +850,15 @@ class CheckService:
                                               check_history_uids)
         if result:
             record = OaFlowRecordBaseModel()
-            record.action_id = action_id,
-            record.check_table = check_table,
-            record.step_id = step_id,
-            record.check_uid = user_id,
-            record.flow_id = detail['check_flow_id'],
-            record.check_time = datetime.now().timestamp(),
-            record.check_files = query_model.check_files,
-            record.check_status = check_status,
-            record.content = query_model.content
+            record.action_id = action_id
+            record.check_table = check_table
+            record.step_id = step_id
+            record.check_uid = user_id
+            record.flow_id = detail['check_flow_id']
+            record.check_time = datetime.now().timestamp()
             record.check_files = query_model.check_files if query_model.check_files is not None else ''
+            record.check_status = check_status
+            record.content = query_model.content
             # 添加审批记录
             await FlowRecordDao.add(db, record)
 

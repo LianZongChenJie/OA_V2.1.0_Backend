@@ -544,6 +544,19 @@ class UserDao:
         )
 
     @classmethod
+    async def get_user_ids_by_role_id(cls, db: AsyncSession, role_id: int) -> list[int]:
+        """
+        根据角色id获取关联的用户id列表数据库操作
+
+        :param db: orm对象
+        :param role_id: 角色id
+        :return: 用户id列表
+        """
+        result = await db.execute(select(SysUserRole.user_id).where(SysUserRole.role_id == role_id))
+
+        return [row[0] for row in result.all()]
+
+    @classmethod
     async def get_user_role_detail(cls, db: AsyncSession, user_role: UserRoleModel) -> SysUserRole | None:
         """
         根据用户角色关联获取用户角色关联详细信息

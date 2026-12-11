@@ -6,6 +6,7 @@ from common.vo import PageModel
 from module_admin.entity.do.dept_do import SysDept
 from module_admin.entity.do.user_do import SysUser
 from module_finance.entity.do.loan_do import OaLoan
+from utils.cache_util import CacheUtil
 from utils.page_util import PageUtil
 from utils.sql_util import find_in_set, group_concat
 from module_finance.entity.vo.expense_vo import OaExpenseBaseModel, OaExpensePageQueryModel
@@ -41,7 +42,8 @@ class ExpenseDao:
             conditions.append(OaExpense.check_time.between(start_timestamp, end_timestamp))
         # 页签条件
         if query_object.tab == 1:
-            conditions.append(OaExpense.admin_id == user_id)
+            if CacheUtil.should_filter_by_owner(user_id):
+                conditions.append(OaExpense.admin_id == user_id)
         elif query_object.tab == 2:
             conditions.append(find_in_set(user_id, OaExpense.check_uids))
         elif query_object.tab == 3:

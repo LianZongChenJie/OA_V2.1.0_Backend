@@ -54,16 +54,6 @@ class PurchaseDao:
             conditions.append(OaPurchase.stop_time == 0)
             conditions.append(OaPurchase.void_time == 0)
 
-        # 如果不是超级管理员，添加用户权限过滤条件
-        if not is_admin:
-            conditions.append(
-                or_(
-                    OaPurchase.admin_id == user_id,
-                    OaPurchase.sign_uid == user_id,
-                    find_in_set(str(user_id), OaPurchase.share_ids)
-                )
-            )
-
         # 关键词搜索优化：避免前导 % 影响索引
         if query_object.keywords:
             conditions.append(
@@ -109,12 +99,24 @@ class PurchaseDao:
             logger.info(f"采购合同时间范围查询 - startTime: {query_object.start_time}, endTime: {query_object.end_time}")
             conditions.append(OaPurchase.end_time.between(query_object.start_time, query_object.end_time))
 
-        if query_object.tab == 0:
-            if query_object.sign_uid is not None:
+        # 只在全部（tab 0）时判断是否为超级管理员：超级管理员查看全部，其他用户按归属人过滤
+        # 待我审核/我已审核（tab 1/2）的可见性由审批人字段决定，不能再按超级管理员放开
+        if query_object.tab in (None, 0):
+            if query_object.tab == 0 and query_object.sign_uid is not None:
                 conditions.append(OaPurchase.sign_uid == query_object.sign_uid)
+            if not is_admin:
+                conditions.append(
+                    or_(
+                        OaPurchase.admin_id == user_id,
+                        OaPurchase.sign_uid == user_id,
+                        find_in_set(str(user_id), OaPurchase.share_ids)
+                    )
+                )
         elif query_object.tab == 1:
+            # 待我审核
             conditions.append(find_in_set(str(user_id), OaPurchase.check_uids))
         elif query_object.tab == 2:
+            # 我已审核
             conditions.append(find_in_set(str(user_id), OaPurchase.check_history_uids))
 
         # 不进行权限过滤，权限控制由菜单是否显示来处理

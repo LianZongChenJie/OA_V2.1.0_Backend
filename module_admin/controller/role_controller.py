@@ -27,6 +27,7 @@ from module_admin.entity.vo.role_vo import (
 )
 from module_admin.entity.vo.user_vo import CrudUserRoleModel, CurrentUserModel, UserInfoModel, UserRolePageQueryModel
 from module_admin.service.dept_service import DeptService
+from module_admin.service.login_service import LoginService
 from module_admin.service.role_service import RoleService
 from module_admin.service.user_service import UserService
 from utils.common_util import bytes2file_response
@@ -127,6 +128,9 @@ async def edit_system_role(
     edit_role.update_by = current_user.user.user_name
     edit_role.update_time = datetime.now()
     edit_role_result = await RoleService.edit_role_services(query_db, edit_role)
+    # 角色菜单权限变更后，清除该角色下所有用户的用户信息缓存，使权限立即生效
+    role_user_ids = await RoleService.get_role_user_ids_services(query_db, edit_role.role_id)
+    await LoginService.clear_user_info_cache(request.app.state.redis, role_user_ids)
     logger.info(edit_role_result.message)
 
     return ResponseUtil.success(msg=edit_role_result.message)
@@ -159,6 +163,9 @@ async def edit_system_role_datascope(
         updateTime=datetime.now(),
     )
     role_data_scope_result = await RoleService.role_datascope_services(query_db, edit_role)
+    # 角色数据权限变更后，清除该角色下所有用户的用户信息缓存，使权限立即生效
+    role_user_ids = await RoleService.get_role_user_ids_services(query_db, role_data_scope.role_id)
+    await LoginService.clear_user_info_cache(request.app.state.redis, role_user_ids)
     logger.info(role_data_scope_result.message)
 
     return ResponseUtil.success(msg=role_data_scope_result.message)
@@ -272,6 +279,9 @@ async def reset_system_role_status(
         type='status',
     )
     edit_role_result = await RoleService.edit_role_services(query_db, edit_role)
+    # 角色状态变更后，清除该角色下所有用户的用户信息缓存
+    role_user_ids = await RoleService.get_role_user_ids_services(query_db, change_role.role_id)
+    await LoginService.clear_user_info_cache(request.app.state.redis, role_user_ids)
     logger.info(edit_role_result.message)
 
     return ResponseUtil.success(msg=edit_role_result.message)
@@ -337,6 +347,11 @@ async def add_system_role_user(
     if not current_user.user.admin:
         await RoleService.check_role_data_scope_services(query_db, str(add_role_user.role_id), data_scope_sql)
     add_role_user_result = await UserService.add_user_role_services(query_db, add_role_user)
+    # 角色分配用户后，清除相关用户的用户信息缓存，使权限立即生效
+    affected_user_ids = (add_role_user.user_ids or '').split(',') + (
+        [str(add_role_user.user_id)] if add_role_user.user_id else []
+    )
+    await LoginService.clear_user_info_cache(request.app.state.redis, affected_user_ids)
     logger.info(add_role_user_result.message)
 
     return ResponseUtil.success(msg=add_role_user_result.message)
@@ -356,6 +371,11 @@ async def cancel_system_role_user(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
     cancel_user_role_result = await UserService.delete_user_role_services(query_db, cancel_user_role)
+    # 取消分配用户后，清除相关用户的用户信息缓存，使权限立即生效
+    affected_user_ids = (cancel_user_role.user_ids or '').split(',') + (
+        [str(cancel_user_role.user_id)] if cancel_user_role.user_id else []
+    )
+    await LoginService.clear_user_info_cache(request.app.state.redis, affected_user_ids)
     logger.info(cancel_user_role_result.message)
 
     return ResponseUtil.success(msg=cancel_user_role_result.message)
@@ -375,6 +395,11 @@ async def batch_cancel_system_role_user(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
     batch_cancel_user_role_result = await UserService.delete_user_role_services(query_db, batch_cancel_user_role)
+    # 批量取消分配用户后，清除相关用户的用户信息缓存，使权限立即生效
+    affected_user_ids = (batch_cancel_user_role.user_ids or '').split(',') + (
+        [str(batch_cancel_user_role.user_id)] if batch_cancel_user_role.user_id else []
+    )
+    await LoginService.clear_user_info_cache(request.app.state.redis, affected_user_ids)
     logger.info(batch_cancel_user_role_result.message)
 
     return ResponseUtil.success(msg=batch_cancel_user_role_result.message)
