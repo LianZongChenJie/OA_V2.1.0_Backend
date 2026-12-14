@@ -401,6 +401,37 @@ def coerce_select_bind_params(clause, params) -> None:
             bind.value = _coerce_bind_value(category, bind.value)
 
 
+def _coerce_dml_baked_values(clauseelement, table):
+    """
+    转换 Core 风格 Insert/Update 的 ``.values()`` 中内嵌绑定参数的值与类型。
+
+    ``update().values(**kwargs)`` / ``insert().values(**kwargs)`` 会把值编译进
+    ``clauseelement._values`` 的 BindParameter 中，不会出现在 ``before_execute``
+    的 ``multiparams`` / ``params`` 里，因此全局参数转换（只处理 multiparams/params）
+    会漏掉它们，导致 asyncpg 收到字符串形式的 date/datetime 参数而报错。
+    这里按列类型就地改写 BindParameter 的 ``value`` 与 ``type``。
+    """
+    values = getattr(clauseelement, '_values', None)
+    if not values or not _SCHEMA_TYPE_CACHE:
+        return clauseelement
+    column_types = _SCHEMA_TYPE_CACHE.get(table.name)
+    if not column_types:
+        return clauseelement
+    for column, bind in list(values.items()):
+        col_name = getattr(column, 'name', None)
+        category = column_types.get(col_name) if col_name else None
+        if not category:
+            continue
+        if isinstance(bind, BindParameter):
+            sa_type = _TYPE_CATEGORY_SA_TYPES.get(category)
+            if sa_type is not None:
+                bind.type = sa_type
+            bind.value = _coerce_bind_value(category, bind.value)
+        else:
+            values[column] = _coerce_value(category, bind)
+    return clauseelement
+
+
 def _is_unset_audit_value(value) -> bool:
     """判断审计时间字段是否未赋值（None/0/空串均视为未赋值）"""
     if value is None:
@@ -609,6 +640,10 @@ def register_sql_type_coercion() -> None:
                     multiparams = tuple(_fix(item) for item in multiparams)
                 if params:
                     params = _fix(params)
+
+        # 处理 Core 风格 insert().values()/update().values() 中内嵌在语句里的绑定参数
+        # （它们不会出现在 multiparams/params 中，必须直接改写 clauseelement._values）
+        clauseelement = _coerce_dml_baked_values(clauseelement, table)
         return clauseelement, multiparams, params
 
     _HOOK_REGISTERED = True
