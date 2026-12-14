@@ -28,7 +28,17 @@ class FlowCheckService:
             flow_list_data = json.loads(flow.flow_list) if flow.flow_list else []
             check_table = flow_cate.check_table
             subject = flow_cate.title
-            
+
+            # 防止审核中/已通过的单据被重复提交（重复提交会清空原审批记录并重启流程）
+            table_name = check_table if check_table.startswith('oa_') else f'oa_{check_table}'
+            status_result = await db.execute(
+                text(f'SELECT check_status FROM {table_name} WHERE id = :action_id'),
+                {'action_id': request.action_id},
+            )
+            current_status = status_result.scalar()
+            if current_status in (1, 2):
+                return {'success': False, 'msg': '该单据正在审核中或已审核通过，请勿重复提交'}
+
             await FlowCheckDao.delete_old_steps(db, request.action_id, request.flow_id, now_time)
             await FlowCheckDao.delete_old_records(db, request.action_id, check_table, now_time)
             
@@ -577,7 +587,7 @@ class FlowCheckService:
                     file_ids = [int(fid.strip()) for fid in record['check_files'].split(',') if fid.strip()]
                     if file_ids:
                         files_result = await db.execute(
-                            text("SELECT * FROM oa_file WHERE id IN :file_ids"),
+                            text("SELECT * FROM oa_file WHERE id = ANY(:file_ids)"),
                             {'file_ids': tuple(file_ids)}
                         )
                         record['fileArray'] = [dict(row._mapping) for row in files_result.all()]
@@ -615,7 +625,7 @@ class FlowCheckService:
                     uids_list = [int(uid_item.strip()) for uid_item in detail['checkUids'].split(',') if uid_item.strip()]
                     if uids_list:
                         unames_result = await db.execute(
-                            text("SELECT name FROM oa_admin WHERE id IN :uids"),
+                            text("SELECT name FROM oa_admin WHERE id = ANY(:uids)"),
                             {'uids': tuple(uids_list)}
                         )
                         detail['checkUnames'] = ','.join([row[0] for row in unames_result.all()])
@@ -628,7 +638,7 @@ class FlowCheckService:
                     copy_uids_list = [int(uid_item.strip()) for uid_item in detail['checkCopyUids'].split(',') if uid_item.strip()]
                     if copy_uids_list:
                         copy_unames_result = await db.execute(
-                            text("SELECT name FROM oa_admin WHERE id IN :uids"),
+                            text("SELECT name FROM oa_admin WHERE id = ANY(:uids)"),
                             {'uids': tuple(copy_uids_list)}
                         )
                         detail['copyUnames'] = ','.join([row[0] for row in copy_unames_result.all()])
@@ -657,7 +667,7 @@ class FlowCheckService:
                         uids_list = [int(uid_item.strip()) for uid_item in node['check_uids'].split(',') if uid_item.strip()]
                         if uids_list:
                             users_result = await db.execute(
-                                text("SELECT id, name, thumb FROM oa_admin WHERE id IN :uids"),
+                                text("SELECT id, name, thumb FROM oa_admin WHERE id = ANY(:uids)"),
                                 {'uids': tuple(uids_list)}
                             )
                             check_uids_info = [

@@ -502,7 +502,12 @@ async def interview_result(
 ) -> Response:
     """面试结果处理"""
     try:
-        result = await ResumeService.interview_result_services(query_db, interview_result)
+        result = await ResumeService.interview_result_services(
+            query_db,
+            interview_result,
+            operator_id=current_user.user.user_id,
+            operator_did=current_user.user.dept_id,
+        )
         logger.info(f'用户{current_user.user.user_name if hasattr(current_user.user, "user_name") else "unknown"}更新面试结果，简历ID：{interview_result.resume_id}，状态值：{interview_result.status}')
         return ResponseUtil.success(msg=result.message)
     except ServiceException as e:

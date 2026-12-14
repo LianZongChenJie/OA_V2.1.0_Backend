@@ -2,11 +2,13 @@ import logging
 from datetime import datetime
 from typing import Any, List
 
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from common.vo import CrudResponseModel
 from module_admin.dao.resume_dao import ResumeDao
 from module_admin.dao.user_dao import UserDao
+from module_admin.entity.do.entry_apply_do import OaEntryApply
 from module_admin.entity.do.user_do import SysUser, SysUserRole
 from module_admin.entity.vo.resume_vo import (
     ResumePageQueryModel, AddResumeModel, EditResumeModel, DeleteResumeModel,
@@ -200,8 +202,10 @@ class ResumeService:
             raise ServiceException(message=f'删除失败：{str(e)}') from e
 
     @classmethod
-    async def interview_result_services(cls, query_db: AsyncSession, page_object: InterviewResultModel) -> CrudResponseModel:
-        """面试结果处理"""
+    async def interview_result_services(
+        cls, query_db: AsyncSession, page_object: InterviewResultModel, operator_id: int = 0, operator_did: int = 0
+    ) -> CrudResponseModel:
+        """面试结果处理：面试通过时同步生成入职申请"""
         resume_info = await ResumeDao.get_resume_detail_by_id(query_db, page_object.resume_id)
         if not resume_info:
             raise ServiceException(message=f'简历信息不存在，ID：{page_object.resume_id}')
@@ -211,11 +215,65 @@ class ResumeService:
 
         try:
             await ResumeDao.update_resume_status_dao(query_db, page_object.resume_id, result)
+            # 面试已通过（2）：按简历现有信息生成或更新入职申请
+            entry_apply_id, action = None, ''
+            if result == '2':
+                entry_apply_id, action = await cls._sync_entry_apply_from_resume(
+                    query_db, resume_info, operator_id, operator_did
+                )
             await query_db.commit()
-            return CrudResponseModel(is_success=True, message=f'状态已更新为{result}')
+            message = f'状态已更新为{result}'
+            if entry_apply_id:
+                message = f'{message}，已{action}入职申请（ID：{entry_apply_id}）'
+            return CrudResponseModel(is_success=True, message=message)
         except Exception as e:
             await query_db.rollback()
             raise ServiceException(message=f'更新状态失败：{str(e)}') from e
+
+    @staticmethod
+    async def _sync_entry_apply_from_resume(
+        query_db: AsyncSession, resume_info, operator_id: int = 0, operator_did: int = 0
+    ) -> tuple[int | None, str]:
+        """面试通过后同步入职申请：按来源简历ID判断，已存在则更新，不存在则新增；
+        简历中为空的字段不写入，留待后续通过更新接口补充"""
+        sex = {'0': 1, '1': 2}.get(str(resume_info.sex or '').strip())
+        candidates = {
+            'name': (resume_info.name or '').strip(),
+            'sex': sex,
+            'mobile': (resume_info.phone or '').strip(),
+            'email': (resume_info.email or '').strip(),
+            'idcard': (resume_info.idcard or '').strip(),
+            'current_address': (resume_info.city or '').strip(),
+            'personal_desc': (resume_info.remark or '').strip(),
+            'graduate_school': (resume_info.graduate_school or '').strip(),
+            'education': (resume_info.education or '').strip(),
+        }
+        fields = {key: value for key, value in candidates.items() if value}
+        now_time = int(datetime.now().timestamp())
+
+        existed_id = (
+            await query_db.execute(
+                select(OaEntryApply.id)
+                .where(OaEntryApply.resume_id == resume_info.id, OaEntryApply.delete_time == 0)
+                .limit(1)
+            )
+        ).scalar()
+        if existed_id:
+            fields['update_time'] = now_time
+            await query_db.execute(update(OaEntryApply).where(OaEntryApply.id == existed_id).values(**fields))
+            return existed_id, '更新'
+
+        entry_apply = OaEntryApply(
+            resume_id=resume_info.id,
+            admin_id=operator_id,
+            did=operator_did,
+            create_time=now_time,
+            update_time=now_time,
+            **fields,
+        )
+        query_db.add(entry_apply)
+        await query_db.flush()
+        return entry_apply.id, '生成'
 
     @classmethod
     async def confirm_entry_services(cls, query_db: AsyncSession, page_object: ConfirmEntryModel) -> CrudResponseModel:
