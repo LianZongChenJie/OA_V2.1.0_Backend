@@ -266,7 +266,7 @@ class CustomerDao:
         # 关键词搜索
         search_keyword = query_object.keywords or query_object.name
         if search_keyword:
-            conditions.append("(c.id LIKE :keyword OR c.name LIKE :keyword)")
+            conditions.append("(CAST(c.id AS TEXT) LIKE :keyword OR c.name LIKE :keyword)")
             params['keyword'] = f'%{search_keyword}%'
         
         # 客户状态筛选

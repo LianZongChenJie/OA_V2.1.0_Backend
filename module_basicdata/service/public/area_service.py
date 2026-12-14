@@ -86,11 +86,10 @@ class AreaService:
         :param page_object: 用户对象
         :return: 校验结果
         """
-        name = -1 if page_object.name is None else page_object.name
-        model = await AreaDao.get_info_by_title(query_db, AreaBaseModel(name=page_object.name))
-        if model and model.id == page_object.id:
+        if not page_object.name:
             return CommonConstant.UNIQUE
-        if model and model.name == name:
+        model = await AreaDao.get_info_by_title(query_db, page_object)
+        if model:
             return CommonConstant.NOT_UNIQUE
         return CommonConstant.UNIQUE
 

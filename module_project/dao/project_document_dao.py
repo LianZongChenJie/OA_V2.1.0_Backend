@@ -83,18 +83,18 @@ class ProjectDocumentDao:
             SELECT 
                 d.id,
                 d.title,
-                d.project_id AS projectId,
+                d.project_id AS "projectId",
                 d.content,
-                d.file_ids AS fileIds,
-                d.admin_id AS adminId,
-                d.create_time AS createTime,
-                d.update_time AS updateTime,
-                d.delete_time AS deleteTime,
-                p.name AS projectName,
-                u.nick_name AS adminName,
-                u.user_name AS userName,
-                {unix_to_char('d.create_time', '%Y-%m-%d %H:%i:%s')} AS createTimeStr,
-                {unix_to_char('d.update_time', '%Y-%m-%d %H:%i:%s')} AS updateTimeStr
+                d.file_ids AS "fileIds",
+                d.admin_id AS "adminId",
+                d.create_time AS "createTime",
+                d.update_time AS "updateTime",
+                d.delete_time AS "deleteTime",
+                p.name AS "projectName",
+                u.nick_name AS "adminName",
+                u.user_name AS "userName",
+                {unix_to_char('d.create_time', '%Y-%m-%d %H:%i:%s')} AS "createTimeStr",
+                {unix_to_char('d.update_time', '%Y-%m-%d %H:%i:%s')} AS "updateTimeStr"
             FROM oa_project_document d
             LEFT JOIN oa_project p ON d.project_id = p.id
             LEFT JOIN sys_user u ON d.admin_id = u.user_id

@@ -16,6 +16,7 @@ from sqlalchemy import (
     String,
     Time,
     cast,
+    desc,
     distinct,
     event,
     func,
@@ -26,6 +27,7 @@ from sqlalchemy import (
 from sqlalchemy.engine import Engine
 from sqlalchemy.sql.dml import Delete, Insert, Update
 from sqlalchemy.sql.elements import BinaryExpression, BindParameter
+from sqlalchemy.sql.functions import Function
 
 from config.env import DataBaseConfig
 
@@ -156,6 +158,9 @@ def coerce_table_values(table, values: dict) -> dict:
 # {table_name: {column_name: category}}
 _SCHEMA_TYPE_CACHE: dict[str, dict[str, str]] = {}
 
+# {table_name: [primary_key_column, ...]}，用于查询时追加主键倒序兜底排序
+_SCHEMA_PK_CACHE: dict[str, list[str]] = {}
+
 _INT_TYPES = {'smallint', 'integer', 'bigint', 'int2', 'int4', 'int8'}
 _STR_TYPES = {'character varying', 'character', 'varchar', 'text', 'bpchar', 'name', 'citext'}
 _NUMERIC_TYPES = {'numeric', 'decimal', 'real', 'double precision', 'float4', 'float8'}
@@ -205,7 +210,7 @@ def build_schema_type_cache(rows) -> int:
 
 async def init_schema_type_cache(conn) -> int:
     """
-    应用启动时缓存所有表及字段类型
+    应用启动时缓存所有表及字段类型，同时缓存每张表的主键
 
     :param conn: AsyncConnection
     :return: 缓存的表数量
@@ -221,7 +226,45 @@ async def init_schema_type_cache(conn) -> int:
             """
         )
     )
-    return build_schema_type_cache(result.all())
+    table_count = build_schema_type_cache(result.all())
+
+    pk_result = await conn.execute(
+        text(
+            """
+            SELECT tc.table_name, kcu.column_name
+            FROM information_schema.table_constraints tc
+            JOIN information_schema.key_column_usage kcu
+              ON tc.constraint_name = kcu.constraint_name
+             AND tc.table_schema = kcu.table_schema
+             AND tc.table_name = kcu.table_name
+            WHERE tc.constraint_type = 'PRIMARY KEY'
+              AND tc.table_schema NOT IN ('pg_catalog', 'information_schema')
+            ORDER BY tc.table_name, kcu.ordinal_position
+            """
+        )
+    )
+    build_schema_pk_cache(pk_result.all())
+    return table_count
+
+
+def build_schema_pk_cache(rows) -> int:
+    """
+    根据 information_schema 查询结果构建表主键缓存
+
+    :param rows: (table_name, column_name) 可迭代对象，按主键顺序排列
+    :return: 缓存的表数量
+    """
+    cache: dict[str, list[str]] = {}
+    for table_name, column_name in rows:
+        cache.setdefault(table_name, []).append(column_name)
+    _SCHEMA_PK_CACHE.clear()
+    _SCHEMA_PK_CACHE.update(cache)
+    return len(cache)
+
+
+def get_schema_pk_cache() -> dict[str, list[str]]:
+    """获取当前表主键缓存"""
+    return _SCHEMA_PK_CACHE
 
 
 def get_schema_type_cache() -> dict[str, dict[str, str]]:
@@ -399,6 +442,67 @@ def coerce_select_bind_params(clause, params) -> None:
             params[bind.key] = _coerce_bind_value(category, params[bind.key])
         else:
             bind.value = _coerce_bind_value(category, bind.value)
+
+
+def _unwrap_element(element):
+    """剥离 Label、一元表达式等包装，取出底层的列或函数对象"""
+    seen: set[int] = set()
+    while element is not None and id(element) not in seen:
+        seen.add(id(element))
+        inner = getattr(element, 'element', None)
+        if inner is None:
+            break
+        element = inner
+    return element
+
+
+def _select_is_aggregate(stmt: Select) -> bool:
+    """判断查询是否为聚合查询（存在 GROUP BY 或聚合函数），这类查询不能按主键排序"""
+    if stmt._group_by_clauses:
+        return True
+    return any(isinstance(_unwrap_element(column), Function) for column in stmt._raw_columns)
+
+
+def _resolve_order_by_primary_key(stmt: Select) -> Column | None:
+    """从查询结果列中解析出用于兜底排序的主键列，多个表时取第一个（主表）主键"""
+    for column in stmt.selected_columns:
+        table = getattr(column, 'table', None)
+        if table is None:
+            continue
+        pk_columns = _SCHEMA_PK_CACHE.get(table.name)
+        if pk_columns and column.name in pk_columns:
+            return column
+    return None
+
+
+def _is_same_column(element, column: Column) -> bool:
+    """比较排序表达式是否指向同一张表的同一个字段（避免主键排序被重复追加）"""
+    target = _unwrap_element(element)
+    if not isinstance(target, Column):
+        return False
+    table = getattr(target, 'table', None)
+    return table is not None and table.name == column.table.name and target.name == column.name
+
+
+def append_primary_key_order(stmt: Select) -> Select:
+    """
+    在查询已有的排序之后追加主键倒序，作为最终兜底排序
+
+    - 聚合查询 / GROUP BY 无法按主键排序，直接跳过
+    - 仅在结果列包含主键时追加，兼容 DISTINCT（否则 PostgreSQL 会报错）
+    - DISTINCT ON 要求排序与 ON 列一致，跳过
+    - 已经按该主键排序时跳过，避免重复排序
+    """
+    if not _SCHEMA_PK_CACHE or _select_is_aggregate(stmt):
+        return stmt
+    if getattr(stmt, '_distinct_on', ()):
+        return stmt
+    pk_column = _resolve_order_by_primary_key(stmt)
+    if pk_column is None:
+        return stmt
+    if any(_is_same_column(clause, pk_column) for clause in stmt._order_by_clauses):
+        return stmt
+    return stmt.order_by(desc(pk_column))
 
 
 def _coerce_dml_baked_values(clauseelement, table):
@@ -610,6 +714,7 @@ def register_sql_type_coercion() -> None:
         if isinstance(clauseelement, Select):
             if _SCHEMA_TYPE_CACHE:
                 coerce_select_bind_params(clauseelement, params)
+            clauseelement = append_primary_key_order(clauseelement)
             return clauseelement, multiparams, params
 
         if isinstance(clauseelement, Delete):

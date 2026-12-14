@@ -132,7 +132,8 @@ class AreaDao:
                     select(OaArea)
                     .where(
                         OaArea.status == 1,
-                        OaArea.pid == model.pid if model.pid else True,
+                        OaArea.pid == model.pid if model.pid is not None else True,
+                        OaArea.id != model.id if model.id is not None else True,
                         OaArea.name == model.name if model.name else True
                     )
                     .order_by(desc(OaArea.id))

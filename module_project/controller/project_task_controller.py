@@ -158,37 +158,37 @@ async def get_project_task_list(
             t.id,
             t.title,
             t.pid,
-            t.before_task AS beforeTask,
-            t.project_id AS projectId,
-            t.work_id AS workId,
-            t.step_id AS stepId,
-            t.plan_hours AS planHours,
-            t.end_time AS endTime,
-            t.over_time AS overTime,
-            t.admin_id AS adminId,
-            t.director_uid AS directorUid,
+            t.before_task AS "beforeTask",
+            t.project_id AS "projectId",
+            t.work_id AS "workId",
+            t.step_id AS "stepId",
+            t.plan_hours AS "planHours",
+            t.end_time AS "endTime",
+            t.over_time AS "overTime",
+            t.admin_id AS "adminId",
+            t.director_uid AS "directorUid",
             t.did,
-            t.assist_admin_ids AS assistAdminIds,
+            t.assist_admin_ids AS "assistAdminIds",
             t.priority,
             t.status,
-            t.done_ratio AS doneRatio,
+            t.done_ratio AS "doneRatio",
             t.content,
-            t.create_time AS createTime,
-            t.update_time AS updateTime,
-            t.delete_time AS deleteTime,
-            p.name AS projectName,
-            u1.nick_name AS adminName,
-            u1.user_name AS userName,
-            u2.nick_name AS directorName,
-            u2.user_name AS directorUserName,
-            d.dept_name AS deptName,
+            t.create_time AS "createTime",
+            t.update_time AS "updateTime",
+            t.delete_time AS "deleteTime",
+            p.name AS "projectName",
+            u1.nick_name AS "adminName",
+            u1.user_name AS "userName",
+            u2.nick_name AS "directorName",
+            u2.user_name AS "directorUserName",
+            d.dept_name AS "deptName",
             CASE t.priority
                 WHEN 1 THEN '低'
                 WHEN 2 THEN '中'
                 WHEN 3 THEN '高'
                 WHEN 4 THEN '紧急'
                 ELSE '未知'
-            END AS priorityName,
+            END AS "priorityName",
             CASE t.status
                 WHEN 1 THEN '待办的'
                 WHEN 2 THEN '进行中'
@@ -196,12 +196,12 @@ async def get_project_task_list(
                 WHEN 4 THEN '已拒绝'
                 WHEN 5 THEN '已关闭'
                 ELSE '未知'
-            END AS statusName,
-            wc.title AS workName,
-            {unix_to_char('t.end_time', '%Y-%m-%d')} AS endTimeStr,
-            {unix_to_char('t.create_time', '%Y-%m-%d %H:%i:%s')} AS createTimeStr,
-            {unix_to_char('t.update_time', '%Y-%m-%d %H:%i:%s')} AS updateTimeStr,
-            {unix_to_char('t.over_time', '%Y-%m-%d %H:%i:%s')} AS overTimeStr
+            END AS "statusName",
+            wc.title AS "workName",
+            {unix_to_char('t.end_time', '%Y-%m-%d')} AS "endTimeStr",
+            {unix_to_char('t.create_time', '%Y-%m-%d %H:%i:%s')} AS "createTimeStr",
+            {unix_to_char('t.update_time', '%Y-%m-%d %H:%i:%s')} AS "updateTimeStr",
+            {unix_to_char('t.over_time', '%Y-%m-%d %H:%i:%s')} AS "overTimeStr"
         FROM oa_project_task t
         LEFT JOIN oa_project p ON t.project_id = p.id
         LEFT JOIN sys_user u1 ON t.admin_id = u1.user_id
