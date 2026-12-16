@@ -1,6 +1,7 @@
 from typing import Annotated
 
 from fastapi import Body, Path, Query, Request, Response
+from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql import ColumnElement
 
@@ -16,6 +17,7 @@ from module_admin.entity.do.entry_apply_do import OaEntryApply
 from module_admin.entity.vo.entry_apply_vo import EntryApplyBaseModel, EntryApplyConfirmModel, EntryApplyPageQueryModel
 from module_admin.entity.vo.user_vo import CurrentUserModel
 from module_admin.service.entry_apply_service import EntryApplyService
+from utils.common_util import bytes2file_response
 from utils.log_util import logger
 from utils.response_util import ResponseUtil
 
@@ -44,6 +46,37 @@ async def get_entry_apply_list(
     user_id = current_user.user.user_id
     result = await EntryApplyService.get_page_list_service(query_db, query_object, data_scope_sql, user_id, True)
     return ResponseUtil.success(model_content=result)
+
+
+@entry_apply_controller.get(
+    '/export',
+    summary='导出入职申请列表',
+    description='用于按照当前查询条件导出入职申请列表到Excel',
+    response_class=StreamingResponse,
+    responses={
+        200: {
+            'description': '流式返回入职申请列表excel文件',
+            'content': {
+                'application/octet-stream': {},
+            },
+        }
+    },
+    dependencies=[UserInterfaceAuthDependency('personnel:talent:export')],
+)
+@Log(title='入职申请-导出', business_type=BusinessType.EXPORT)
+async def export_entry_apply_list(
+    request: Request,
+    query_db: Annotated[AsyncSession, DBSessionDependency()],
+    query_object: Annotated[EntryApplyPageQueryModel, Query()],
+    data_scope_sql: Annotated[ColumnElement, DataScopeDependency(OaEntryApply, user_alias='admin_id', dept_alias='did')],
+    current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
+) -> Response:
+    user_id = current_user.user.user_id
+    entry_export_result = await EntryApplyService.export_entry_apply_list_services(
+        query_db, query_object, data_scope_sql, user_id
+    )
+    logger.info('导出入职申请成功')
+    return ResponseUtil.streaming(data=bytes2file_response(entry_export_result))
 
 
 @entry_apply_controller.post(

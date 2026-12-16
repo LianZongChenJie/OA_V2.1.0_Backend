@@ -20,8 +20,9 @@ from module_api.service.flow_check_service import FlowCheckService
 from module_personnel.dao.flow_record_dao import FlowRecordDao
 from utils.cache_util import CacheUtil
 from utils.camel_converter import ModelConverter
+from utils.excel_util import ExcelUtil
 from utils.log_util import logger
-from utils.timeformat import int_time
+from utils.timeformat import format_timestamp, int_time
 
 SEX_MAP = {1: '男', 2: '女'}
 # 入职申请性别（1男,2女）转用户表性别（0男,1女,2未知）
@@ -35,6 +36,43 @@ CONFIRM_STATUS_MAP = {0: '暂未确认入职', 1: '已确认入职'}
 TIME_FIELDS = ('entryTime', 'checkTime', 'createTime', 'updateTime', 'deleteTime')
 # 审批类型名称，与 oa_flow_cate.name 保持一致（见 sql/entry_apply_flow.sql）
 CHECK_NAME = 'entry_apply'
+
+# 导出字段映射（键为列表接口返回的驼峰字段名）
+EXPORT_FIELD_MAPPING = {
+    'id': '申请编号',
+    'name': '姓名',
+    'sexName': '性别',
+    'mobile': '手机号码',
+    'email': '电子邮箱',
+    'idcard': '身份证号码',
+    'age': '年龄',
+    'nation': '民族',
+    'nativePlace': '籍贯',
+    'politicalName': '政治面貌',
+    'maritalStatusName': '婚姻状况',
+    'residentTypeName': '户口性质',
+    'residentPlace': '户口所在地',
+    'homeAddress': '家庭住址',
+    'currentAddress': '现住地址',
+    'contact': '紧急联系人',
+    'contactMobile': '紧急联系电话',
+    'graduateSchool': '毕业院校',
+    'speciality': '专业',
+    'education': '最高学历',
+    'graduateDay': '毕业年份',
+    'deptName': '入职部门',
+    'positionTitle': '岗位/职称',
+    'positionRankName': '职级',
+    'staffingName': '编制',
+    'entryTime': '入职时间',
+    'checkStatusName': '审核状态',
+    'confirmStatusName': '确认入职状态',
+    'checkName': '当前审批人',
+    'adminName': '创建人',
+    'createTime': '创建时间',
+}
+# 导出时需要格式化的时间字段及格式
+EXPORT_TIME_FORMAT = {'entryTime': '%Y-%m-%d', 'createTime': '%Y-%m-%d %H:%M:%S'}
 
 
 class EntryApplyService:
@@ -94,6 +132,27 @@ class EntryApplyService:
             query_list.rows = [cls._format_row(row) for row in query_list.rows]
             return query_list
         return [cls._format_row(row) for row in query_list] if query_list else []
+
+    @classmethod
+    async def export_entry_apply_list_services(
+        cls,
+        query_db: AsyncSession,
+        query_object: EntryApplyPageQueryModel,
+        data_scope_sql: ColumnElement | None,
+        user_id: int,
+    ) -> bytes:
+        """按当前查询条件导出入职申请列表，返回excel二进制数据"""
+        entry_list = await cls.get_page_list_service(query_db, query_object, data_scope_sql, user_id, False)
+        export_data = []
+        for item in entry_list:
+            row = {}
+            for field in EXPORT_FIELD_MAPPING:
+                value = item.get(field)
+                if field in EXPORT_TIME_FORMAT:
+                    value = format_timestamp(value, EXPORT_TIME_FORMAT[field]) if value else None
+                row[field] = '' if value is None else value
+            export_data.append(row)
+        return ExcelUtil.export_list2excel(export_data, EXPORT_FIELD_MAPPING)
 
     @classmethod
     async def add_service(cls, query_db: AsyncSession, model: EntryApplyBaseModel, user_id: int = 0) -> CrudResponseModel:
