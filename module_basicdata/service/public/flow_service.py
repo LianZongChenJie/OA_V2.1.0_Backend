@@ -80,9 +80,10 @@ class FlowService:
                         result.total -= 1
                         continue
                 flowVO = OaFlowVOModel(**flow)
-                flowVO.cate_name = flowCate.get('title')
-                flowVO.module_name = flowModule.get('title')
-                flowVO.check_table = flowCate.get('checkTable')
+                # 审批类型或模块可能已删除，外连接结果为空，需做空值保护
+                flowVO.cate_name = flowCate.get('title') if flowCate else None
+                flowVO.module_name = flowModule.get('title') if flowModule else None
+                flowVO.check_table = flowCate.get('checkTable') if flowCate else None
                 if flowVO.copy_uids != '':
                     copy_names = await UserDao.get_nick_name_by_user_id(query_db, [int(id) for id in flowVO.copy_uids.split(',')])
                     copy_names = ','.join(copy_names)

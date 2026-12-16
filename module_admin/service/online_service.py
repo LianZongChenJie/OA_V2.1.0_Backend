@@ -9,6 +9,7 @@ from config.env import AppConfig, JwtConfig
 from exceptions.exception import ServiceException
 from module_admin.entity.vo.online_vo import DeleteOnlineModel, OnlineQueryModel
 from utils.common_util import CamelCaseUtil
+from utils.log_util import logger
 
 
 class OnlineService:
@@ -31,29 +32,39 @@ class OnlineService:
         access_token_values_list = [await request.app.state.redis.get(key) for key in access_token_keys]
         online_info_list = []
         for item in access_token_values_list:
-            payload = jwt.decode(item, JwtConfig.jwt_secret_key, algorithms=[JwtConfig.jwt_algorithm])
+            if not item:
+                continue
+            try:
+                # 仅解析令牌内容用于展示，不校验有效期：redis 续期不会重新签发令牌，缓存中可能存在已过期的令牌
+                payload = jwt.decode(
+                    item, JwtConfig.jwt_secret_key, algorithms=[JwtConfig.jwt_algorithm], options={'verify_exp': False}
+                )
+            except jwt.InvalidTokenError:
+                logger.warning('存在非法的登录令牌，已跳过')
+                continue
+            login_info = payload.get('login_info') or {}
             online_dict = {
                 'token_id': payload.get('session_id') if AppConfig.app_same_time_login else payload.get('user_id'),
                 'user_name': payload.get('user_name'),
                 'dept_name': payload.get('dept_name'),
-                'ipaddr': payload.get('login_info').get('ipaddr'),
-                'login_location': payload.get('login_info').get('loginLocation'),
-                'browser': payload.get('login_info').get('browser'),
-                'os': payload.get('login_info').get('os'),
-                'login_time': payload.get('login_info').get('loginTime'),
+                'ipaddr': login_info.get('ipaddr'),
+                'login_location': login_info.get('loginLocation'),
+                'browser': login_info.get('browser'),
+                'os': login_info.get('os'),
+                'login_time': login_info.get('loginTime'),
             }
             if query_object.user_name and not query_object.ipaddr:
                 if query_object.user_name == payload.get('user_name'):
                     online_info_list = [online_dict]
                     break
             elif not query_object.user_name and query_object.ipaddr:
-                if query_object.ipaddr == payload.get('login_info').get('ipaddr'):
+                if query_object.ipaddr == login_info.get('ipaddr'):
                     online_info_list = [online_dict]
                     break
             elif query_object.user_name and query_object.ipaddr:
-                if query_object.user_name == payload.get('user_name') and query_object.ipaddr == payload.get(
-                    'login_info'
-                ).get('ipaddr'):
+                if query_object.user_name == payload.get('user_name') and query_object.ipaddr == login_info.get(
+                    'ipaddr'
+                ):
                     online_info_list = [online_dict]
                     break
             else:

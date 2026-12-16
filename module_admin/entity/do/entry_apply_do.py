@@ -18,7 +18,8 @@ class OaEntryApply(Base):
     sex = Column(SmallInteger, nullable=False, server_default='0', comment='性别:1男,2女')
     mobile = Column(String(20), nullable=False, server_default="''", comment='手机号码')
     email = Column(String(100), nullable=True, comment='电子邮箱')
-    birthday = Column(String(20), nullable=False, server_default="''", comment='出生日期')
+    birthday = Column(String(20), nullable=False, server_default="''", comment='出生年月日')
+    age = Column(Integer, nullable=True, comment='年龄')
     idcard = Column(String(20), nullable=True, comment='身份证号码')
     nation = Column(String(50), nullable=True, comment='民族')
     native_place = Column(String(100), nullable=True, comment='籍贯')
@@ -36,6 +37,7 @@ class OaEntryApply(Base):
 
     # 教育信息
     graduate_school = Column(String(255), nullable=True, comment='毕业院校')
+    graduate_day = Column(String(255), nullable=True, comment='毕业日期')
     speciality = Column(String(100), nullable=True, comment='专业')
     speciality_cate = Column(String(100), nullable=True, comment='专业目录')
     education = Column(String(50), nullable=True, comment='最高学历')
@@ -47,6 +49,8 @@ class OaEntryApply(Base):
     entry_time = Column(BigInteger, nullable=False, server_default='0', comment='入职时间')
     position_rank = Column(Integer, nullable=False, server_default='0', comment='职级ID')
     staffing = Column(Integer, nullable=False, server_default='0', comment='编制ID')
+    confirm_status = Column(SmallInteger, nullable=False, server_default='0', comment='确认入职状态:0暂未确认入职,1已确认入职')
+    user_id = Column(Integer, nullable=False, server_default='0', comment='入职员工用户ID:0暂未确认入职')
 
     # 创建信息
     resume_id = Column(Integer, nullable=False, server_default='0', comment='来源简历ID:0手工创建,非0面试通过自动生成')

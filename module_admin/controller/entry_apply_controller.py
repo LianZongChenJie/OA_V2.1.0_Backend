@@ -11,10 +11,12 @@ from common.aspect.interface_auth import UserInterfaceAuthDependency
 from common.aspect.pre_auth import CurrentUserDependency, PreAuthDependency
 from common.enums import BusinessType
 from common.router import APIRouterPro
+from exceptions.exception import ServiceException
 from module_admin.entity.do.entry_apply_do import OaEntryApply
-from module_admin.entity.vo.entry_apply_vo import EntryApplyBaseModel, EntryApplyPageQueryModel
+from module_admin.entity.vo.entry_apply_vo import EntryApplyBaseModel, EntryApplyConfirmModel, EntryApplyPageQueryModel
 from module_admin.entity.vo.user_vo import CurrentUserModel
 from module_admin.service.entry_apply_service import EntryApplyService
+from utils.log_util import logger
 from utils.response_util import ResponseUtil
 
 entry_apply_controller = APIRouterPro(
@@ -62,6 +64,37 @@ async def add_entry_apply(
     query_object.did = current_user.user.dept_id
     result = await EntryApplyService.add_service(query_db, query_object, current_user.user.user_id)
     return ResponseUtil.success(msg=result.message, data=result.result)
+
+
+@entry_apply_controller.post(
+    '/confirm-entry',
+    summary='确认入职接口',
+    description='用于办理入职，创建员工账号并将对应入职申请标记为已确认入职',
+    response_model=None,
+    dependencies=[UserInterfaceAuthDependency('personnel:talent:entry')],
+)
+@Log(title='入职申请-确认入职', business_type=BusinessType.UPDATE)
+async def confirm_entry(
+    request: Request,
+    query_db: Annotated[AsyncSession, DBSessionDependency()],
+    confirm_entry_model: Annotated[EntryApplyConfirmModel, Body()],
+    current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
+) -> Response:
+    """确认入职"""
+    try:
+        result = await EntryApplyService.confirm_entry_service(query_db, confirm_entry_model)
+        user_name = current_user.user.user_name if hasattr(current_user.user, 'user_name') else 'unknown'
+        logger.info(
+            f'用户{user_name}办理入职成功，入职申请ID：{confirm_entry_model.entry_apply_id}，'
+            f'用户ID：{result.result.get("user_id")}'
+        )
+        return ResponseUtil.success(msg='入职办理成功', data=result.result)
+    except ServiceException as e:
+        logger.error(f'入职办理失败：{e.message}')
+        return ResponseUtil.error(msg=e.message)
+    except Exception as e:
+        logger.error(f'入职办理失败：{e!s}', exc_info=True)
+        return ResponseUtil.error(msg=f'入职失败：{e!s}')
 
 
 @entry_apply_controller.put(

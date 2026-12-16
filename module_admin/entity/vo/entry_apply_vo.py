@@ -12,6 +12,7 @@ class EntryApplyBaseModel(BaseModel):
     @field_validator(
         'id',
         'sex',
+        'age',
         'political',
         'marital_status',
         'resident_type',
@@ -21,6 +22,9 @@ class EntryApplyBaseModel(BaseModel):
         'entry_time',
         'position_rank',
         'staffing',
+        'confirm_status',
+        'user_id',
+        'flow_id',
         mode='before',
     )
     @classmethod
@@ -37,7 +41,8 @@ class EntryApplyBaseModel(BaseModel):
     sex: int | None = Field(default=None, description='性别:1男,2女')
     mobile: str | None = Field(default=None, description='手机号码')
     email: str | None = Field(default=None, description='电子邮箱')
-    birthday: str | None = Field(default=None, description='出生日期')
+    birthday: str | None = Field(default=None, description='出生年月日')
+    age: int | None = Field(default=None, description='年龄')
     idcard: str | None = Field(default=None, description='身份证号码')
     nation: str | None = Field(default=None, description='民族')
     native_place: str | None = Field(default=None, description='籍贯')
@@ -55,6 +60,7 @@ class EntryApplyBaseModel(BaseModel):
 
     # 教育信息
     graduate_school: str | None = Field(default=None, description='毕业院校')
+    graduate_day: str | None = Field(default=None, description='毕业日期')
     speciality: str | None = Field(default=None, description='专业')
     speciality_cate: str | None = Field(default=None, description='专业目录')
     education: str | None = Field(default=None, description='最高学历')
@@ -66,11 +72,16 @@ class EntryApplyBaseModel(BaseModel):
     entry_time: int | str | None = Field(default=None, description='入职时间')
     position_rank: int | None = Field(default=None, description='职级ID')
     staffing: int | None = Field(default=None, description='编制ID')
+    confirm_status: int | None = Field(default=None, description='确认入职状态:0暂未确认入职,1已确认入职')
+    user_id: int | None = Field(default=None, description='入职员工用户ID:0暂未确认入职')
 
     # 创建信息
     resume_id: int | None = Field(default=None, description='来源简历ID:0手工创建,非0面试通过自动生成')
     admin_id: int | None = Field(default=None, description='创建人')
     did: int | None = Field(default=None, description='创建人所在部门')
+
+    # 审批提交参数（非数据表字段）：传入后保存成功即直接提交审批
+    flow_id: int | None = Field(default=None, description='审核流程ID，传入则保存后直接提交审批')
 
     # 审核信息
     check_status: int | None = Field(default=None, description='审核状态:0待审核,1审核中,2审核通过,3审核不通过,4撤销审核')
@@ -125,3 +136,22 @@ class EntryApplyPageQueryModel(EntryApplyQueryModel):
 
     page_num: int = Field(default=1, description='页码')
     page_size: int = Field(default=20, description='每页大小')
+
+
+class EntryApplyConfirmModel(BaseModel):
+    """入职申请确认入职模型"""
+
+    model_config = ConfigDict(alias_generator=to_camel)
+
+    entry_apply_id: int = Field(description='入职申请ID')
+    dept_id: int = Field(description='入职部门ID')
+    post_id: int = Field(description='岗位ID')
+    position_id: int = Field(description='职位ID')
+    role_ids: list[int] = Field(description='角色ID列表')
+    user_name: str = Field(description='登录账号')
+    password: str = Field(description='登录密码')
+    nick_name: str | None = Field(default=None, description='用户昵称，不传则默认取入职申请中的员工姓名')
+    email: str | None = Field(default=None, description='邮箱，不传则默认取入职申请中的邮箱')
+    is_staff: int | None = Field(default=1, description='身份类型:1企业员工,2劳务派遣,3兼职员工')
+    user_type: str | None = Field(default='01', description='用户类型（00系统用户，0未设置,1正式,2试用,3实习）')
+    entry_time: str | None = Field(default=None, description='入职日期，不传则默认取入职申请中的入职时间')

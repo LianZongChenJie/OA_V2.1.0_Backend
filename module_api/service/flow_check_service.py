@@ -55,36 +55,40 @@ class FlowCheckService:
             }
             await FlowCheckDao.add_flow_record(db, record_data)
             
-            if request.check_uids is None:
+            if request.check_uids is None or len(request.check_uids)==0:
                 steps = []
                 sort_order = 0
                 
                 for value in flow_list_data:
-                    check_role = value.get('checkRole', 0)
-                    
+                    # 兼容小驼峰(checkRole/checkUids)与下划线(check_role/check_uids)两种字段命名
+                    check_role = int(value.get('checkRole', value.get('check_role', 0)) or 0)
+                    check_types = value.get('checkTypes', value.get('check_types', 1))
+                    check_uids = value.get('checkUids', value.get('check_uids', '')) or ''
+                    check_position_id = int(value.get('checkPositionId', value.get('check_position_id', 0)) or 0)
+                    flow_name = value.get('flowName', value.get('flow_name', '')) or ''
+
                     if check_role == 1:
-                        value['checkUids'] = await FlowCheckDao.get_department_leader(db, uid)
-                        value['flowName'] = '当前部门负责人'
-                        value['checkPositionId'] = 0
+                        check_uids = await FlowCheckDao.get_department_leader(db, uid)
+                        flow_name = '当前部门负责人'
+                        check_position_id = 0
                     elif check_role == 2:
-                        value['checkUids'] = await FlowCheckDao.get_department_leader(db, uid, level=1)
-                        value['flowName'] = '上级部门负责人'
-                        value['checkPositionId'] = 0
+                        check_uids = await FlowCheckDao.get_department_leader(db, uid, level=1)
+                        flow_name = '上级部门负责人'
+                        check_position_id = 0
                     elif check_role == 3:
-                        position_id = value.get('checkPositionId', 0)
-                        if position_id:
-                            value['checkUids'] = await cls._get_position_users(db, position_id)
-                        value['flowName'] = value.get('flowName', '指定职位')
-                    
-                    if value.get('checkUids'):
+                        if check_position_id:
+                            check_uids = await cls._get_position_users(db, check_position_id)
+                        flow_name = flow_name or '指定职位'
+
+                    if check_uids:
                         steps.append({
                             'action_id': request.action_id,
                             'flow_id': request.flow_id,
-                            'flow_name': value['flowName'],
-                            'check_position_id': value.get('checkPositionId', 0),
+                            'flow_name': flow_name,
+                            'check_position_id': check_position_id,
                             'check_role': check_role,
-                            'check_types': value.get('checkTypes', 1),
-                            'check_uids': value['checkUids'],
+                            'check_types': check_types,
+                            'check_uids': check_uids,
                             'create_time': now_time,
                             'sort': sort_order
                         })
@@ -870,7 +874,7 @@ class FlowCheckService:
                     'checkRoleName': role_name_map.get(check_role, '未知'),
                     'checkTypes': check_types,
                     'checkTypesName': '会签' if check_types == 1 else '或签',
-                    'checkPositionId': step_config.get('checkPositionId', 0),
+                    'checkPositionId': step_config.get('checkPositionId', step_config.get('check_position_id', 0)),
                     'checkUids': check_uids_str,
                     'users': user_list
                 }

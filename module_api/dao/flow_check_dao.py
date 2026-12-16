@@ -95,37 +95,39 @@ class FlowCheckDao:
 
     @classmethod
     async def get_department_leader(cls, db: AsyncSession, uid: int, level: int = 0) -> str:
-        """获取部门负责人"""
+        """获取部门负责人：oa_admin.did -> oa_department.leader_ids（为空时取 oa_department_admin 映射）"""
         dept_result = await db.execute(
-            text("SELECT did, leader_ids FROM oa_admin WHERE id = :uid"),
+            text("SELECT did FROM oa_admin WHERE id = :uid"),
             {'uid': uid}
         )
-        dept_row = dept_result.first()
-        
-        if not dept_row:
+        did = dept_result.scalar()
+
+        if not did:
             return ''
-        
-        did = dept_row[0]
-        leader_ids = dept_row[1]
-        
+
         if level == 1:
             parent_result = await db.execute(
-                text("SELECT parent_id FROM oa_dept WHERE id = :did"),
+                text("SELECT pid FROM oa_department WHERE id = :did"),
                 {'did': did}
             )
-            parent_row = parent_result.first()
-            
-            if parent_row and parent_row[0]:
-                parent_leader_result = await db.execute(
-                    text("SELECT leader_ids FROM oa_dept WHERE id = :parent_did"),
-                    {'parent_did': parent_row[0]}
-                )
-                parent_leader_row = parent_leader_result.first()
-                
-                if parent_leader_row and parent_leader_row[0]:
-                    return parent_leader_row[0]
-        
-        return leader_ids or ''
+            parent_did = parent_result.scalar()
+            if not parent_did:
+                return ''
+            did = parent_did
+
+        leader_result = await db.execute(
+            text("SELECT leader_ids FROM oa_department WHERE id = :did"),
+            {'did': did}
+        )
+        leader_ids = leader_result.scalar()
+        if leader_ids:
+            return leader_ids
+
+        admin_result = await db.execute(
+            text("SELECT admin_id FROM oa_department_admin WHERE department_id = :did AND admin_id > 0"),
+            {'did': did}
+        )
+        return ','.join(str(row[0]) for row in admin_result.all())
 
     @classmethod
     async def send_message(cls, db: AsyncSession, from_uid: int, uids: str, 

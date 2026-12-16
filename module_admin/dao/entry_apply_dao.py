@@ -10,12 +10,24 @@ from common.vo import PageModel
 from module_admin.entity.do.basic_user_do import SysBasicUser
 from module_admin.entity.do.dept_do import SysDept
 from module_admin.entity.do.entry_apply_do import OaEntryApply
-from module_admin.entity.do.position_do import OaPosition
+from module_admin.entity.do.post_do import SysPost
 from module_admin.entity.do.user_do import SysUser
 from module_admin.entity.vo.entry_apply_vo import EntryApplyBaseModel, EntryApplyPageQueryModel, EntryApplyQueryModel
 from utils.cache_util import CacheUtil
 from utils.page_util import PageUtil
 from utils.sql_util import find_in_set, group_concat
+
+# 审批字段统一由审批流程（/api/flow/submitCheck）维护，新增/编辑时不允许直接落库
+APPROVAL_FIELDS = {
+    'check_status',
+    'check_flow_id',
+    'check_step_sort',
+    'check_uids',
+    'check_last_uid',
+    'check_history_uids',
+    'check_copy_uids',
+    'check_time',
+}
 
 
 class EntryApplyDao:
@@ -72,8 +84,10 @@ class EntryApplyDao:
 
         # 页签：0 全部，1 我申请的，2 待我审批，3 我已审批，4 抄送我的
         # 审批相关页签按审批人/抄送人直接过滤，不再叠加数据权限，避免审批人看不到待办
-        if query_object.tab == 1:
+        if query_object.tab in (None, 0):
             if CacheUtil.should_filter_by_owner(user_id):
+                conditions.append(OaEntryApply.admin_id == user_id)
+        elif query_object.tab == 1:
                 conditions.append(OaEntryApply.admin_id == user_id)
         elif query_object.tab == 2:
             conditions.extend(
@@ -118,7 +132,7 @@ class EntryApplyDao:
         admin_user = aliased(SysUser, name='admin_user')
         pid_user = aliased(SysUser, name='pid_user')
         dept = aliased(SysDept, name='entry_dept')
-        position = aliased(OaPosition, name='entry_position')
+        post = aliased(SysPost, name='sys_post')
         rank_user = aliased(SysBasicUser, name='entry_rank')
         staffing_user = aliased(SysBasicUser, name='entry_staffing')
 
@@ -128,7 +142,7 @@ class EntryApplyDao:
                 admin_user.nick_name.label('admin_name'),
                 pid_user.nick_name.label('pid_name'),
                 dept.dept_name.label('dept_name'),
-                position.title.label('position_title'),
+                post.post_name.label('position_title'),
                 rank_user.title.label('position_rank_name'),
                 staffing_user.title.label('staffing_name'),
                 check_subq.c.check_names.label('check_name'),
@@ -137,7 +151,7 @@ class EntryApplyDao:
             .join(admin_user, OaEntryApply.admin_id == admin_user.user_id, isouter=True)
             .join(pid_user, OaEntryApply.pid == pid_user.user_id, isouter=True)
             .join(dept, OaEntryApply.entry_did == dept.dept_id, isouter=True)
-            .join(position, OaEntryApply.position_id == position.id, isouter=True)
+            .join(post, OaEntryApply.position_id == post.post_id, isouter=True)
             .join(rank_user, OaEntryApply.position_rank == rank_user.id, isouter=True)
             .join(staffing_user, OaEntryApply.staffing == staffing_user.id, isouter=True)
             .join(check_subq, OaEntryApply.id == check_subq.c.apply_id, isouter=True)
@@ -198,7 +212,9 @@ class EntryApplyDao:
     @classmethod
     async def add(cls, db: AsyncSession, model: EntryApplyBaseModel) -> OaEntryApply:
         """新增入职申请"""
-        values = cls._to_column_values(model, {'id', 'create_time', 'update_time', 'delete_time'})
+        values = cls._to_column_values(
+            model, {'id', 'create_time', 'update_time', 'delete_time'} | APPROVAL_FIELDS
+        )
         db_model = OaEntryApply(**values, create_time=int(datetime.now().timestamp()))
         db.add(db_model)
         await db.flush()
@@ -207,9 +223,28 @@ class EntryApplyDao:
     @classmethod
     async def update(cls, db: AsyncSession, model: EntryApplyBaseModel) -> int:
         """更新入职申请"""
-        values = cls._to_column_values(model, {'id', 'create_time', 'delete_time'}, only_set=True)
+        values = cls._to_column_values(model, {'id', 'create_time', 'delete_time'} | APPROVAL_FIELDS, only_set=True)
         values['update_time'] = int(datetime.now().timestamp())
         result = await db.execute(update(OaEntryApply).where(OaEntryApply.id == model.id).values(**values))
+        return result.rowcount
+
+    @classmethod
+    async def confirm_entry_by_id(
+        cls, db: AsyncSession, id: int, user_id: int, entry_did: int, position_id: int, entry_time: int
+    ) -> int:
+        """按入职申请ID将其标记为已确认入职，并回写入职员工用户ID、入职部门、入职岗位及入职时间"""
+        result = await db.execute(
+            update(OaEntryApply)
+            .where(OaEntryApply.id == id, OaEntryApply.delete_time == 0)
+            .values(
+                confirm_status=1,
+                user_id=user_id,
+                entry_did=entry_did,
+                position_id=position_id,
+                entry_time=entry_time,
+                update_time=int(datetime.now().timestamp()),
+            )
+        )
         return result.rowcount
 
     @classmethod
