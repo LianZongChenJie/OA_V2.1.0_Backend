@@ -10,13 +10,29 @@ import psycopg2
 from psycopg2 import sql
 
 # ============ 配置区 ============
+# DB_CONFIG = {
+#     "host": "211.149.169.81",
+#     "port": 15432,
+#     "dbname": "oa20_dev",
+#     "user": "oa20_dev",
+#     "password": "coqwfji32nvg82",
+# }
+
 DB_CONFIG = {
     "host": "211.149.169.81",
-    "port": 15432,
-    "dbname": "oa20_dev",
-    "user": "oa20_dev",
-    "password": "coqwfji32nvg82",
+    "port": 5432,
+    "dbname": "oa20",
+    "user": "oa20",
+    "password": "Jc6nD7e7hBsC3MyY",
 }
+
+# DB_CONFIG = {
+#     "host": "127.0.0.1",
+#     "port": 5432,
+#     "dbname": "oa20_dev",
+#     "user": "postgres",
+#     "password": "root",
+# }
 
 TABLES = [
     "ai_chat_config", "ai_models", "ai_sessions",

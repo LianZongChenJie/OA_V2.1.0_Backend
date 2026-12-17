@@ -134,6 +134,18 @@ class EntryApplyService:
         return [cls._format_row(row) for row in query_list] if query_list else []
 
     @classmethod
+    def _format_export_time(cls, value: Any, format_str: str) -> str | None:
+        """导出时间格式化：列表数据的时间字段可能已是时间字符串，统一转为指定格式"""
+        if not value:
+            return None
+        if isinstance(value, str):
+            # 纯数字字符串按时间戳处理，其余已格式化字符串按目标格式截取
+            if value.isdigit():
+                return format_timestamp(int(value), format_str)
+            return value[:10] if format_str == '%Y-%m-%d' else value
+        return format_timestamp(value, format_str)
+
+    @classmethod
     async def export_entry_apply_list_services(
         cls,
         query_db: AsyncSession,
@@ -149,7 +161,7 @@ class EntryApplyService:
             for field in EXPORT_FIELD_MAPPING:
                 value = item.get(field)
                 if field in EXPORT_TIME_FORMAT:
-                    value = format_timestamp(value, EXPORT_TIME_FORMAT[field]) if value else None
+                    value = cls._format_export_time(value, EXPORT_TIME_FORMAT[field])
                 row[field] = '' if value is None else value
             export_data.append(row)
         return ExcelUtil.export_list2excel(export_data, EXPORT_FIELD_MAPPING)

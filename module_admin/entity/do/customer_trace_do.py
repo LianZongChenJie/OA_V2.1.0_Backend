@@ -12,7 +12,8 @@ class CustomerTrace(Base):
 
     id = Column(Integer, primary_key=True, autoincrement=True, comment='跟进记录 ID')
     cid = Column(Integer, nullable=False, default=0, comment='客户 ID')
-    contact_id = Column(Integer, nullable=False, default=0, comment='联系人 id')
+    contact_name = Column(String(255), nullable=False, default='', comment='联系人姓名')
+    contact_phone = Column(String(20), nullable=False, default='', comment='联系人电话')
     chance_id = Column(Integer, nullable=False, default=0, comment='销售机会 id')
     types = Column(Integer, nullable=False, default=0, comment='跟进方式')
     stage = Column(Integer, nullable=False, default=0, comment='当前阶段')

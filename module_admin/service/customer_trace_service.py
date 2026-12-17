@@ -107,7 +107,6 @@ class CustomerTraceService:
         """
         # 收集当前页关联 ID，批量查询后内存组装，避免 N+1
         cids = {row.get('cid') for row in rows if row.get('cid')}
-        contact_ids = {row.get('contactId') for row in rows if row.get('contactId')}
         admin_ids = {row.get('adminId') for row in rows if row.get('adminId')}
 
         customer_name_map: dict[int, str] = {}
@@ -116,16 +115,6 @@ class CustomerTraceService:
                 await query_db.execute(select(OaCustomer.id, OaCustomer.name).where(OaCustomer.id.in_(cids)))
             ).all()
             customer_name_map = {row[0]: row[1] or '' for row in customer_rows}
-
-        # 「联系人」前端数据源已切换为员工列表（「归属员工」同一接口），故按员工 ID 关联用户表昵称
-        contact_name_map: dict[int, str] = {}
-        if contact_ids:
-            contact_rows = (
-                await query_db.execute(
-                    select(OaAdmin.id, OaAdmin.nickname).where(OaAdmin.id.in_(contact_ids))
-                )
-            ).all()
-            contact_name_map = {row[0]: row[1] or '' for row in contact_rows}
 
         admin_name_map: dict[int, str] = {}
         if admin_ids:
@@ -147,7 +136,8 @@ class CustomerTraceService:
 
         for row in rows:
             row['customerName'] = customer_name_map.get(row.get('cid') or 0, '')
-            row['contactName'] = contact_name_map.get(row.get('contactId') or 0, '')
+            row['contactName'] = row.get('contactName') or ''
+            row['contactPhone'] = row.get('contactPhone') or ''
             row['typesName'] = follow_type_map.get(str(row.get('types') or ''), '')
             row['stageName'] = stage_map.get(str(row.get('stage') or ''), '')
             row['adminName'] = admin_name_map.get(row.get('adminId') or 0, '')
@@ -191,7 +181,8 @@ class CustomerTraceService:
             current_time = int(datetime.now().timestamp())
             add_trace = CustomerTraceModel(
                 cid=page_object.cid if page_object.cid is not None else 0,
-                contact_id=page_object.contact_id if page_object.contact_id is not None else 0,
+                contact_name=page_object.contact_name or '',
+                contact_phone=page_object.contact_phone or '',
                 chance_id=page_object.chance_id if page_object.chance_id is not None else 0,
                 types=page_object.types if page_object.types is not None else 0,
                 stage=page_object.stage if page_object.stage is not None else 0,
@@ -257,7 +248,7 @@ class CustomerTraceService:
         """
         if not page_object.cid:
             raise ServiceException(message='客户 ID 不能为空')
-        if not page_object.contact_id:
+        if not page_object.contact_name or not page_object.contact_name.strip():
             raise ServiceException(message='联系人不能为空')
         if not page_object.types:
             raise ServiceException(message='跟进方式不能为空')
