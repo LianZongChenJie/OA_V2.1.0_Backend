@@ -18,12 +18,13 @@ from module_personnel.dao.file_dao import FileDAO
 from utils.camel_converter import ModelConverter
 from utils.timeformat import format_date
 
+
 class MessageService:
     @classmethod
     async def get_list(cls, query_db: AsyncSession, query_object: OaMessagePageQueryModel,
-                                    data_scope_sql: ColumnElement, is_page: bool = False) -> PageModel[
-                                                                                                 OaMessageBaseModel] | \
-                                                                                             list[dict[str, Any]]:
+                       data_scope_sql: ColumnElement, is_page: bool = False) -> PageModel[
+                                                                                    OaMessageBaseModel] | \
+                                                                                list[dict[str, Any]]:
         query_list = await MessageDao.get_list(query_db, query_object, data_scope_sql, is_page)
         if is_page:
             query_list.rows = await cls.fields_handle(query_list.rows)
@@ -57,7 +58,7 @@ class MessageService:
             raise ServiceException(message='新增失败:' + str(e))
 
     @classmethod
-    async def update(cls, query_db: AsyncSession, update_model: OaMessageBaseModel,):
+    async def update(cls, query_db: AsyncSession, update_model: OaMessageBaseModel, ):
         try:
             if not update_model.id:
                 raise ServiceException(message='message_id不能为空')
@@ -152,7 +153,7 @@ class MessageService:
             raise e
 
     @classmethod
-    async def msg_factory(cls,user_id: int, message: OaMessage)-> OaMsg:
+    async def msg_factory(cls, user_id: int, message: OaMessage) -> OaMsg:
         msg = OaMsg()
         msg.title = message.title
         msg.content = message.content
@@ -168,7 +169,7 @@ class MessageService:
         return msg
 
     @classmethod
-    async def fields_handle(cls,fields_list:list[dict[str, Any]]):
+    async def fields_handle(cls, fields_list: list[dict[str, Any]]):
         """
         列表查询字段处理
         :param fields_list:
@@ -241,12 +242,12 @@ class MessageService:
 
         return ModelConverter.convert_to_camel_case(fields)
 
-# ---------------------------------------------- 垃圾箱 -----------------------------------------------------
+    # ---------------------------------------------- 垃圾箱 -----------------------------------------------------
     @classmethod
-    async def get_rubbish_list(cls, query_db: AsyncSession, user_id:int, query_model: OaMessagePageQueryModel,
-                                    data_scope_sql: ColumnElement, is_page: bool = False) -> PageModel[
-                                                                                                 OaMessageBaseModel] | \
-                                                                                             list[dict[str, Any]]:
+    async def get_rubbish_list(cls, query_db: AsyncSession, user_id: int, query_model: OaMessagePageQueryModel,
+                               data_scope_sql: ColumnElement, is_page: bool = False) -> PageModel[
+                                                                                            OaMessageBaseModel] | \
+                                                                                        list[dict[str, Any]]:
         """
         获取回收站消息列表
         :param query_db:
@@ -258,7 +259,7 @@ class MessageService:
         """
         try:
             # 获取收件箱删除消息
-            delete_list = await MessageDao.get_delete_msg(query_db,  user_id,query_model, data_scope_sql, is_page)
+            delete_list = await MessageDao.get_delete_msg(query_db, user_id, query_model, data_scope_sql, is_page)
             row_list = []
             for row in delete_list.rows:
                 row = dict(row)
@@ -268,10 +269,11 @@ class MessageService:
         except Exception as e:
             raise e
 
-# ---------------------------------------------- 收件箱 -----------------------------------------------------
+    # ---------------------------------------------- 收件箱 -----------------------------------------------------
     @classmethod
-    async def get_receive_list(cls, query_db: AsyncSession, query_model:OaMsgQueryPageModel, data_scope_sql: ColumnElement,
-                       is_page: bool = False) -> PageModel[OaMessageBaseModel] | list[dict[str, Any]]:
+    async def get_receive_list(cls, query_db: AsyncSession, query_model: OaMsgQueryPageModel,
+                               data_scope_sql: ColumnElement,
+                               is_page: bool = False) -> PageModel[OaMessageBaseModel] | list[dict[str, Any]]:
         """
         获取收件箱消息列表
         :param query_db:
@@ -282,7 +284,7 @@ class MessageService:
         """
         try:
             # 获取收件箱消息
-            receive_list = await MsgDao.get_page_list(query_db,  query_model, data_scope_sql, is_page)
+            receive_list = await MsgDao.get_page_list(query_db, query_model, data_scope_sql, is_page)
             if is_page:
                 row_list = []
                 for row in receive_list.rows:
@@ -323,7 +325,6 @@ class MessageService:
         except Exception as e:
             raise ServiceException(message='设置失败:' + str(e))
 
-
     @classmethod
     async def set_read(cls, query_db: AsyncSession, message_id: int):
         """
@@ -350,11 +351,15 @@ class MessageService:
             if template_value and str(template_value).isdigit():
                 template = await OaTemplateDao.get_template_by_Id(query_db, int(template_value))
                 if template and template.msg_link:
-                    result['msg_link'] = template.msg_link
+                    action_id = result['action_id']
+                    msg_link = template.msg_link
+                    if action_id != 0:
+                        msg_link = msg_link.replace('{action_id}', str(action_id))
+                    result['msg_link'] = msg_link
 
             if result['file_ids'] != '' and result['file_ids'] is not None:
                 file_ids = result['file_ids'].split(',')
-                attachments = await FileDAO.get_files(query_db,file_ids)
+                attachments = await FileDAO.get_files(query_db, file_ids)
                 file_list = []
                 for attachment in attachments:
                     file_list.append(ModelConverter.convert_to_camel_case(dict(attachment)))
@@ -381,9 +386,9 @@ class MessageService:
         except Exception as e:
             raise ServiceException(message='阅读失败:' + str(e))
 
-
     @classmethod
-    async def send_template_message(cls, query_db: AsyncSession, template_id: int, data: dict[str, Any], template_params: dict[str, Any]):
+    async def send_template_message(cls, query_db: AsyncSession, template_id: int, data: dict[str, Any],
+                                    template_params: dict[str, Any]):
         """
         发送模板消息
         :param query_db:
@@ -403,9 +408,10 @@ class MessageService:
             data['action_id'] = 0
 
         if data.get('copy_uids') is not None:
-            title,content = await cls.get_template_title_and_content(template, template_params['from_user'], template_params['create_time'], is_copy=True)
+            title, content = await cls.get_template_title_and_content(template, template_params['from_user'],
+                                                                      template_params['create_time'], is_copy=True)
             result_list = await cls.send_template_add_list(data['copy_uids'], data['file_ids'],
-                                             data['action_id'],title, content,template_id)
+                                                           data['action_id'], title, content, template_id)
             message_list.extend(result_list)
 
         if data.get('check_uids') is not None:
@@ -424,7 +430,8 @@ class MessageService:
                     if data['check_status'] == 2:
                         is_pass = True
             title, content = await cls.get_template_title_and_content(template, template_params['from_user'],
-                                                                      template_params['create_time'], is_user=True, is_end=is_end, is_pass=is_pass)
+                                                                      template_params['create_time'], is_user=True,
+                                                                      is_end=is_end, is_pass=is_pass)
             result_list = await cls.send_template_add_list([data['user_id']], data['file_ids'],
                                                            data['action_id'], title, content, template_id)
             message_list.extend(result_list)
@@ -435,7 +442,8 @@ class MessageService:
             raise ServiceException(message='发送失败:' + str(e))
 
     @classmethod
-    async def send_template_add_list(cls, user_ids: list[int], file_ids: str, action_id: int, title:str, content:str, template_id:int):
+    async def send_template_add_list(cls, user_ids: list[int], file_ids: str, action_id: int, title: str, content: str,
+                                     template_id: int):
         if user_ids is None:
             return []
         message_list = []
@@ -460,7 +468,8 @@ class MessageService:
             raise ServiceException(message='添加失败:' + str(e))
 
     @classmethod
-    async def get_template_title_and_content(cls,template: OaTemplate, from_user:str, create_time:str, is_copy=False, is_check=False, is_user=False, is_end=False, is_pass=False):
+    async def get_template_title_and_content(cls, template: OaTemplate, from_user: str, create_time: str, is_copy=False,
+                                             is_check=False, is_user=False, is_end=False, is_pass=False):
         """
         通过模板生成通知title和content
         :param is_copy: 抄送人
@@ -477,25 +486,32 @@ class MessageService:
             raise ServiceException(message='模板不能为空')
         if is_copy:
             title = template.msg_title_3.replace('{from_user}', from_user)
-            content = template.msg_content_3.replace('{create_time}', create_time).replace('{from_user}', from_user).replace('{date}', format_date(int(datetime.now().timestamp())))
+            content = template.msg_content_3.replace('{create_time}', create_time).replace('{from_user}',
+                                                                                           from_user).replace('{date}',
+                                                                                                              format_date(
+                                                                                                                  int(datetime.now().timestamp())))
             return title, content
         if is_check:
             title = template.msg_title_0.replace('{from_user}', from_user)
-            content = template.msg_content_0.replace('{create_time}', create_time).replace('{from_user}', from_user).replace('{date}', format_date(int(datetime.now().timestamp())))
+            content = template.msg_content_0.replace('{create_time}', create_time).replace('{from_user}',
+                                                                                           from_user).replace('{date}',
+                                                                                                              format_date(
+                                                                                                                  int(datetime.now().timestamp())))
             return title, content
         if is_user:
             if is_end:
                 if is_pass:
                     title = template.msg_title_1.replace('{from_user}', from_user)
                     date_str = format_date(int(datetime.now().timestamp()))
-                    content = template.msg_content_1.replace('{create_time}', create_time).replace('{from_user}', from_user).replace('{date}', date_str)
+                    content = template.msg_content_1.replace('{create_time}', create_time).replace('{from_user}',
+                                                                                                   from_user).replace(
+                        '{date}', date_str)
                     return title, content
                 else:
                     title = template.msg_title_2.replace('{from_user}', from_user)
                     date_str = format_date(int(datetime.now().timestamp()))
-                    content = template.msg_content_2.replace('{create_time}', create_time).replace('{from_user}', from_user).replace('{date}', date_str)
+                    content = template.msg_content_2.replace('{create_time}', create_time).replace('{from_user}',
+                                                                                                   from_user).replace(
+                        '{date}', date_str)
                     return title, content
         return None, None
-
-
-
