@@ -1,6 +1,8 @@
+from datetime import datetime
+
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql import ColumnElement
-from sqlalchemy import select, update, delete, desc
+from sqlalchemy import select, update, desc
 from typing import Any
 from common.vo import PageModel
 from module_basicdata.entity.do.public.lnks_do import OaLinks
@@ -13,6 +15,7 @@ class LinksDao:
     async def get_link_list(cls, db: AsyncSession, query_object: OaLinksBaseModel, data_scope_sql: ColumnElement, is_page: bool = False) -> PageModel | list[list[dict[str, Any]]]:
         query = (select(OaLinks)
                  .where(
+                 OaLinks.delete_time == 0,
                  data_scope_sql,
                  ).order_by(OaLinks.sort.asc()))
         links_list: PageModel | list[list[dict[str, Any]]] = await PageUtil.paginate(
@@ -42,7 +45,7 @@ class LinksDao:
     @classmethod
     async def delete_link(cls, db: AsyncSession, id: int):
         result = await db.execute(
-            delete(OaLinks).where(OaLinks.id == id)
+            update(OaLinks).values(delete_time=int(datetime.now().timestamp())).where(OaLinks.id == id)
         )
         await db.commit()
         return result.rowcount
@@ -51,7 +54,8 @@ class LinksDao:
     async def get_link_info(cls, db: AsyncSession, id: int):
         query = (select(OaLinks)
         .where(
-            OaLinks.id == id))
+            OaLinks.id == id,
+            OaLinks.delete_time == 0))
         link_info = await db.scalar(query)
         return link_info
 
@@ -69,7 +73,8 @@ class LinksDao:
                 await db.execute(
                     select(OaLinks)
                     .where(
-                        OaLinks.title == model.title if model.title else True
+                        OaLinks.title == model.title if model.title else True,
+                        OaLinks.delete_time == 0
                     )
                     .order_by(desc(OaLinks.create_time))
                     .distinct()
