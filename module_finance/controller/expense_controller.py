@@ -124,7 +124,7 @@ async def add(
     query_object.admin_id = current_user.user.user_id
     query_object.did = current_user.user.dept.dept_id
     result = await OaExpenseService.add_service(query_db, query_object)
-    return ResponseUtil.success(msg=result.message)
+    return ResponseUtil.success(msg=result.message, data=result.result)
 
 @finance_expense_controller.put(
     "/update",

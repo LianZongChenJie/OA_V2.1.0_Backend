@@ -116,13 +116,14 @@ class OaExpenseService:
                 model.project_id = 0
 
             model = await ExpenseDao.add(query_db, model)
+            expense_id = model.id  # commit 前取值，避免 expire_on_commit 后在异步上下文中触发惰性加载
             for item in interfix:
                 item.create_time = int(datetime.now().timestamp())
                 item.admin_id = model.admin_id
-                item.exid = model.id
+                item.exid = expense_id
             await ExpenseInterfixDao.add(query_db, interfix)
             await query_db.commit()
-            return CrudResponseModel(is_success=True, message='新增成功')
+            return CrudResponseModel(is_success=True, message='新增成功', result={'id': expense_id})
         except Exception as e:
             await query_db.rollback()
             raise ServiceException(message=f"新增失败")
