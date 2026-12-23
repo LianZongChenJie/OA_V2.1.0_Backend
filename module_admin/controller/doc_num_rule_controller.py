@@ -30,7 +30,7 @@ from utils.response_util import ResponseUtil
 doc_num_rule_controller = APIRouterPro(
     prefix='/system/docNumRule',
     order_num=36,
-    tags=['系统管理 - 文号规则'],
+    tags=['基础数据-公共模块-行政模块-文号配置'],
     dependencies=[PreAuthDependency()],
 )
 
