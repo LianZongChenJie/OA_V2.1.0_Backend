@@ -38,7 +38,10 @@ class SealService:
     @classmethod
     async def add_service(cls, query_db: AsyncSession, model: OaSealBaseModel) -> CrudResponseModel:
         if model.id:
-            return await cls.update_service(query_db, model)
+            result = await cls.update_service(query_db, model)
+            if result.is_success:
+                result.result = {'id': model.id}
+            return result
 
         try:
             model.create_time = int(datetime.now().timestamp())
@@ -56,9 +59,10 @@ class SealService:
             if model.is_borrow == 0:
                 model.start_time = 0
                 model.end_time = 0
-            await SealDao.add(query_db, model)
+            db_model = await SealDao.add(query_db, model)
+            seal_id = db_model.id  # commit 前取值，避免 expire_on_commit 后在异步上下文中触发惰性加载
             await query_db.commit()
-            return CrudResponseModel(is_success=True, message='新增成功')
+            return CrudResponseModel(is_success=True, message='新增成功', result={'id': seal_id})
         except Exception as e:
             await query_db.rollback()
             raise ServiceException(message="新增失败")

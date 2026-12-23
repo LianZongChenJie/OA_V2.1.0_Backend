@@ -55,7 +55,7 @@ async def add_seal(
     query_object.admin_id = current_user.user.user_id
     query_object.did = current_user.user.dept_id
     result = await SealService.add_service(query_db, query_object)
-    return ResponseUtil.success(msg=result.message)
+    return ResponseUtil.success(msg=result.message, data=result.result)
 
 @administrative_seal_controller.put(
     "/update",
