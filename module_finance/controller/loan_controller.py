@@ -124,7 +124,7 @@ async def add_loan(
     query_object.admin_id = current_user.user.user_id
     query_object.did = current_user.user.dept_id
     result = await OaLoanService.add_service(query_db, query_object)
-    return ResponseUtil.success(msg=result.message)
+    return ResponseUtil.success(msg=result.message, data=result.result)
 
 @finance_loan_controller.put(
     "/update",

@@ -98,15 +98,19 @@ class OaLoanService:
     @classmethod
     async def add_service(cls, query_db: AsyncSession, model: OaLoanBaseModel) -> CrudResponseModel:
         if model.id:
-            return await cls.update_service(query_db, model)
+            result = await cls.update_service(query_db, model)
+            if result.is_success:
+                result.result = {'id': model.id}
+            return result
 
         try:
             model.create_time = int(datetime.now().timestamp())
             model.loan_time = int_time(model.loan_time)
             model.plan_time = int_time(model.plan_time)
-            await LoanDao.add(query_db, model)
+            db_model = await LoanDao.add(query_db, model)
+            loan_id = db_model.id  # commit 前取值，避免 expire_on_commit 后在异步上下文中触发惰性加载
             await query_db.commit()
-            return CrudResponseModel(is_success=True, message='新增成功')
+            return CrudResponseModel(is_success=True, message='新增成功', result={'id': loan_id})
         except Exception as e:
             await query_db.rollback()
             raise ServiceException(message=f"新增失败")

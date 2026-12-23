@@ -332,9 +332,10 @@ class OfficialDocsService:
             else:
                 docs_data['draft_time'] = 0
 
-            await OfficialDocsDao.add_official_docs_dao(query_db, OfficialDocsModel(**docs_data))
+            db_docs = await OfficialDocsDao.add_official_docs_dao(query_db, OfficialDocsModel(**docs_data))
+            docs_id = db_docs.id  # commit 前取值，避免 expire_on_commit 后在异步上下文中触发惰性加载
             await query_db.commit()
-            return CrudResponseModel(is_success=True, message='操作成功')
+            return CrudResponseModel(is_success=True, message='操作成功', result={'id': docs_id})
         except Exception as e:
             await query_db.rollback()
             raise e

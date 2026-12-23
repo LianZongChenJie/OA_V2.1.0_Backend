@@ -117,7 +117,7 @@ async def add_system_official(
     )
     logger.info(add_official_result.message)
 
-    return ResponseUtil.success(msg=add_official_result.message)
+    return ResponseUtil.success(msg=add_official_result.message, data=add_official_result.result)
 
 
 @official_controller.put(

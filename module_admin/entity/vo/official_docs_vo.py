@@ -220,7 +220,7 @@ class AddOfficialDocsModel(OfficialDocsModel):
     新增公文模型
     """
 
-    pass
+    num_rule_id: int | None = Field(default=None, description='文号规则 ID，传入则按规则生成公文编号')
 
 
 class EditOfficialDocsModel(AddOfficialDocsModel):

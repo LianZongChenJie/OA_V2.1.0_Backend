@@ -214,9 +214,13 @@ class Log:
 
         # JSON请求
         if 'application/json' in content_type:
-            json_body = await request.json()
-            if json_body:
-                params['json_body'] = json_body
+            body = await request.body()
+            if body:
+                try:
+                    params['json_body'] = json.loads(body)
+                except (json.JSONDecodeError, UnicodeDecodeError):
+                    # body 非法 JSON 时保留原始文本，避免日志切面直接抛错
+                    params['raw_body'] = body.decode('utf-8', errors='ignore')
 
         # 表单数据
         elif 'multipart/form-data' in content_type or 'application/x-www-form-urlencoded' in content_type:
