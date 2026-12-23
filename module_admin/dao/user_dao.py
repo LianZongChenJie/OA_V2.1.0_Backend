@@ -603,6 +603,22 @@ class UserDao:
         await db.execute(delete(SysUserPost).where(SysUserPost.user_id.in_([user_post.user_id])))
 
     @classmethod
+    async def get_leader_ids_by_dept_id(cls, db: AsyncSession, dept_id: int) -> str | None:
+        """
+        根据部门id获取部门负责人用户ID
+
+        :param db: orm对象
+        :param dept_id: 部门id
+        :return: 部门负责人用户ID，多个用逗号分隔
+        """
+        result = await db.execute(
+            select(SysDept.leader_id).where(
+                SysDept.dept_id == dept_id, SysDept.status == '0', SysDept.del_flag == '0'
+            )
+        )
+        return result.scalars().first()
+
+    @classmethod
     async def get_user_dept_info(cls, db: AsyncSession, dept_id: int) -> SysDept | None:
         dept_basic_info = (
             (
@@ -670,7 +686,7 @@ class UserDao:
         :param dept_id: 用户部门id
         :return: 用户岗位关联信息
         """
-        query = select(SysUser.user_id).where(SysUser.dept_id == dept_id)
+        query = select(SysUser.user_id).where(SysUser.dept_id == dept_id, SysUser.del_flag == '0')
         result = await db.execute(query)
         return result.scalars().all()
 

@@ -38,6 +38,7 @@ from module_admin.service.post_service import PostService
 from module_admin.service.role_service import RoleService
 from utils.common_util import CamelCaseUtil
 from utils.excel_util import ExcelUtil
+from utils.user_cache_util import clear_user_info_cache
 from utils.pwd_util import PwdUtil
 
 
@@ -208,12 +209,15 @@ class UserService:
             del edit_user['type']
 
     @classmethod
-    async def edit_user_services(cls, query_db: AsyncSession, page_object: EditUserModel) -> CrudResponseModel:
+    async def edit_user_services(
+        cls, query_db: AsyncSession, page_object: EditUserModel, request: Request | None = None
+    ) -> CrudResponseModel:
         """
         编辑用户信息service
 
         :param query_db: orm对象
         :param page_object: 编辑用户对象
+        :param request: Request对象，用于角色变更后清除用户缓存
         :return: 编辑用户校验结果
         """
         edit_user = page_object.model_dump(exclude_unset=True, exclude={'admin'})
@@ -248,6 +252,8 @@ class UserService:
                                 query_db, UserPostModel(userId=page_object.user_id, postId=post)
                             )
                 await query_db.commit()
+                if request is not None:
+                    await clear_user_info_cache(request.app.state.redis, [page_object.user_id])
                 return CrudResponseModel(is_success=True, message='更新成功')
             except Exception as e:
                 await query_db.rollback()
@@ -615,12 +621,15 @@ class UserService:
         return result
 
     @classmethod
-    async def add_user_role_services(cls, query_db: AsyncSession, page_object: CrudUserRoleModel) -> CrudResponseModel:
+    async def add_user_role_services(
+        cls, query_db: AsyncSession, page_object: CrudUserRoleModel, request: Request | None = None
+    ) -> CrudResponseModel:
         """
         新增用户关联角色信息service
 
         :param query_db: orm对象
         :param page_object: 新增用户关联角色对象
+        :param request: Request对象，用于角色变更后清除用户缓存
         :return: 新增用户关联角色校验结果
         """
         if page_object.user_id and page_object.role_ids:
@@ -630,6 +639,8 @@ class UserService:
                 for role_id in role_id_list:
                     await UserDao.add_user_role_dao(query_db, UserRoleModel(userId=page_object.user_id, roleId=role_id))
                 await query_db.commit()
+                if request is not None:
+                    await clear_user_info_cache(request.app.state.redis, [page_object.user_id])
                 return CrudResponseModel(is_success=True, message='分配成功')
             except Exception as e:
                 await query_db.rollback()
@@ -638,6 +649,8 @@ class UserService:
             try:
                 await UserDao.delete_user_role_by_user_and_role_dao(query_db, UserRoleModel(userId=page_object.user_id))
                 await query_db.commit()
+                if request is not None:
+                    await clear_user_info_cache(request.app.state.redis, [page_object.user_id])
                 return CrudResponseModel(is_success=True, message='分配成功')
             except Exception as e:
                 await query_db.rollback()
@@ -653,6 +666,8 @@ class UserService:
                         continue
                     await UserDao.add_user_role_dao(query_db, UserRoleModel(userId=user_id, roleId=page_object.role_id))
                 await query_db.commit()
+                if request is not None:
+                    await clear_user_info_cache(request.app.state.redis, user_id_list)
                 return CrudResponseModel(is_success=True, message='新增成功')
             except Exception as e:
                 await query_db.rollback()
@@ -662,13 +677,14 @@ class UserService:
 
     @classmethod
     async def delete_user_role_services(
-        cls, query_db: AsyncSession, page_object: CrudUserRoleModel
+        cls, query_db: AsyncSession, page_object: CrudUserRoleModel, request: Request | None = None
     ) -> CrudResponseModel:
         """
         删除用户关联角色信息service
 
         :param query_db: orm对象
         :param page_object: 删除用户关联角色对象
+        :param request: Request对象，用于角色变更后清除用户缓存
         :return: 删除用户关联角色校验结果
         """
         if (page_object.user_id and page_object.role_id) or (page_object.user_ids and page_object.role_id):
@@ -678,6 +694,8 @@ class UserService:
                         query_db, UserRoleModel(userId=page_object.user_id, roleId=page_object.role_id)
                     )
                     await query_db.commit()
+                    if request is not None:
+                        await clear_user_info_cache(request.app.state.redis, [page_object.user_id])
                     return CrudResponseModel(is_success=True, message='删除成功')
                 except Exception as e:
                     await query_db.rollback()
@@ -690,6 +708,8 @@ class UserService:
                             query_db, UserRoleModel(userId=user_id, roleId=page_object.role_id)
                         )
                     await query_db.commit()
+                    if request is not None:
+                        await clear_user_info_cache(request.app.state.redis, user_id_list)
                     return CrudResponseModel(is_success=True, message='删除成功')
                 except Exception as e:
                     await query_db.rollback()
