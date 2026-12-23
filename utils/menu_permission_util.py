@@ -17,12 +17,29 @@ from loguru import logger
 from psycopg2.extras import RealDictCursor
 
 # 数据库连接配置（固定使用本地开发库，不读取环境配置）
+# ============ 配置区 ============
+# DB_CONFIG = {
+#     "host": "211.149.169.81",
+#     "port": 15432,
+#     "dbname": "oa20_dev",
+#     "user": "oa20_dev",
+#     "password": "coqwfji32nvg82",
+# }
+
+# DB_CONFIG = {
+#     "host": "211.149.169.81",
+#     "port": 5432,
+#     "dbname": "oa20",
+#     "user": "oa20",
+#     "password": "Jc6nD7e7hBsC3MyY",
+# }
+
 DB_CONFIG = {
-    'host': '127.0.0.1',
-    'port': 5432,
-    'dbname': 'oa20_dev',
-    'user': 'postgres',
-    'password': 'root',
+    "host": "127.0.0.1",
+    "port": 5432,
+    "dbname": "oa20_dev",
+    "user": "postgres",
+    "password": "root",
 }
 
 # 创建时间、更新时间表达式（取当前时间并截断到秒，不含毫秒）
