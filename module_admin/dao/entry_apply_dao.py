@@ -84,11 +84,8 @@ class EntryApplyDao:
 
         # 页签：0 全部，1 我申请的，2 待我审批，3 我已审批，4 抄送我的
         # 审批相关页签按审批人/抄送人直接过滤，不再叠加数据权限，避免审批人看不到待办
-        if query_object.tab in (None, 0):
-            if CacheUtil.should_filter_by_owner(user_id):
-                conditions.append(OaEntryApply.admin_id == user_id)
-        elif query_object.tab == 1:
-                conditions.append(OaEntryApply.admin_id == user_id)
+        if query_object.tab == 1:
+            conditions.append(OaEntryApply.admin_id == user_id)
         elif query_object.tab == 2:
             conditions.extend(
                 [
