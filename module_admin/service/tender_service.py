@@ -23,6 +23,18 @@ from exceptions.exception import ServiceException
 # 初始化日志器
 logger = logging.getLogger(__name__)
 
+# 是否投标可选取值：是 / 否 / 待定
+TENDER_SUBMITTED_PENDING_VALUES = ['待定', 'PENDING', 'pending', 'PENDING_CONFIRM', '2']
+
+
+def normalize_is_tender_submitted(value: Any) -> str:
+    """是否投标字段归一化：返回 是 / 否 / 待定"""
+    if value in TENDER_SUBMITTED_PENDING_VALUES:
+        return '待定'
+    yes_values = ['是', 'YES', 'yes', 'Y', '1', 'true', 'TRUE']
+    return '是' if value in yes_values else '否'
+
+
 class TenderService:
     """招投标管理服务层（最终适配版）"""
 
@@ -132,11 +144,11 @@ class TenderService:
             except ValueError:
                 raise ServiceException(message='bid_opening_date 日期格式错误，仅支持 YYYY-MM-DD')
 
-        # 枚举字段转换（支持 '是', 'YES', 'yes', 'Y', '1', 'true', 'TRUE' 等多种格式）
+        # 枚举字段转换（是否投标支持 是/否/待定，其余支持 '是', 'YES', 'yes', 'Y', '1', 'true', 'TRUE' 等多种格式）
         tender_dict = page_object.model_dump()
         yes_values = ['是', 'YES', 'yes', 'Y', '1', 'true', 'TRUE']
         enum_mapping = {
-            'is_tender_submitted': '是' if tender_dict.get('is_tender_submitted') in yes_values else '否',
+            'is_tender_submitted': normalize_is_tender_submitted(tender_dict.get('is_tender_submitted')),
             'has_tender_invoice': '是' if tender_dict.get('has_tender_invoice') in yes_values else '否',
             'is_deposit_paid': '是' if tender_dict.get('is_deposit_paid') in yes_values else '否',
             'is_deposit_refunded': '是' if tender_dict.get('is_deposit_refunded') in yes_values else '否'
@@ -208,11 +220,11 @@ class TenderService:
             except ValueError:
                 raise ServiceException(message='bid_opening_date 日期格式错误，仅支持 YYYY-MM-DD')
 
-        # 枚举字段转换（支持 '是', 'YES', 'yes', 'Y', '1', 'true', 'TRUE' 等多种格式）
+        # 枚举字段转换（是否投标支持 是/否/待定，其余支持 '是', 'YES', 'yes', 'Y', '1', 'true', 'TRUE' 等多种格式）
         tender_dict = page_object.model_dump()
         yes_values = ['是', 'YES', 'yes', 'Y', '1', 'true', 'TRUE']
         enum_mapping = {
-            'is_tender_submitted': '是' if tender_dict.get('is_tender_submitted') in yes_values else '否',
+            'is_tender_submitted': normalize_is_tender_submitted(tender_dict.get('is_tender_submitted')),
             'has_tender_invoice': '是' if tender_dict.get('has_tender_invoice') in yes_values else '否',
             'is_deposit_paid': '是' if tender_dict.get('is_deposit_paid') in yes_values else '否',
             'is_deposit_refunded': '是' if tender_dict.get('is_deposit_refunded') in yes_values else '否'
@@ -338,7 +350,7 @@ class TenderService:
                 'shortlisted_countries': '入围家数(数字)',
                 'budget_amount': '预算金额(数字，元)',
                 'bid_opening_date': '开标日期(格式：YYYY-MM-DD)',
-                'is_tender_submitted': '是否投标(必填，是/否)',
+                'is_tender_submitted': '是否投标(必填，是/否/待定)',
                 'non_tender_reason': '未投原因',
                 'tender_document_fee': '标书款(数字，元)',
                 'has_tender_invoice': '标书款发票(是/否)',
@@ -588,11 +600,14 @@ class TenderService:
                         except ValueError:
                             raise ServiceException(f'开标日期格式错误，应为YYYY-MM-DD')
 
-                    # 枚举转换
-                    enum_fields = ['is_tender_submitted', 'has_tender_invoice', 'is_deposit_paid', 'is_deposit_refunded']
+                    # 枚举转换（是否投标支持 是/否/待定）
+                    enum_fields = ['has_tender_invoice', 'is_deposit_paid', 'is_deposit_refunded']
                     for field in enum_fields:
                         value = getattr(import_model, field, '').strip()
                         setattr(add_model, field, '是' if value in ['是', 'YES', 'yes'] else '否')
+                    add_model.is_tender_submitted = normalize_is_tender_submitted(
+                        import_model.is_tender_submitted.strip()
+                    )
 
                     # 数字转换
                     add_model.shortlisted_countries = import_model.shortlisted_countries.strip() or None

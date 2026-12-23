@@ -35,6 +35,8 @@ class TenderDao:
                 query = query.where(OaProjectTender.customer_name.like(f'%{query_object.customer_name.strip()}%'))
             if query_object.project_name and query_object.project_name.strip():
                 query = query.where(OaProjectTender.project_name.like(f'%{query_object.project_name.strip()}%'))
+            if query_object.tender_agency and query_object.tender_agency.strip():
+                query = query.where(OaProjectTender.tender_agency.like(f'%{query_object.tender_agency.strip()}%'))
             if query_object.tender_leader and query_object.tender_leader.strip():
                 try:
                     # 根据username查找用户姓名
@@ -52,10 +54,10 @@ class TenderDao:
                     logger.warning(f'查询用户信息失败，使用原始值查询：{str(e)}')
                     query = query.where(OaProjectTender.tender_leader.like(f'%{query_object.tender_leader.strip()}%'))
             
-            # 处理枚举字段查询 - 确保值为 '是' 或 '否'
+            # 处理枚举字段查询 - 确保值为 '是'、'否' 或 '待定'
             if query_object.is_tender_submitted and query_object.is_tender_submitted.strip():
                 is_tender_submitted_value = query_object.is_tender_submitted.strip()
-                valid_values = ['是', '否']
+                valid_values = ['是', '否', '待定']
                 if is_tender_submitted_value in valid_values:
                     query = query.where(OaProjectTender.is_tender_submitted == is_tender_submitted_value)
                 else:
@@ -79,12 +81,12 @@ class TenderDao:
                     logger.warning(f'日期格式错误：{str(e)}')
                     pass
 
-            # 排序：默认按开标日期升序，支持通过参数控制
+            # 排序：默认按开标日期倒序，支持通过参数控制
             from sqlalchemy import asc as sql_asc
-            if query_object.order_direction and query_object.order_direction.lower() == 'desc':
-                query = query.order_by(desc(OaProjectTender.bid_opening_date), desc(OaProjectTender.id))
-            else:
+            if query_object.order_direction and query_object.order_direction.lower() == 'asc':
                 query = query.order_by(sql_asc(OaProjectTender.bid_opening_date), desc(OaProjectTender.id))
+            else:
+                query = query.order_by(desc(OaProjectTender.bid_opening_date), desc(OaProjectTender.id))
 
             if is_page:
                 result = await PageUtil.paginate(db, query, query_object.page_num, query_object.page_size, is_page=True)

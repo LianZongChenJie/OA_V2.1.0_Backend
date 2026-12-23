@@ -11,6 +11,7 @@ class IsTenderSubmittedEnum(str, enum.Enum):
     """是否投标枚举"""
     YES = '是'
     NO = '否'
+    PENDING = '待定'
 
 class HasTenderInvoiceEnum(str, enum.Enum):
     """标书款发票枚举"""
@@ -51,7 +52,7 @@ class OaProjectTender(Base):
     shortlisted_countries = Column(String(20), nullable=True, comment='入围家数')
     budget_amount = Column(DECIMAL(precision=18, scale=2), nullable=True, comment='预算金额（元）')
     bid_opening_date = Column(Date, nullable=True, comment='开标日期')
-    is_tender_submitted = Column(String(2), nullable=True, comment='是否投标（是/否）')
+    is_tender_submitted = Column(String(2), nullable=True, comment='是否投标（是/否/待定）')
     non_tender_reason = Column(String(200), nullable=True, comment='未投原因')
     tender_document_fee = Column(DECIMAL(precision=10, scale=2), nullable=True, comment='标书款（元）')
     has_tender_invoice = Column(String(2), nullable=True, comment='标书款发票（是/否）')

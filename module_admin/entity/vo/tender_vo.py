@@ -55,7 +55,7 @@ class TenderModel(BaseModel):
     shortlisted_countries: Optional[Union[str, int]] = Field(None, description='入围家数')
     budget_amount: Optional[float] = Field(None, description='预算金额（元）')
     bid_opening_date: Optional[str] = Field(None, description='开标日期（YYYY-MM-DD）')
-    is_tender_submitted: Optional[str] = Field(None, description='是否投标（是/否）', max_length=20)
+    is_tender_submitted: Optional[str] = Field(None, description='是否投标（是/否/待定）', max_length=20)
     non_tender_reason: Optional[str] = Field(None, description='未投原因', max_length=200)
     tender_document_fee: Optional[float] = Field(None, description='标书款（元）')
     has_tender_invoice: Optional[str] = Field(None, description='标书款发票（是/否）', max_length=20)
@@ -82,13 +82,14 @@ class TenderPageQueryModel(PageQueryModel):
     customer_name: Optional[str] = Field(None, description='客户名称')
     project_name: Optional[str] = Field(None, description='项目名称')
     tender_leader: Optional[str] = Field(None, description='投标负责人')
-    is_tender_submitted: Optional[str] = Field(None, description='是否投标')
+    tender_agency: Optional[str] = Field(None, description='招标机构')
+    is_tender_submitted: Optional[str] = Field(None, description='是否投标（是/否/待定）')
     bid_result: Optional[str] = Field(None, description='中标结果')
     begin_time: Optional[str] = Field(None, description='开始时间（YYYY-MM-DD）')
     end_time: Optional[str] = Field(None, description='结束时间（YYYY-MM-DD）')
     bid_opening_date_start: Optional[str] = Field(None, description='开标日期开始（YYYY-MM-DD）')
     bid_opening_date_end: Optional[str] = Field(None, description='开标日期结束（YYYY-MM-DD）')
-    order_direction: Optional[str] = Field('asc', description='排序方向（asc/desc）')
+    order_direction: Optional[str] = Field('desc', description='排序方向（asc/desc）')
 
 # 新增/编辑/删除模型
 class AddTenderModel(TenderModel):
