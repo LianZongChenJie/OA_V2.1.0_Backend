@@ -6,7 +6,7 @@ from fastapi import Request
 from common.vo import PageModel, CrudResponseModel
 from exceptions.exception import ServiceException
 from module_admin.dao.basic_adm_dao import BasicAdmDao
-from module_admin.entity.vo.basic_adm_vo import BasicAdmPageQueryModel, OaBasicAdmModel, EditBasicAdmModel, DeleteBasicAdmModel
+from module_admin.entity.vo.basic_adm_vo import BasicAdmPageQueryModel, OaBasicAdmModel, DeleteBasicAdmModel, SetBasicAdmModel
 from utils.common_util import CamelCaseUtil
 
 
@@ -66,10 +66,10 @@ class BasicAdmService:
     @classmethod
     async def add_basic_adm_service(cls, request: Request, query_db: AsyncSession, basic_adm_model: OaBasicAdmModel) -> CrudResponseModel:
         try:
-            # 去除标题前后空格
-            if basic_adm_model.title:
-                basic_adm_model.title = basic_adm_model.title.strip()
-            
+            # 每条常规数据都必须归属某个数据类型（对应页面上的分类 tab）
+            if not basic_adm_model.types:
+                raise ServiceException(message='新增行政数据失败，数据类型不能为空')
+
             if not await cls.check_basic_adm_title_unique_services(query_db, basic_adm_model):
                 raise ServiceException(message=f'新增行政数据名称失败，{basic_adm_model.title}已存在')
 
@@ -86,10 +86,6 @@ class BasicAdmService:
     @classmethod
     async def update_basic_adm_service(cls, request: Request, query_db: AsyncSession, basic_adm_model: OaBasicAdmModel) -> CrudResponseModel:
         try:
-            # 去除标题前后空格
-            if basic_adm_model.title:
-                basic_adm_model.title = basic_adm_model.title.strip()
-            
             if not await cls.check_basic_adm_title_unique_services(query_db, basic_adm_model):
                 raise ServiceException(message=f'修改行政数据名称失败，{basic_adm_model.title}已存在')
 
@@ -121,25 +117,21 @@ class BasicAdmService:
             raise ServiceException(message='传入行政模块常规数据 id 为空')
 
     @classmethod
-    async def set_basic_adm_status_services(cls, request: Request, query_db: AsyncSession, page_object: EditBasicAdmModel) -> CrudResponseModel:
+    async def set_basic_adm_status_services(cls, request: Request, query_db: AsyncSession, page_object: SetBasicAdmModel) -> CrudResponseModel:
         basic_adm_info = await cls.basic_adm_detail_services(query_db, page_object.id)
 
-        if basic_adm_info.id:
-            try:
-                update_time = int(datetime.now().timestamp())
-
-                if page_object.status == 0:
-                    await BasicAdmDao.change_status_basic_adm(query_db, page_object)
-                elif page_object.status == 1:
-                    await BasicAdmDao.change_status_basic_adm(query_db, page_object)
-
-                await query_db.commit()
-                return CrudResponseModel(is_success=True, message='操作成功')
-            except Exception as e:
-                await query_db.rollback()
-                raise e
-        else:
+        # 已删除的数据不允许再变更状态
+        if basic_adm_info.id is None or basic_adm_info.status == -1:
             raise ServiceException(message='行政模块常规数据不存在')
+
+        try:
+            update_time = int(datetime.now().timestamp())
+            await BasicAdmDao.change_status_basic_adm(query_db, page_object.id, page_object.status, update_time)
+            await query_db.commit()
+            return CrudResponseModel(is_success=True, message='操作成功')
+        except Exception as e:
+            await query_db.rollback()
+            raise e
 
     @classmethod
     async def basic_adm_detail_services(cls, query_db: AsyncSession, basic_adm_id: int) -> OaBasicAdmModel:

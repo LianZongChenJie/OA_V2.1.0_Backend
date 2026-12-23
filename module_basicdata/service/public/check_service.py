@@ -1,12 +1,16 @@
 import json
+from datetime import datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from common.vo import CrudResponseModel
 from exceptions.exception import ServiceException
 from module_admin.dao.dept_dao import DeptDao
 from module_admin.dao.post_dao import PostDao
+from module_admin.dao.entry_apply_dao import EntryApplyDao
 from module_admin.dao.user_dao import UserDao
 from module_administrative.service.message_service import MessageService
+from module_basicdata.check_after.check_after import CheckAfter
 from module_basicdata.dao.public.check_dao import CheckDao
 from module_basicdata.dao.public.flow_cate_dao import FlowCateDao
 from module_basicdata.dao.public.flow_dao import OaFlowDao
@@ -14,17 +18,13 @@ from module_basicdata.dao.public.flow_step_dao import OaFlowStepDao
 from module_basicdata.entity.do.public.flow_step_do import OaFlowStep
 from module_basicdata.entity.vo.public.flow_step_vo import OaFlowStepBaseModel
 from module_basicdata.entity.vo.public.flow_vo import OaFlowCheckBaseModel
-from common.vo import CrudResponseModel
-from datetime import datetime
-
 from module_personnel.dao.file_dao import FileDAO
 from module_personnel.dao.flow_record_dao import FlowRecordDao
 from module_personnel.entity.vo.flow_record_vo import OaFlowRecordBaseModel
 from utils.camel_converter import ModelConverter
-from utils.timeformat import format_timestamp, format_date
-from module_basicdata.check_after.check_after import CheckAfter
-
 from utils.log_util import logger
+from utils.timeformat import format_timestamp, format_date
+
 
 class CheckService:
 
@@ -38,18 +38,19 @@ class CheckService:
             "check_uids": check_uids,
             "action_id": action_id
         }
-        sql = 'update %s set check_step_sort = :check_step_sort,check_status=:check_status,check_history_uids=:check_history_uids,check_uids=:check_uids where id = :action_id' % ('oa_'+ check_table)
+        sql = 'update %s set check_step_sort = :check_step_sort,check_status=:check_status,check_history_uids=:check_history_uids,check_uids=:check_uids where id = :action_id' % (
+                'oa_' + check_table)
         # 更新表审核信息
         result = await CheckDao.execute_update_sql(db, sql, update_dict)
         return result
 
     @classmethod
-    async def get_check_table_detail(cls, db: AsyncSession, check_table: str, action_id : int) -> dict:
+    async def get_check_table_detail(cls, db: AsyncSession, check_table: str, action_id: int) -> dict:
         """
         获取审核表详情
         """
-        sql = 'select * from %s where id=:id' % ('oa_'+ check_table)
-        result = await CheckDao.execute_row_sql(db, sql, {'id':action_id})
+        sql = 'select * from %s where id=:id' % ('oa_' + check_table)
+        result = await CheckDao.execute_row_sql(db, sql, {'id': action_id})
         return result
 
     @classmethod
@@ -75,15 +76,16 @@ class CheckService:
         check_status = 0
 
         # 审核内容详情
-        sql = 'select * from %s where id = :id' % ('oa_'+ check_table)
-        detail = await CheckDao.execute_row_sql(db, sql, {'id':action_id})
+        sql = 'select * from %s where id = :id' % ('oa_' + check_table)
+        detail = await CheckDao.execute_row_sql(db, sql, {'id': action_id})
         check_step_sort = int(detail['check_step_sort'])
         old_check_step_sort = check_step_sort
         if not detail:
             return CrudResponseModel(is_success=False, message='审核内容详情为空')
 
         # 当前节点审核详情
-        step = await OaFlowStepDao.get_step_by_action_id_flow_id(db, action_id, detail['check_flow_id'], detail['check_step_sort'])
+        step = await OaFlowStepDao.get_step_by_action_id_flow_id(db, action_id, detail['check_flow_id'],
+                                                                 detail['check_step_sort'])
         if not step:
             return CrudResponseModel(is_success=True, message='审核已结束')
         step_id = step.id
@@ -98,10 +100,10 @@ class CheckService:
                     next_step = detail['check_step'] + 1
                     new_step = OaFlowStep(
                         action_id=action_id,
-                        sort = next_step,
-                        flow_id = detail['check_flow_id'],
-                        check_uid = user_id,
-                        create_time = datetime.now().timestamp()
+                        sort=next_step,
+                        flow_id=detail['check_flow_id'],
+                        check_uid=user_id,
+                        create_time=datetime.now().timestamp()
                     )
                     # 更新当前节点审核人
                     await OaFlowStepDao.add(db, new_step)
@@ -115,22 +117,30 @@ class CheckService:
                     await CheckAfter.check_after(db, detail['id'], check_table)
             else:
                 # 查询当前步骤审批记录
-                check_count = await FlowRecordDao.get_count_by_action_id_flow_id_step_id(db, action_id, detail['check_flow_id'], step_id)
+                check_count = await FlowRecordDao.get_count_by_action_id_flow_id_step_id(db, action_id,
+                                                                                         detail['check_flow_id'],
+                                                                                         step_id)
                 flow_count = step.check_uids.split(',').__len__()
                 check_status = 1
                 check_uids = detail['check_uids'] + ',' + str(user_id)
 
-                if ((check_count + 1) <= flow_count and step.check_types ==1) or step.check_types == 2:
+                if ((check_count + 1) <= flow_count and step.check_types == 1) or step.check_types == 2:
                     # 会签
                     if step.check_types == 1:
                         # 判断用户是否已经审批过此流程
-                        review_count = await FlowRecordDao.get_count_by_action_id_flow_id_user_id_step_id(db, action_id, detail['check_flow_id'], user_id, step_id)
+                        review_count = await FlowRecordDao.get_count_by_action_id_flow_id_user_id_step_id(db, action_id,
+                                                                                                          detail[
+                                                                                                              'check_flow_id'],
+                                                                                                          user_id,
+                                                                                                          step_id)
 
                         if review_count > 0:
                             raise ServiceException(message='您已经审批过此流程')
                     if (check_count + 1) == flow_count or step.check_types == 2:
                         # 本步骤通过后，判断是否存在下一步审核
-                        next_step = await OaFlowStepDao.get_step_by_action_id_flow_id(db, action_id, detail['check_flow_id'], detail['check_step_sort'] + 1)
+                        next_step = await OaFlowStepDao.get_step_by_action_id_flow_id(db, action_id,
+                                                                                      detail['check_flow_id'],
+                                                                                      detail['check_step_sort'] + 1)
                         if next_step:
                             # 存在下一步审核
                             if next_step.check_role == 1:
@@ -144,7 +154,7 @@ class CheckService:
                                 else:
                                     check_uids = await DeptDao.get_dept_manages(db, detail['admin_id'], True)
                             elif next_step.check_role == 3:
-                                uids = await UserDao.get_user_by_post_id(db,next_step.check_position_id)
+                                uids = await UserDao.get_user_by_post_id(db, next_step.check_position_id)
                                 check_uids = ','.join(str(uid) for uid in uids)
                             else:
                                 check_uids = next_step.check_uids
@@ -166,7 +176,8 @@ class CheckService:
             else:
                 check_history_uids = detail['check_history_uids'] + ',' + str(user_id)
             # 更新审核状态
-            result = await cls.update_table_check(db, check_table, action_id, check_step_sort,check_uids, check_status, check_history_uids)
+            result = await cls.update_table_check(db, check_table, action_id, check_step_sort, check_uids, check_status,
+                                                  check_history_uids)
             if result:
                 record = OaFlowRecordBaseModel()
                 record.action_id = action_id
@@ -200,7 +211,8 @@ class CheckService:
                     if check_status == 2:
                         data.pop('check_uids')
                         data['user_id'] = detail['admin_id']
-                        data['copy_uids'] = [int(uid) for uid in detail['check_copy_uids'].split(',')] if detail['check_copy_uids'] else []
+                        data['copy_uids'] = [int(uid) for uid in detail['check_copy_uids'].split(',')] if detail[
+                            'check_copy_uids'] else []
                         data['is_end'] = True
                         data['check_status'] = 2
                         template_params = {}
@@ -218,11 +230,11 @@ class CheckService:
 
                     await MessageService.send_template_message(db, template_id, data, template_params)
 
-                return CrudResponseModel(is_success=True, data={'subject':subject, 'step':step}, message='审核成功')
+                return CrudResponseModel(is_success=True, data={'subject': subject, 'step': step}, message='审核成功')
             else:
                 return CrudResponseModel(is_success=False, message='审核失败')
         # 审核拒绝
-        elif query_model.check_status==2:
+        elif query_model.check_status == 2:
             check_uids = detail['check_uids'].split(',')
             if str(user_id) not in check_uids:
                 return CrudResponseModel(is_success=False, message="您没有权限审核此审批")
@@ -233,12 +245,14 @@ class CheckService:
             if not detail['check_history_uids']:
                 check_history_uids = user_id
             else:
-                check_history_uids = detail['check_history_uids']+ ','+ str(user_id)
+                check_history_uids = detail['check_history_uids'] + ',' + str(user_id)
             check_uids = ''
 
             # 可回退审核退回操作
             if step.check_role == 5:
-                prev_step = await OaFlowStepDao.get_step_by_action_id_flow_id_sort(db, action_id, detail['check_flow_id'], (detail['check_step_sort']-1))
+                prev_step = await OaFlowStepDao.get_step_by_action_id_flow_id_sort(db, action_id,
+                                                                                   detail['check_flow_id'],
+                                                                                   (detail['check_step_sort'] - 1))
                 if prev_step:
                     check_step_sort = prev_step.sort
                     check_uids = prev_step.check_uids
@@ -281,7 +295,8 @@ class CheckService:
                 if check_status == 2:
                     data.pop('check_uids')
                     data['user_id'] = detail['admin_id']
-                    data['copy_uids'] = [int(uid) for uid in detail['check_copy_uids'].split(',')] if detail['check_copy_uids'] else []
+                    data['copy_uids'] = [int(uid) for uid in detail['check_copy_uids'].split(',')] if detail[
+                        'check_copy_uids'] else []
                     data['is_end'] = True
                     data['check_status'] = 2
                     template_params = {}
@@ -292,7 +307,8 @@ class CheckService:
                 if check_status == 3:
                     data.pop('check_uids')
                     data['user_id'] = detail['admin_id']
-                    data['copy_uids'] = [int(uid) for uid in detail['check_copy_uids'].split(',')] if detail['check_copy_uids'] else []
+                    data['copy_uids'] = [int(uid) for uid in detail['check_copy_uids'].split(',')] if detail[
+                        'check_copy_uids'] else []
                     data['is_end'] = True
                     data['check_status'] = 3
                     template_params = {}
@@ -308,7 +324,7 @@ class CheckService:
                 return CrudResponseModel(is_success=False, message='操作失败！')
 
         # 撤回审核
-        elif query_model.check_status==3:
+        elif query_model.check_status == 3:
             if detail['admin_id'] != user_id:
                 return CrudResponseModel(is_success=False, message='您没有权限撤回此审批')
             # 审核撤回数据库操作
@@ -338,7 +354,7 @@ class CheckService:
             else:
                 return CrudResponseModel(is_success=False, message='操作失败！')
         # 审核反确认，数据会带待提交状态
-        elif query_model.check_status==4:
+        elif query_model.check_status == 4:
             check_status = 0
             check_uids = ''
             check_step_sort = 0
@@ -396,13 +412,14 @@ class CheckService:
                     flow_step['check_role'] = str(flow_step.get('check_role') or 0)
                     flow_step['check_position_id'] = int(flow_step.get('check_position_id') or 0)
                 for flow_step in step_list:
-                    flow_step['check_position']= ''
+                    flow_step['check_position'] = ''
                     if flow_step['check_role'] == '1':
                         flow_step['check_uids'] = await DeptDao.get_dept_manages(db, user_id)
                     if flow_step['check_role'] == '2':
                         flow_step['check_uids'] = await DeptDao.get_dept_manages(db, user_id, True)
                     if flow_step['check_role'] == '3':
-                        flow_step['check_position'] = (await PostDao.get_post_by_id(db, flow_step['check_position_id'])).post_name
+                        flow_step['check_position'] = (
+                            await PostDao.get_post_by_id(db, flow_step['check_position_id'])).post_name
                         flow_step['check_uids'] = await UserDao.get_user_by_post_id(db, flow_step['check_position_id'])
                         if flow_step['check_uids']:
                             flow_step['check_uids'] = ','.join(str(uid) for uid in flow_step['check_uids'])
@@ -493,7 +510,16 @@ class CheckService:
             for flow_step in flow_steps:
                 check_uids = []
                 if flow_step['check_role'] == '1':
-                    check_uid = await cls.resolve_dept_leader(db, detail, user_id)
+                    if query_model.flow_id == 15:
+                        # 根据业务id查询入职申请的入职部门，再根据部门获取部门负责人userId作为check_uid
+                        apply_info = await EntryApplyDao.get_info_by_id(db, query_model.action_id)
+                        entry_did = apply_info.entry_did
+                        # 根据部门id获取部门负责人userId
+                        dept = await DeptDao.get_dept_by_id(db, entry_did)
+                        check_uid = dept.leader_id
+                    else:
+                        check_uid = await cls.resolve_dept_leader(db, detail, user_id)
+
                     if check_uid:
                         check_uids.extend(check_uid.split(','))
                     check_uids = [x for x in check_uids if x != '0']
@@ -539,7 +565,7 @@ class CheckService:
                 st.flow_name = flow_name
                 st.check_position_id = check_position_id
                 st.check_role = int(flow_step['check_role'])
-                st.check_uids = ','.join([str(uid)for uid in check_uids])
+                st.check_uids = ','.join([str(uid) for uid in check_uids])
                 st.create_time = int(datetime.now().timestamp())
                 st.sort = sort
                 st.check_types = flow_step['check_types']
@@ -553,11 +579,11 @@ class CheckService:
             if result:
                 # await FlowRecordDao.add(db, record)
 
-                #发送消息通知
+                # 发送消息通知
                 if step[0].check_uids == '' or step[0].check_uids is None:
                     raise ServiceException(message='流程配置错误，没有对应审核人')
                 check_uids = [int(uid) for uid in step[0].check_uids.split(',')]
-                data = {'check_uids': check_uids, 'file_ids':record.check_files, 'action_id':query_model.action_id}
+                data = {'check_uids': check_uids, 'file_ids': record.check_files, 'action_id': query_model.action_id}
                 template_params = {}
                 template_params['from_user'] = ','.join(await UserDao.get_nick_name_by_user_id(db, [user_id]))
                 template_params['create_time'] = ''
@@ -572,7 +598,7 @@ class CheckService:
                     "action_id": query_model.action_id
                 }
                 sql = 'update %s set check_flow_id = :check_flow_id,check_step_sort=:check_step_sort,check_status=:check_status,check_uids=:check_uids, check_copy_uids=:check_copy_uids where id = :action_id' % (
-                            'oa_' + flow_cate['check_table'])
+                        'oa_' + flow_cate['check_table'])
                 # 更新表审核信息
                 await CheckDao.execute_update_sql(db, sql, update_dict)
 
@@ -612,7 +638,8 @@ class CheckService:
                     "check_copy_uids": query_model.check_copy_uids,
                     "action_id": query_model.action_id
                 }
-                sql = 'update %s set check_flow_id = :check_flow_id,check_step_sort=:check_step_sort,check_status=:check_status,check_uids=:check_uids, check_copy_uids=:check_copy_uids where id = :action_id' % ('oa_'+ flow_cate['check_table'])
+                sql = 'update %s set check_flow_id = :check_flow_id,check_step_sort=:check_step_sort,check_status=:check_status,check_uids=:check_uids, check_copy_uids=:check_copy_uids where id = :action_id' % (
+                        'oa_' + flow_cate['check_table'])
                 await CheckDao.execute_update_sql(db, sql, update_dict)
 
             return CrudResponseModel(is_success=True, message='提交审核成功')
@@ -620,7 +647,8 @@ class CheckService:
             raise ServiceException(message='操作失败')
 
     @classmethod
-    async def get_flow_nodes(cls, db: AsyncSession, action_id : int, flow_id: int, dept_id : int, user_id: int) -> list[dict]:
+    async def get_flow_nodes(cls, db: AsyncSession, action_id: int, flow_id: int, dept_id: int, user_id: int) -> list[
+        dict]:
         """
         获取审核节点
         :param db:
@@ -655,9 +683,8 @@ class CheckService:
             detail['admin_name'] = await UserDao.get_user_name_by_user_id(db, [detail['admin_id']])
             detail['nick_name'] = await UserDao.get_nick_name_by_user_id(db, [detail['admin_id']])
 
-
             # 当前审批人
-            is_checker= 0
+            is_checker = 0
             if user_id in detail['check_uids'].split(','):
                 is_checker = 1
             detail['is_checker'] = is_checker
@@ -717,7 +744,8 @@ class CheckService:
                         user_info['check_time'] = 0
                         user_info['content'] = ''
                         user_info['check_status'] = 0
-                        steps = await FlowRecordDao.get_flow_record_by_check_uid_step_id(db, user_info['user_id'], flow_id)
+                        steps = await FlowRecordDao.get_flow_record_by_check_uid_step_id(db, user_info['user_id'],
+                                                                                         flow_id)
                         if steps is not None and len(steps) > 0:
                             checked = steps[0]['OaFlowRecord'].to_dict()
                             user_info['check_time'] = format_timestamp(checked['check_time'])
@@ -733,12 +761,13 @@ class CheckService:
                         check = dict(check)
                         check.update(check['OaFlowRecord'].to_dict())
                         check.pop('OaFlowRecord')
-                        if check['step_id'] ==node['id']:
+                        if check['step_id'] == node['id']:
                             check_list.append(check)
                     node['check_list'] = check_list
                 detail['nodes'] = node_list
                 # 当前审核节点
-                step = await OaFlowStepDao.get_step_by_action_id_flow_id_sort(db,action_id, flow_id, detail['check_step_sort'])
+                step = await OaFlowStepDao.get_step_by_action_id_flow_id_sort(db, action_id, flow_id,
+                                                                              detail['check_step_sort'])
                 if step:
                     step = step.to_dict()
                 detail['step'] = step
@@ -754,9 +783,9 @@ class CheckService:
         :return:
         """
         if user_id != 1:
-            return CrudResponseModel(is_success=False,message="您没有操作此功能权限，请使用管理员账号操作！")
+            return CrudResponseModel(is_success=False, message="您没有操作此功能权限，请使用管理员账号操作！")
         if query_model.check_status != 1:
-            return CrudResponseModel(is_success=False,message="提交审核状态不支持此功能")
+            return CrudResponseModel(is_success=False, message="提交审核状态不支持此功能")
         flow = await OaFlowDao.get_flow_detail(db, query_model.flow_id)
         if not flow:
             raise ServiceException(message='审批流程不存在')
@@ -898,7 +927,3 @@ class CheckService:
             return CrudResponseModel(is_success=True, data={'subject': subject, 'step': step}, message='条部审批成功！')
         else:
             raise ServiceException(message='跳审批失败')
-
-
-
-

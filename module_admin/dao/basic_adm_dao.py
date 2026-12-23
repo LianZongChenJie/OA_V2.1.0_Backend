@@ -60,8 +60,10 @@ class BasicAdmDao:
         return result.scalars().first()
 
     @classmethod
-    async def change_status_basic_adm(cls, db: AsyncSession, model: OaBasicAdmModel):
-        result = await db.execute(update(OaBasicAdm).values(status=model.status).where(OaBasicAdm.id == model.id))
+    async def change_status_basic_adm(cls, db: AsyncSession, id: int, status: int, update_time: int):
+        result = await db.execute(
+            update(OaBasicAdm).values(status=status, update_time=update_time).where(OaBasicAdm.id == id)
+        )
         await db.commit()
         return result.rowcount
 

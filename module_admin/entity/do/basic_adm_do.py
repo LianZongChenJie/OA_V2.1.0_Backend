@@ -12,7 +12,7 @@ class OaBasicAdm(Base):
     id = Column(Integer, primary_key=True, autoincrement=True, comment='ID')
 
     # 基本信息
-    types = Column(String(100), nullable=False, default='', comment='数据类型:1 车辆费用类型，2')
+    types = Column(String(100), nullable=False, default='', comment='数据类型:1 车辆费用类型,2 工作计划类型,3 会议需求类型')
     title = Column(String(100), nullable=False, default='', comment='名称')
 
     # 状态
