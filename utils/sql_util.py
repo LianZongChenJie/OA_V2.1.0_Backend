@@ -1,4 +1,5 @@
 import json
+import re
 from datetime import date, datetime, time
 from decimal import Decimal, InvalidOperation
 from numbers import Number
@@ -565,22 +566,75 @@ def _sa_type_category(sa_type) -> str:
 
 
 def _current_time_value(column):
-    """按字段实际类型生成当前时间值"""
+    """按字段实际类型生成当前时间值（时间部分精确到秒，不带毫秒）"""
     category = _SCHEMA_TYPE_CACHE.get(column.table.name, {}).get(column.name)
     if not category:
         category = _sa_type_category(column.type)
     if category == 'datetime':
-        return datetime.now()
+        return datetime.now().replace(microsecond=0)
     if category == 'date':
         return date.today()
     if category == 'time':
-        return datetime.now().time()
+        return datetime.now().replace(microsecond=0).time()
     if category == 'numeric':
         return Decimal(str(int(datetime.now().timestamp())))
     if category == 'str':
         return datetime.now().strftime('%Y-%m-%d %H:%M:%S')
     # 默认按 Unix 秒级时间戳处理
     return int(datetime.now().timestamp())
+
+
+# 审计时间字段，写库时统一去掉毫秒，只保留到秒
+_AUDIT_TIME_COLUMNS = ('create_time', 'update_time')
+
+# 带毫秒的日期时间字符串，如 2026-12-22 10:30:45.123456
+_AUDIT_SECOND_PATTERN = re.compile(r'^(\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2})\.\d+$')
+
+
+def _truncate_audit_value(value):
+    """审计时间值去掉毫秒，只保留到秒"""
+    if isinstance(value, datetime):
+        return value.replace(microsecond=0)
+    if isinstance(value, str):
+        match = _AUDIT_SECOND_PATTERN.match(value.strip())
+        if match:
+            return match.group(1)
+    return value
+
+
+def _truncate_dict_audit(parameters) -> None:
+    """按列名传参的字典中，审计时间字段去掉毫秒"""
+    if not isinstance(parameters, dict):
+        return
+    for column_name in _AUDIT_TIME_COLUMNS:
+        if column_name not in parameters:
+            continue
+        value = parameters[column_name]
+        truncated = _truncate_audit_value(value)
+        if truncated is not value:
+            parameters[column_name] = truncated
+
+
+def _truncate_statement_audit(clauseelement, table):
+    """Core insert/update 的 values() 中，审计时间字段去掉毫秒"""
+    values = getattr(clauseelement, '_values', None)
+    if not values:
+        return clauseelement
+    truncated_values = {}
+    for key, existing in values.items():
+        column_name = getattr(key, 'name', key if isinstance(key, str) else None)
+        if column_name not in _AUDIT_TIME_COLUMNS or table.columns.get(column_name) is None:
+            continue
+        value = getattr(existing, 'value', existing)
+        truncated = _truncate_audit_value(value)
+        if truncated is not value:
+            truncated_values[key] = truncated
+    if not truncated_values:
+        return clauseelement
+    try:
+        return clauseelement.values(truncated_values)
+    except Exception:
+        return clauseelement
 
 
 def _fill_dict_audit(table, parameters, column_name: str) -> None:
@@ -601,6 +655,9 @@ def _fill_statement_audit(clauseelement, table, column_name: str):
     if column is None or not values:
         return clauseelement
     existing = values.get(column)
+    if existing is None:
+        # _values 的键可能是列对象，也可能是列名字符串
+        existing = values.get(column_name)
     existing_value = getattr(existing, 'value', existing)
     if existing is not None and not _is_unset_audit_value(existing_value):
         return clauseelement
@@ -613,15 +670,19 @@ def _fill_statement_audit(clauseelement, table, column_name: str):
 def fill_audit_time_fields(clauseelement, table, multiparams, params):
     """
     自动补齐审计时间字段：
-    Insert 补 create_time，Update 补 update_time
+    Insert 补 create_time，Update 补 update_time；
+    并统一去掉毫秒，只保留到秒
     """
     column_name = 'create_time' if isinstance(clauseelement, Insert) else 'update_time'
     if table.columns.get(column_name) is None:
         return clauseelement
     clauseelement = _fill_statement_audit(clauseelement, table, column_name)
+    clauseelement = _truncate_statement_audit(clauseelement, table)
     for parameter in multiparams or ():
         _fill_dict_audit(table, parameter, column_name)
+        _truncate_dict_audit(parameter)
     _fill_dict_audit(table, params, column_name)
+    _truncate_dict_audit(params)
     return clauseelement
 
 
