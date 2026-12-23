@@ -1,4 +1,3 @@
-from module_admin.entity.do.supplier_do import OaSupplier
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, update, desc
 from sqlalchemy.orm import aliased
@@ -79,17 +78,17 @@ class TicketDao:
                          user_id: int, is_admin: bool = False):
         """构建列表/导出共用的查询语句"""
         # 构建基础查询
-        supplier = aliased(OaSupplier, name='supplier')
+        customer = aliased(OaCustomer, name='customer')
         admin = aliased(SysUser, name='admin')
         dept = aliased(SysDept, name='dept')
         check = aliased(SysUser, name='check')
         query = (select(OaTicket,
-                       supplier.title.label('customer_name'),
+                       customer.name.label('customer_name'),
                        admin.nick_name.label('admin_name'),
                        dept.dept_name.label('dept_name'),
                        group_concat(check.nick_name).label('check_name'),
                        )
-                 .join(supplier, supplier.id == OaTicket.supplier_id, isouter=True)
+                 .join(customer, customer.id == OaTicket.supplier_id, isouter=True)
                  .join(admin, admin.user_id == OaTicket.admin_id, isouter=True)
                  .join(dept, dept.dept_id == OaTicket.did, isouter=True)
                  .join(check, find_in_set(check.user_id, OaTicket.check_uids), isouter=True)
@@ -97,7 +96,7 @@ class TicketDao:
 
         # 应用所有条件
         conditions = cls.build_conditions(query_object, data_scope_sql, user_id, is_admin)
-        query = query.where(*conditions).group_by(OaTicket.id, supplier.id, admin.user_id, dept.dept_id)
+        query = query.where(*conditions).group_by(OaTicket.id, customer.id, admin.user_id, dept.dept_id)
 
         # 排序
         return query.order_by(desc(OaTicket.create_time))
@@ -173,17 +172,17 @@ class TicketDao:
 
     @classmethod
     async def get_info_by_id(cls, db: AsyncSession, id: int):
-        supplier = aliased(OaSupplier, name='supplier')
+        customer = aliased(OaCustomer, name='customer')
         admin = aliased(SysUser, name='admin')
         dept = aliased(SysDept, name='dept')
         check = aliased(SysUser, name='check')
         query = (select(OaTicket,
-                        supplier.title.label('customer_name'),
+                        customer.name.label('customer_name'),
                         admin.user_name.label('admin_name'),
                         dept.dept_name.label('dept_name'),
                         check.user_name.label('check_name'),
                         )
-                 .join(supplier, supplier.id == OaTicket.supplier_id, isouter=True)
+                 .join(customer, customer.id == OaTicket.supplier_id, isouter=True)
                  .join(admin, admin.user_id == OaTicket.admin_id, isouter=True)
                  .join(dept, dept.dept_id == OaTicket.did, isouter=True)
                  .join(check, find_in_set(check.user_id, OaTicket.check_uids), isouter=True)
@@ -346,7 +345,7 @@ class TicketDao:
                        SysUser.nick_name.label('admin_name'),
                        )
                  .join(OaTicket, OaTicket.id == OaTicketPayment.ticket_id, isouter=True)
-                 .join(OaCustomer, OaCustomer.id == OaTicket.invoice_subject, isouter=True)
+                 .join(OaCustomer, OaCustomer.id == OaTicket.supplier_id, isouter=True)
                  .join(SysDept, SysDept.dept_id == OaTicket.did, isouter=True)
                  .join(SysUser, SysUser.user_id == OaTicket.admin_id, isouter=True)
                  .where(

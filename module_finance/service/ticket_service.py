@@ -59,6 +59,9 @@ class TicketService:
         row = dict(row)
         row.update(row['OaTicket'].to_dict())
         row.pop('OaTicket')
+        # 开票主体（前端 supplierId）实际存的是客户管理中的客户ID，对外统一按客户返回
+        if row.get('supplier_id'):
+            row['customer_id'] = row['supplier_id']
         if row.get('check_name') is not None:
             row['check_name'] = row['check_name'].strip(',')
             row['check_name'] = row['check_name'].replace(',,', ',')
@@ -149,6 +152,9 @@ class TicketService:
             info.pop('OaTicket')
             detail = {}
             detail.update(info)
+            # 开票主体（前端 supplierId）实际存的是客户管理中的客户ID，对外统一按客户返回
+            if detail.get('supplier_id'):
+                detail['customer_id'] = detail['supplier_id']
             detail['records'] = records
             if info['file_ids'] != '' and info['file_ids'] is not None:
                 file_ids = info['file_ids'].split(',')
