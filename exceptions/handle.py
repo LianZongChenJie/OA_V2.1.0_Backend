@@ -1,5 +1,5 @@
 from fastapi import FastAPI, Request, Response
-from fastapi.exceptions import HTTPException
+from fastapi.exceptions import HTTPException, RequestValidationError
 from pydantic_validation_decorator import FieldValidationError
 
 from exceptions.exception import (
@@ -12,6 +12,30 @@ from exceptions.exception import (
 )
 from utils.log_util import logger
 from utils.response_util import JSONResponse, ResponseUtil, jsonable_encoder
+
+# 请求参数校验异常中需要忽略的参数位置前缀
+VALIDATION_LOC_PREFIXES = {'body', 'query', 'path', 'header', 'cookie'}
+
+
+def build_validation_message(exc: RequestValidationError) -> str:
+    """
+    将请求参数校验异常转换为统一的提示信息
+
+    :param exc: 请求参数校验异常
+    :return: 提示信息
+    """
+    messages = []
+    for error in exc.errors():
+        loc = [str(item) for item in error.get('loc', ()) if item not in VALIDATION_LOC_PREFIXES]
+        field_name = '.'.join(loc)
+        msg = str(error.get('msg', '')).removeprefix('Value error, ').strip()
+        if error.get('type') == 'missing':
+            msg = '不能为空'
+        elif not msg:
+            msg = '参数不合法'
+        messages.append(f'{field_name} {msg}'.strip() if field_name else msg)
+
+    return '；'.join(messages) or '请求参数校验失败'
 
 
 def handle_exception(app: FastAPI) -> None:
@@ -40,6 +64,13 @@ def handle_exception(app: FastAPI) -> None:
     async def field_validation_error_handler(request: Request, exc: FieldValidationError) -> Response:
         logger.warning(exc.message)
         return ResponseUtil.failure(msg=exc.message)
+
+    # 请求参数检验异常（请求体、路径参数、查询参数）
+    @app.exception_handler(RequestValidationError)
+    async def request_validation_exception_handler(request: Request, exc: RequestValidationError) -> Response:
+        msg = build_validation_message(exc)
+        logger.warning(msg)
+        return ResponseUtil.failure(msg=msg)
 
     # 自定义权限检验异常
     @app.exception_handler(PermissionException)
