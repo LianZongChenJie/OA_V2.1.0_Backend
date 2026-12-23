@@ -1,3 +1,4 @@
+import re
 from copy import deepcopy
 from datetime import date, datetime
 from typing import Any
@@ -170,3 +171,98 @@ class TimeFormatUtil:
             format_time_list.append(format_item)
 
         return format_time_list
+
+
+# 通用时间格式化占位符（区分大小写：MM 表示月份、mm 表示分钟）
+TIME_FORMAT_TOKEN_MAP = {
+    'YYYY': '%Y',
+    'YY': '%y',
+    'MM': '%m',
+    'DD': '%d',
+    'HH': '%H',
+    'mm': '%M',
+    'ss': '%S',
+}
+# 按长度降序匹配占位符，避免 YYYY 被 YY 截断
+TIME_FORMAT_TOKEN_PATTERN = re.compile('|'.join(sorted(TIME_FORMAT_TOKEN_MAP, key=len, reverse=True)))
+# 时间格式化串中允许出现的分隔符：- / . _ : 空格
+TIME_FORMAT_SEPARATOR_PATTERN = re.compile(r'[-/._: ]')
+TIME_FORMAT_ERROR_MESSAGE = (
+    '文号规则编码必须为时间格式，支持 YYYY、YY、MM、DD、HH、mm、ss 及 - / . _ : 空格 分隔符'
+)
+
+DOC_NUM_RULE_DEFAULT_FORMAT = 'prefix+code+start_no'
+DOC_NUM_RULE_DYNAMIC_FIELDS = ('prefix', 'code', 'start_no')
+DOC_NUM_RULE_FORMAT_ERROR_MESSAGE = (
+    '文号规则格式必须使用 + 分隔，且 prefix、code、start_no 各出现一次'
+)
+
+
+def normalize_doc_num_rule_format(rule_format: str | None) -> str:
+    """
+    校验并规范化文号规则格式，动态字段必须是 + 分隔的完整段
+
+    :param rule_format: 文号规则格式，默认 prefix+code+start_no
+    :return: 规范化后的文号规则格式
+    """
+    normalized_format = (rule_format or DOC_NUM_RULE_DEFAULT_FORMAT).strip()
+    rule_parts = [part.strip() for part in normalized_format.split('+')]
+    if any(not part for part in rule_parts) or any(
+            rule_parts.count(field) != 1 for field in DOC_NUM_RULE_DYNAMIC_FIELDS
+    ):
+        raise ValueError(DOC_NUM_RULE_FORMAT_ERROR_MESSAGE)
+
+    return '+'.join(rule_parts)
+
+
+def render_doc_num_rule_format(
+        rule_format: str | None,
+        prefix: str | None,
+        code: str | None,
+        start_no: str | None,
+        separator: str = '',
+) -> str:
+    """
+    按文号规则格式替换动态字段，其他段作为固定内容保留
+
+    :param rule_format: 文号规则格式
+    :param prefix: 文号规则前缀
+    :param code: 文号规则编码或其格式化结果
+    :param start_no: 文号起始序号或实际序号
+    :param separator: 各段之间的分隔符，规则文本使用 +，实际文号使用空字符串
+    :return: 渲染后的规则文本或实际文号
+    """
+    normalized_format = normalize_doc_num_rule_format(rule_format)
+    dynamic_values = {'prefix': prefix or '', 'code': code or '', 'start_no': start_no or ''}
+
+    return separator.join(dynamic_values.get(part, part) for part in normalized_format.split('+'))
+
+
+def build_strftime_format(time_format: str | None) -> str:
+    """
+    将通用时间格式化串转换为 strftime 格式串，如 YYYYMMDD -> %Y%m%d
+
+    :param time_format: 通用时间格式化串，如 YYYYMMDD、YYYY-MM-DD HH:mm:ss
+    :return: strftime 格式串
+    """
+    time_format = (time_format or '').strip()
+    strftime_formats = []
+    index = 0
+    while index < len(time_format):
+        token_match = TIME_FORMAT_TOKEN_PATTERN.match(time_format, index)
+        if token_match:
+            strftime_formats.append(TIME_FORMAT_TOKEN_MAP[token_match.group()])
+            index = token_match.end()
+            continue
+
+        separator = time_format[index]
+        if not TIME_FORMAT_SEPARATOR_PATTERN.match(separator):
+            raise ValueError(TIME_FORMAT_ERROR_MESSAGE)
+        strftime_formats.append(separator)
+        index += 1
+
+    # 至少包含一个时间占位符，避免纯分隔符或空串
+    if not any(strftime_format.startswith('%') for strftime_format in strftime_formats):
+        raise ValueError(TIME_FORMAT_ERROR_MESSAGE)
+
+    return ''.join(strftime_formats)
