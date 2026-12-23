@@ -50,7 +50,6 @@ class ExcelUtil:
             option_list: list[dict],
             formula_map: dict[str, str] | None = None,
             formula_rows: int = 500,
-            text_format: bool = False,
     ) -> bytes:
         """
         工具方法：将需要导出的list数据转化为对应excel的二进制数据
@@ -60,7 +59,6 @@ class ExcelUtil:
         :param option_list: 选择器格式的表头预设的选项列表
         :param formula_map: 需要预置公式的表头与公式模板映射，公式中用 {row} 表示占位行号
         :param formula_rows: 预置公式的数据行数（从第 2 行开始）
-        :param text_format: 是否将模板单元格统一设置为文本格式
         :return: 模板excel的二进制数据
         """
         # 创建Excel工作簿
@@ -115,12 +113,6 @@ class ExcelUtil:
             )
             # 添加数据有效性规则到工作表
             ws.add_data_validation(dv)
-
-        # 将模板的单元格统一设置为文本格式，避免身份证号等长数字被自动转换
-        if text_format:
-            for row_num in range(1, formula_rows + 2):
-                for col_num in range(1, len(headers) + 1):
-                    ws.cell(row=row_num, column=col_num).number_format = '@'
 
         # 保存Excel文件为字节类型的数据
         file = io.BytesIO()

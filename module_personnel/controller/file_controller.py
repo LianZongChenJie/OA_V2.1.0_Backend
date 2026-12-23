@@ -18,7 +18,7 @@ from module_personnel.entity.vo.file_vo import OaFileBaseModel
 from utils.response_util import ResponseUtil
 
 file_controller = APIRouterPro(
-    prefix='/common/file', order_num=3, tags=['通用文件上传-操作oa_file表'], dependencies=[PreAuthDependency()]
+    prefix='/common/file', order_num=3, tags=['通用文件上传-操作文件表'], dependencies=[PreAuthDependency()]
 )
 
 @file_controller.post(

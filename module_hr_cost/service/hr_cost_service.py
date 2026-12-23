@@ -540,7 +540,6 @@ class HrCostService:
                 ],
                 formula_map=cls._build_import_formula_map(),
                 formula_rows=500,
-                text_format=True,
             )
             return io.BytesIO(data)
         except Exception as exc:

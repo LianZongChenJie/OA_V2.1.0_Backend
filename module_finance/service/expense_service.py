@@ -106,6 +106,8 @@ class OaExpenseService:
             model.expense_time = int_time(model.expense_time)
             if model.loan_id:
                 loan = await LoanDao.get_info_by_id(query_db, model.loan_id)
+                if loan['OaLoan'].back_status != 0:
+                    return CrudResponseModel(is_success=False, message='该借支已还款，不能继续冲抵')
                 model.balance_cost = loan['OaLoan'].cost
                 if model.cost < 0:
                     model.cost = Decimal(0)
@@ -143,6 +145,8 @@ class OaExpenseService:
             model.expense_time = int_time(model.expense_time)
             if model.loan_id:
                 loan = await LoanDao.get_info_by_id(query_db, model.loan_id)
+                if loan['OaLoan'].back_status != 0:
+                    return CrudResponseModel(is_success=False, message='该借支已还款，不能继续冲抵')
                 model.balance_cost = loan['OaLoan'].cost
                 if model.cost < 0:
                     model.cost = Decimal(0)
