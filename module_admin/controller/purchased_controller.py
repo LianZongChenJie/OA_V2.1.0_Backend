@@ -71,7 +71,7 @@ async def add_system_purchased(
     )
     logger.info(add_purchased_result.message)
 
-    return ResponseUtil.success(msg=add_purchased_result.message)
+    return ResponseUtil.success(msg=add_purchased_result.message, data=add_purchased_result.result)
 
 
 @purchased_controller.put(

@@ -118,9 +118,10 @@ class ProductService:
                 'create_time': current_time,
                 'update_time': current_time,
             }
-            await ProductDao.add_product_dao(query_db, add_product_dict)
+            db_product = await ProductDao.add_product_dao(query_db, add_product_dict)
+            product_id = db_product.id  # commit 前取值，避免 expire_on_commit 后在异步上下文中触发惰性加载
             await query_db.commit()
-            return CrudResponseModel(is_success=True, message='新增成功')
+            return CrudResponseModel(is_success=True, message='新增成功', result={'id': product_id})
         except Exception as e:
             await query_db.rollback()
             raise e

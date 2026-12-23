@@ -70,7 +70,7 @@ async def add_system_product(
     )
     logger.info(add_product_result.message)
 
-    return ResponseUtil.success(msg=add_product_result.message)
+    return ResponseUtil.success(msg=add_product_result.message, data=add_product_result.result)
 
 
 @product_controller.put(

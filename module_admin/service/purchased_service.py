@@ -150,10 +150,11 @@ class PurchasedService:
                 delete_time=0
             )
             logger.info(f'Service 层准备插入的数据：title={add_purchased.title}, code={add_purchased.code}')
-            await PurchasedDao.add_purchased_dao(query_db, add_purchased)
+            db_purchased = await PurchasedDao.add_purchased_dao(query_db, add_purchased)
+            purchased_id = db_purchased.id  # commit 前取值，避免 expire_on_commit 后在异步上下文中触发惰性加载
             await query_db.commit()
-            logger.info(f'新增成功，生成的 ID: {add_purchased.id}')
-            return CrudResponseModel(is_success=True, message='新增成功')
+            logger.info(f'新增成功，生成的 ID: {purchased_id}')
+            return CrudResponseModel(is_success=True, message='新增成功', result={'id': purchased_id})
         except Exception as e:
             await query_db.rollback()
             raise e

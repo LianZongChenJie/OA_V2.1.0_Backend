@@ -14,6 +14,7 @@ from common.router import APIRouterPro
 from common.vo import DataResponseModel, PageResponseModel, ResponseBaseModel
 from module_admin.entity.vo.user_vo import CurrentUserModel
 from module_contract.entity.vo.purchase_vo import (
+    AddAndSubmitPurchaseModel,
     AddPurchaseModel,
     DeletePurchaseModel,
     EditPurchaseModel,
@@ -235,7 +236,34 @@ async def add_purchase_contract(
     )
     logger.info(add_contract_result.message)
 
-    return ResponseUtil.success(msg=add_contract_result.message)
+    return ResponseUtil.success(msg=add_contract_result.message, data=add_contract_result.result)
+
+
+@purchase_contract_controller.post(
+    '/addAndSubmit',
+    summary='新增/编辑采购合同并提交审批接口',
+    description='用于新增或编辑采购合同并直接提交审批，失败时不留草稿',
+    response_model=ResponseBaseModel,
+    dependencies=[UserInterfaceAuthDependency('system:purchase:add')],
+)
+@ValidateFields(validate_model='add_and_submit_contract')
+@Log(title='采购合同管理', business_type=BusinessType.INSERT)
+async def add_and_submit_purchase_contract(
+        request: Request,
+        add_and_submit_contract: AddAndSubmitPurchaseModel,
+        query_db: Annotated[AsyncSession, DBSessionDependency()],
+        current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
+) -> Response:
+    if not current_user.user or not current_user.user.user_id:
+        logger.error('当前用户信息异常')
+        return ResponseUtil.error(msg='用户信息异常，请重新登录')
+
+    add_and_submit_result = await PurchaseService.add_and_submit_services(
+        request, query_db, add_and_submit_contract, current_user.user.user_id
+    )
+    logger.info(add_and_submit_result.message)
+
+    return ResponseUtil.success(msg=add_and_submit_result.message, data=add_and_submit_result.result)
 
 
 @purchase_contract_controller.put(

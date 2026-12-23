@@ -85,7 +85,7 @@ async def add_system_property(
     add_property_result = await PropertyService.add_property_services(request, query_db, add_property)
     logger.info(add_property_result.message)
 
-    return ResponseUtil.success(msg=add_property_result.message)
+    return ResponseUtil.success(msg=add_property_result.message, data=add_property_result.result)
 
 
 @property_controller.put(

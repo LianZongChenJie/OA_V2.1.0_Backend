@@ -184,10 +184,11 @@ class PropertyService:
             logger.info(f'Service 层 - 传递给 DAO 的数据: {add_dict}')
 
             # 直接调用 DAO 层，传入字典而不是 PropertyModel 对象
-            await PropertyDao.add_property_dao_from_dict(query_db, add_dict)
+            db_property = await PropertyDao.add_property_dao_from_dict(query_db, add_dict)
+            property_id = db_property.id  # commit 前取值，避免 expire_on_commit 后在异步上下文中触发惰性加载
             await query_db.commit()
             logger.info(f'========== 新增资产成功 ==========')
-            return CrudResponseModel(is_success=True, message='新增成功')
+            return CrudResponseModel(is_success=True, message='新增成功', result={'id': property_id})
         except Exception as e:
             await query_db.rollback()
             logger.error(f'新增资产失败: {str(e)}')
