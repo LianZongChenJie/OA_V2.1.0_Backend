@@ -76,9 +76,10 @@ class LaborContractService:
                 model.trial_salary = decimal.Decimal(0)
             if model.worker_salary is None or model.worker_salary == '':
                 model.worker_salary = decimal.Decimal(0)
-            await LaborContractDao.add(query_db, model)
+            db_model = await LaborContractDao.add(query_db, model)
+            contract_id = db_model.id  # commit 前取值，避免 expire_on_commit 后在异步上下文中触发惰性加载
             await query_db.commit()
-            return CrudResponseModel(is_success=True, message='新增成功')
+            return CrudResponseModel(is_success=True, message='新增成功', result={'id': contract_id})
         except Exception as e:
             await query_db.rollback()
             raise ServiceException(message=f"新增失败")

@@ -56,7 +56,7 @@ async def add_labor_contract(
 ) -> Response:
     query_object.admin_id = current_user.user.user_id
     result =  await LaborContractService.add_service(query_db, query_object)
-    return ResponseUtil.success(msg=result.message)
+    return ResponseUtil.success(msg=result.message, data=result.result)
 
 @labor_contrack_controller.put(
     "/update",
