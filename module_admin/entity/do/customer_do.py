@@ -22,6 +22,7 @@ class OaCustomer(Base):
     distid = Column(Integer, nullable=False, server_default='0', comment='区县 id')
     townid = Column(BigInteger, nullable=False, server_default='0', comment='城镇 id')
     address = Column(String(255), nullable=False, server_default="''", comment='客户联系地址')
+    mobile = Column(String(20), nullable=False, server_default="''", comment='联系方式（手机号）')
     customer_status = Column(Integer, nullable=False, server_default='0', comment='客户状态：0 未设置')
     intent_status = Column(Integer, nullable=False, server_default='0', comment='意向状态：0 未设置')
     contact_first = Column(Integer, nullable=False, server_default='0', comment='第一联系人 id')

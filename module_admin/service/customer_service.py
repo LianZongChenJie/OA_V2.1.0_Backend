@@ -90,6 +90,7 @@ class CustomerService:
                 'distid': page_object.distid if page_object.distid is not None else 0,
                 'townid': page_object.townid if page_object.townid is not None else 0,
                 'address': page_object.address if page_object.address is not None else '',
+                'mobile': page_object.mobile if page_object.mobile is not None else '',
                 'customer_status': page_object.customer_status if page_object.customer_status is not None else 0,
                 'intent_status': page_object.intent_status if page_object.intent_status is not None else 0,
                 'contact_first': page_object.contact_first if page_object.contact_first is not None else 0,

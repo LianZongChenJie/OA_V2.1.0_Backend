@@ -242,7 +242,7 @@ class CustomerDao:
         base_sql = """
             SELECT 
                 c.id, c.name, c.source_id, c.grade_id, c.industry_id, c.services_id,
-                c.provinceid, c.cityid, c.distid, c.townid, c.address,
+                c.provinceid, c.cityid, c.distid, c.townid, c.address, c.mobile,
                 c.customer_status, c.intent_status, c.contact_first, c.admin_id,
                 c.belong_uid, c.belong_did, c.belong_time, c.distribute_time,
                 c.follow_time, c.next_time, c.discard_time, c.share_ids,

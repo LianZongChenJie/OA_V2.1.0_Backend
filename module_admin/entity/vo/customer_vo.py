@@ -51,6 +51,7 @@ class CustomerModel(BaseModel):
     distid: int | None = Field(default=None, description='区县 id')
     townid: int | None = Field(default=None, description='城镇 id')
     address: str | None = Field(default=None, description='客户联系地址')
+    mobile: str | None = Field(default=None, description='联系方式（手机号）')
     customer_status: int | None = Field(default=None, description='客户状态：0 未设置')
     intent_status: int | None = Field(default=None, description='意向状态：0 未设置')
     contact_first: int | None = Field(default=None, description='第一联系人 id')
