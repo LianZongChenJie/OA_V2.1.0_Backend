@@ -18,6 +18,7 @@ class ServiceCustomerSettlementModel(BaseModel):
     position_name: str | None = Field(default=None, description='职位')
     level_name: str | None = Field(default=None, description='级别')
     unit_price: Decimal | None = Field(default=None, description='单价（元）')
+    should_attendance_days: Decimal | None = Field(default=None, description='应出勤天数（天）')
     actual_attendance_days: Decimal | None = Field(default=None, description='实际出勤（天）')
     leave_days: Decimal | None = Field(default=None, description='请假（天）')
     overtime_days: Decimal | None = Field(default=None, description='加班（天）')

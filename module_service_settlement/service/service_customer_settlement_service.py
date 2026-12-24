@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from common.vo import CrudResponseModel, PageModel
 from exceptions.exception import ServiceException
+from module_hr_cost.service.hr_cost_service import HrCostService
 from module_service_settlement.dao.service_customer_settlement_dao import ServiceCustomerSettlementDao
 from module_service_settlement.entity.vo.service_customer_settlement_vo import (
     AddServiceCustomerSettlementModel,
@@ -33,6 +34,7 @@ IMPORT_HEADERS = [
     '职位',
     '级别',
     '单价（元）',
+    '应出勤天数（天）',
     '实际出勤（天）',
     '请假（天）',
     '加班（天）',
@@ -52,6 +54,7 @@ HEADER_FIELD_MAP = {
     '职位': 'position_name',
     '级别': 'level_name',
     '单价（元）': 'unit_price',
+    '应出勤天数（天）': 'should_attendance_days',
     '实际出勤（天）': 'actual_attendance_days',
     '请假（天）': 'leave_days',
     '加班（天）': 'overtime_days',
@@ -71,6 +74,7 @@ EXPORT_FIELD_MAP = {
     'positionName': '职位',
     'levelName': '级别',
     'unitPrice': '单价（元）',
+    'shouldAttendanceDays': '应出勤天数（天）',
     'actualAttendanceDays': '实际出勤（天）',
     'leaveDays': '请假（天）',
     'overtimeDays': '加班（天）',
@@ -82,6 +86,7 @@ EXPORT_FIELD_MAP = {
 }
 
 DAY_FIELDS = [
+    'should_attendance_days',
     'actual_attendance_days',
     'leave_days',
     'overtime_days',
@@ -215,6 +220,9 @@ class ServiceCustomerSettlementService:
             'position_name': cls._normalize_text(page_object.position_name, '职位', 100),
             'level_name': cls._normalize_text(page_object.level_name, '级别', 100),
             'unit_price': cls._normalize_decimal(page_object.unit_price, '单价（元）', Decimal('0')),
+            'should_attendance_days': cls._normalize_decimal(
+                page_object.should_attendance_days, '应出勤天数（天）', Decimal('0')
+            ),
             'actual_attendance_days': cls._normalize_decimal(
                 page_object.actual_attendance_days, '实际出勤（天）', Decimal('0')
             ),
@@ -234,6 +242,8 @@ class ServiceCustomerSettlementService:
             'tenant_id': 1,
         }
         await ServiceCustomerSettlementDao.add_service_customer_settlement(query_db, data)
+        # 同步人力总成本的客户费用单（年度 + 月份 + 姓名）
+        await HrCostService.sync_customer_fee_services(query_db, stat_year, stat_month, employee_name)
         await query_db.commit()
         return CrudResponseModel(is_success=True, message='新增成功')
 
@@ -264,6 +274,9 @@ class ServiceCustomerSettlementService:
             'position_name': position_name,
             'level_name': level_name,
             'unit_price': cls._normalize_decimal(page_object.unit_price, '单价（元）', Decimal('0')),
+            'should_attendance_days': cls._normalize_decimal(
+                page_object.should_attendance_days, '应出勤天数（天）', Decimal('0')
+            ),
             'actual_attendance_days': cls._normalize_decimal(
                 page_object.actual_attendance_days, '实际出勤（天）', Decimal('0')
             ),
@@ -281,6 +294,8 @@ class ServiceCustomerSettlementService:
             'update_time': int(datetime.now().timestamp()),
         }
         await ServiceCustomerSettlementDao.edit_service_customer_settlement(query_db, page_object.id, data)
+        # 同步人力总成本的客户费用单（年度 + 月份 + 姓名）
+        await HrCostService.sync_customer_fee_services(query_db, stat_year, stat_month, employee_name)
         await query_db.commit()
         return CrudResponseModel(is_success=True, message='更新成功')
 
@@ -292,7 +307,12 @@ class ServiceCustomerSettlementService:
         record = await ServiceCustomerSettlementDao.get_service_customer_settlement_by_id(query_db, page_object.id)
         if not record:
             raise ServiceException(message='记录不存在')
+        stat_year = int(record.stat_year or 0)
+        stat_month = int(record.stat_month or 0)
+        employee_name = str(record.employee_name or '')
         await ServiceCustomerSettlementDao.delete_service_customer_settlement(query_db, page_object.id)
+        # 同步人力总成本的客户费用单（年度 + 月份 + 姓名）
+        await HrCostService.sync_customer_fee_services(query_db, stat_year, stat_month, employee_name)
         await query_db.commit()
         return CrudResponseModel(is_success=True, message='删除成功')
 
@@ -326,7 +346,9 @@ class ServiceCustomerSettlementService:
             raise ServiceException(message='Excel 文件解析失败') from exc
 
         success_count = 0
+        overwrite_count = 0
         fail_data: list[dict] = []
+        synced_keys: set[tuple[int, int, str]] = set()
         current_time = int(datetime.now().timestamp())
 
         for index, row in enumerate(records, start=2):
@@ -338,8 +360,6 @@ class ServiceCustomerSettlementService:
                 duplicate = await ServiceCustomerSettlementDao.get_duplicate(
                     query_db, stat_year, stat_month, customer_name, employee_name
                 )
-                if duplicate:
-                    raise ServiceException(message='该年度月份下客户名称与姓名相同的记录已存在')
 
                 data = {
                     'stat_year': stat_year,
@@ -349,6 +369,9 @@ class ServiceCustomerSettlementService:
                     'position_name': cls._normalize_text(row.get('position_name', ''), '职位', 100),
                     'level_name': cls._normalize_text(row.get('level_name', ''), '级别', 100),
                     'unit_price': cls._normalize_decimal(row.get('unit_price', ''), '单价（元）', Decimal('0')),
+                    'should_attendance_days': cls._normalize_decimal(
+                        row.get('should_attendance_days', ''), '应出勤天数（天）', Decimal('0')
+                    ),
                     'actual_attendance_days': cls._normalize_decimal(
                         row.get('actual_attendance_days', ''), '实际出勤（天）', Decimal('0')
                     ),
@@ -369,12 +392,31 @@ class ServiceCustomerSettlementService:
                     'delete_time': 0,
                     'tenant_id': 1,
                 }
-                await ServiceCustomerSettlementDao.add_service_customer_settlement(query_db, data)
+                if duplicate:
+                    # 年度 + 月份 + 客户名称 + 姓名 已存在时覆盖更新
+                    update_data = {
+                        key: value for key, value in data.items()
+                        if key not in (
+                            'stat_year', 'stat_month', 'customer_name', 'employee_name',
+                            'admin_id', 'create_time', 'delete_time', 'tenant_id',
+                        )
+                    }
+                    update_data['update_time'] = current_time
+                    await ServiceCustomerSettlementDao.edit_service_customer_settlement(
+                        query_db, duplicate.id, update_data
+                    )
+                    overwrite_count += 1
+                else:
+                    await ServiceCustomerSettlementDao.add_service_customer_settlement(query_db, data)
+                synced_keys.add((stat_year, stat_month, employee_name))
                 success_count += 1
             except ServiceException as exc:  # noqa: PERF203
                 fail_data.append({'row': index, 'reason': exc.message})
             except Exception as exc:
                 fail_data.append({'row': index, 'reason': str(exc)})
+
+        for stat_year, stat_month, employee_name in synced_keys:
+            await HrCostService.sync_customer_fee_services(query_db, stat_year, stat_month, employee_name)
 
         if success_count:
             await query_db.commit()
@@ -383,7 +425,7 @@ class ServiceCustomerSettlementService:
 
         return ServiceCustomerSettlementImportResponseModel(
             is_success=True,
-            message='导入完成',
+            message=f'导入完成，覆盖 {overwrite_count} 条',
             success_count=success_count,
             fail_count=len(fail_data),
             fail_data=fail_data or None,

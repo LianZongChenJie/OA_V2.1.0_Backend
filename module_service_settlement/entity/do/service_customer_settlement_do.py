@@ -29,6 +29,9 @@ class OaServiceCustomerSettlement(Base):
     position_name = Column(String(100), nullable=False, server_default="''", comment='职位')
     level_name = Column(String(100), nullable=False, server_default="''", comment='级别')
     unit_price = Column(DECIMAL(15, 2), nullable=False, server_default='0.00', comment='单价（元）')
+    should_attendance_days = Column(
+        DECIMAL(10, 2), nullable=False, server_default='0.00', comment='应出勤天数（天）'
+    )
     actual_attendance_days = Column(DECIMAL(10, 2), nullable=False, server_default='0.00', comment='实际出勤（天）')
     leave_days = Column(DECIMAL(10, 2), nullable=False, server_default='0.00', comment='请假（天）')
     overtime_days = Column(DECIMAL(10, 2), nullable=False, server_default='0.00', comment='加班（天）')

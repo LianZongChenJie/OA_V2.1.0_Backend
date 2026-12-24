@@ -1,4 +1,5 @@
 from datetime import datetime
+from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import func, select, update
@@ -114,6 +115,21 @@ class ServiceCustomerSettlementDao:
             query = query.where(OaServiceCustomerSettlement.id != exclude_id)
         result = await db.execute(query)
         return result.scalars().first()
+
+    @classmethod
+    async def get_settled_amount_total(
+            cls, db: AsyncSession, stat_year: int, stat_month: int, employee_name: str
+    ) -> Decimal:
+        """按年度 + 月份 + 姓名汇总实际结算费用（未删除记录）"""
+        result = await db.execute(
+            select(func.coalesce(func.sum(OaServiceCustomerSettlement.settled_amount), 0)).where(
+                OaServiceCustomerSettlement.stat_year == int(stat_year),
+                OaServiceCustomerSettlement.stat_month == int(stat_month),
+                OaServiceCustomerSettlement.employee_name == employee_name,
+                OaServiceCustomerSettlement.delete_time == 0,
+            )
+        )
+        return Decimal(str(result.scalar() or 0))
 
     @classmethod
     async def add_service_customer_settlement(
