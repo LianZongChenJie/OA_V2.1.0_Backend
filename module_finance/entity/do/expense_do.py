@@ -48,3 +48,29 @@ class OaExpense(Base):
 
     def to_dict(self):
         return {c.name: getattr(self, c.name) for c in self.__table__.columns}
+
+
+class OaExpenseAttachment(Base):
+    """报销附件表实体类"""
+
+    __tablename__ = 'oa_expense_attachment'
+    __table_args__ = (
+        Index('idx_expense_attachment_expense_id', 'expense_id'),
+        Index('idx_expense_attachment_delete_time', 'delete_time'),
+        {'comment': '报销附件表'}
+    )
+
+    id = Column(Integer, primary_key=True, autoincrement=True, comment='ID')
+    expense_id = Column(Integer, nullable=False, default=0, comment='关联报销ID')
+    file_name = Column(String(255), nullable=False, default='', comment='原始文件名')
+    file_path = Column(String(500), nullable=False, default='', comment='文件存储路径（相对路径）')
+    file_size = Column(BigInteger, nullable=False, default=0, comment='文件大小（字节）')
+    file_ext = Column(String(20), nullable=True, default='', comment='文件扩展名')
+    file_mime = Column(String(100), nullable=True, default='', comment='文件MIME类型')
+    sort = Column(Integer, nullable=False, default=0, comment='排序值')
+    create_time = Column(BigInteger, nullable=False, default=0, comment='创建时间')
+    update_time = Column(BigInteger, nullable=False, default=0, comment='更新时间')
+    delete_time = Column(BigInteger, nullable=False, default=0, comment='删除时间')
+
+    def to_dict(self):
+        return {c.name: getattr(self, c.name) for c in self.__table__.columns}

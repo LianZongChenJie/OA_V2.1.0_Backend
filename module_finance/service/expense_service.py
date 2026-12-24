@@ -9,7 +9,8 @@ from module_personnel.dao.file_dao import FileDAO
 from module_personnel.dao.flow_record_dao import FlowRecordDao
 from sqlalchemy.sql import ColumnElement
 from module_finance.entity.vo.expense_vo import OaExpenseBaseModel, \
-    OaExpenseDetailModel, OaExpensePageQueryModel
+    OaExpenseDetailModel, OaExpensePageQueryModel, \
+    OaExpenseAttachmentAddModel, OaExpenseAttachmentDeleteModel
 from common.vo import PageModel, CrudResponseModel
 from datetime import datetime
 from utils.camel_converter import ResponseConverter, ModelConverter
@@ -197,6 +198,10 @@ class OaExpenseService:
             for attachment in attachments:
                 file_list.append(ModelConverter.convert_to_camel_case(dict(attachment)))
             detail['attachments'] = file_list
+            attachment_list = await ExpenseDao.get_attachment_list(query_db, id)
+            detail['attachment_files'] = [
+                ModelConverter.convert_to_camel_case(item.to_dict()) for item in attachment_list
+            ]
             if not detail:
                 raise ServiceException(message="未找到该数据")
             detail = ResponseConverter.convert_to_camel_and_format_time(detail, cls.time_fields)
@@ -219,6 +224,40 @@ class OaExpenseService:
         except Exception as e:
             await db.rollback()
             raise ServiceException(message=f"删除失败")
+
+# ------------------------------------  报销附件  ------------------------------------
+    @classmethod
+    async def add_attachment_services(cls, db: AsyncSession,
+                                      models: list[OaExpenseAttachmentAddModel]) -> CrudResponseModel:
+        """批量新增报销附件"""
+        if not models:
+            raise ServiceException(message='请选择需要新增的附件')
+        for expense_id in {model.expense_id for model in models}:
+            expense = await ExpenseDao.get_info_by_id(db, expense_id)
+            if not expense:
+                raise ServiceException(message=f'关联的报销记录不存在，ID：{expense_id}')
+        try:
+            attachment_ids = await ExpenseDao.add_attachments(db, models)
+            await db.commit()
+            return CrudResponseModel(is_success=True, message='新增附件成功', result={'ids': attachment_ids})
+        except Exception as e:
+            await db.rollback()
+            raise ServiceException(message=f'新增附件失败：{str(e)}') from e
+
+    @classmethod
+    async def delete_attachment_services(cls, db: AsyncSession,
+                                         model: OaExpenseAttachmentDeleteModel) -> CrudResponseModel:
+        """删除报销附件（软删除）"""
+        ids = [int(i.strip()) for i in model.ids.split(',') if i.strip()]
+        if not ids:
+            raise ServiceException(message='传入附件 id 为空')
+        try:
+            await ExpenseDao.delete_attachments(db, ids)
+            await db.commit()
+            return CrudResponseModel(is_success=True, message='删除附件成功')
+        except Exception as e:
+            await db.rollback()
+            raise ServiceException(message=f'删除附件失败：{str(e)}') from e
 
     @classmethod
     async def pay_expense(cls, db: AsyncSession, data: OaExpenseBaseModel, userId: int):

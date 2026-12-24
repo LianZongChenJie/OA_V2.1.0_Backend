@@ -9,8 +9,9 @@ from module_finance.entity.do.loan_do import OaLoan
 from utils.cache_util import CacheUtil
 from utils.page_util import PageUtil
 from utils.sql_util import find_in_set, group_concat
-from module_finance.entity.vo.expense_vo import OaExpenseBaseModel, OaExpensePageQueryModel
-from module_finance.entity.do.expense_do import OaExpense
+from module_finance.entity.vo.expense_vo import OaExpenseBaseModel, OaExpensePageQueryModel, \
+    OaExpenseAttachmentAddModel
+from module_finance.entity.do.expense_do import OaExpense, OaExpenseAttachment
 from typing import Any
 from datetime import datetime
 
@@ -257,3 +258,51 @@ class ExpenseDao:
         result = await db.execute(query)
         count = result.scalar()
         return count
+
+# ---------------------------------- 报销附件 ----------------------------------
+    @classmethod
+    async def get_attachment_list(cls, db: AsyncSession, expense_id: int) -> list[OaExpenseAttachment]:
+        """根据报销ID获取附件列表"""
+        query = (select(OaExpenseAttachment)
+                 .where(
+                    OaExpenseAttachment.expense_id == expense_id,
+                    OaExpenseAttachment.delete_time == 0
+                 )
+                 .order_by(OaExpenseAttachment.sort, OaExpenseAttachment.id))
+        result = await db.execute(query)
+        return result.scalars().all()
+
+    @classmethod
+    async def get_attachment_by_id(cls, db: AsyncSession, attachment_id: int):
+        """根据附件ID获取附件"""
+        query = select(OaExpenseAttachment).where(
+            OaExpenseAttachment.id == attachment_id,
+            OaExpenseAttachment.delete_time == 0
+        )
+        result = await db.execute(query)
+        return result.scalars().first()
+
+    @classmethod
+    async def add_attachments(cls, db: AsyncSession, models: list[OaExpenseAttachmentAddModel]) -> list[int]:
+        """批量新增报销附件"""
+        now = int(datetime.now().timestamp())
+        db_models = [
+            OaExpenseAttachment(
+                **model.model_dump(exclude={'id', 'create_time', 'update_time', 'delete_time'}, exclude_none=True),
+                create_time=now
+            )
+            for model in models
+        ]
+        db.add_all(db_models)
+        await db.flush()
+        return [db_model.id for db_model in db_models]
+
+    @classmethod
+    async def delete_attachments(cls, db: AsyncSession, ids: list[int]) -> int:
+        """批量软删除报销附件"""
+        result = await db.execute(
+            update(OaExpenseAttachment)
+            .values(delete_time=int(datetime.now().timestamp()))
+            .where(OaExpenseAttachment.id.in_(ids), OaExpenseAttachment.delete_time == 0)
+        )
+        return result.rowcount

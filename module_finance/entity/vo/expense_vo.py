@@ -84,3 +84,33 @@ class OaExpensePageQueryModel(OaExpenseQueryModel):
 class OaExpenseDetailModel(OaExpenseBaseModel):
     interfix: list[OaExpenseInterfixBaseModel] | None = Field([], description="费用明细")
     flow_records: list[OaFlowRecordBaseModel] | None = Field([], description="流水记录")
+
+
+# -------------------------------------- 附件 ----------------------------------------------
+class OaExpenseAttachmentBaseModel(BaseModel):
+    """报销附件基础VO"""
+    model_config = ConfigDict(alias_generator=to_camel, from_attributes=True)
+
+    id: int | None = Field(None, description='ID')
+    expense_id: int | None = Field(None, description='关联报销ID')
+    file_name: str | None = Field(None, description='原始文件名')
+    file_path: str | None = Field(None, description='文件存储路径（相对路径）')
+    file_size: int | None = Field(None, description='文件大小（字节）')
+    file_ext: str | None = Field(None, description='文件扩展名')
+    file_mime: str | None = Field(None, description='文件MIME类型')
+    sort: int | None = Field(None, description='排序值')
+    create_time: int | None = Field(None, description='创建时间')
+    update_time: int | None = Field(None, description='更新时间')
+    delete_time: int | None = Field(None, description='删除时间')
+
+
+class OaExpenseAttachmentAddModel(OaExpenseAttachmentBaseModel):
+    """新增报销附件VO"""
+    expense_id: int = Field(..., description='关联报销ID')
+    file_name: str = Field(..., description='原始文件名')
+    file_path: str = Field(..., description='文件存储路径（相对路径）')
+
+
+class OaExpenseAttachmentDeleteModel(BaseModel):
+    """删除报销附件VO"""
+    ids: str = Field(..., description='附件ID列表，多个用逗号分隔')
