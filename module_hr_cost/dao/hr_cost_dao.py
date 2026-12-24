@@ -104,6 +104,20 @@ class HrCostDao:
         return result.scalars().first()
 
     @classmethod
+    async def get_hr_cost_list_by_month_name(
+            cls, db: AsyncSession, stat_month: str, employee_name: str
+    ) -> list[OaHrCost]:
+        """按月份 + 姓名查询人力成本记录（用于同步客户费用单）"""
+        result = await db.execute(
+            select(OaHrCost).where(
+                OaHrCost.stat_month == stat_month,
+                OaHrCost.employee_name == employee_name,
+                OaHrCost.delete_time == 0,
+            )
+        )
+        return list(result.scalars().all())
+
+    @classmethod
     async def add_hr_cost(cls, db: AsyncSession, data: dict[str, Any]) -> OaHrCost:
         """新增记录"""
         record = OaHrCost(**data)

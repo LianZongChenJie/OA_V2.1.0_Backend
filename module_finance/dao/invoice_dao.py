@@ -93,7 +93,9 @@ class InvoiceDao:
                 OaInvoiceIncome.invoice_id,
                 func.max(OaInvoiceIncome.enter_time).label('latest_enter_time'),
                 # 可选：同时获取最新回款的金额
-                func.max(OaInvoiceIncome.amount).label('latest_amount')
+                func.max(OaInvoiceIncome.amount).label('latest_amount'),
+                # 合计回款金额（非数据库字段，按有效回款记录累加）
+                func.sum(OaInvoiceIncome.amount).label('total_income_amount')
             )
             .where(OaInvoiceIncome.status == 1)  # 只统计有效记录
             .group_by(OaInvoiceIncome.invoice_id)
@@ -115,7 +117,9 @@ class InvoiceDao:
                         # 添加最新回款时间字段
                         func.coalesce(latest_income_subq.c.latest_enter_time, 0).label('latest_enter_time'),
                         # 可选：添加最新回款金额
-                        func.coalesce(latest_income_subq.c.latest_amount, 0).label('latest_amount')
+                        func.coalesce(latest_income_subq.c.latest_amount, 0).label('latest_amount'),
+                        # 合计回款金额
+                        func.coalesce(latest_income_subq.c.total_income_amount, 0).label('total_income_amount')
                         )
 
         .join(admin, OaInvoice.admin_id == admin.user_id, isouter=True)
@@ -132,6 +136,7 @@ class InvoiceDao:
         query = query.where(*conditions).group_by(
             OaInvoice.id, admin.user_id, open.user_id, dept.dept_id, enter.id,
             latest_income_subq.c.latest_enter_time, latest_income_subq.c.latest_amount,
+            latest_income_subq.c.total_income_amount,
         )
 
         # 排序

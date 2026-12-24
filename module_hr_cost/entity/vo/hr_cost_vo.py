@@ -27,7 +27,9 @@ class HrCostModel(BaseModel):
     performance_salary: Decimal | None = Field(default=None, description='绩效工资')
     post_salary: Decimal | None = Field(default=None, description='岗位工资')
     attendance_days: Decimal | None = Field(default=None, description='考勤（天）')
-    customer_fee_tax_included: Decimal | None = Field(default=None, description='客户费用单（含税）')
+    customer_fee_tax_included: Decimal | None = Field(
+        default=None, description='客户费用单（含税），由服务客户结算的实际结算费用自动汇总'
+    )
     computer_subsidy: Decimal | None = Field(default=None, description='电脑补助（加）')
     meal_subsidy: Decimal | None = Field(default=None, description='工作日餐补（加）')
     bonus: Decimal | None = Field(default=None, description='奖金（加）')

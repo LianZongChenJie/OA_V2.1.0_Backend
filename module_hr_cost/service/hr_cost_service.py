@@ -20,6 +20,7 @@ from module_hr_cost.entity.vo.hr_cost_vo import (
     HrCostModel,
     HrCostPageQueryModel,
 )
+from module_service_settlement.dao.service_customer_settlement_dao import ServiceCustomerSettlementDao
 from utils.common_util import CamelCaseUtil
 from utils.excel_util import ExcelUtil
 from utils.log_util import logger
@@ -30,7 +31,7 @@ ENTRY_RECORD_OPTIONS = ('新入职', '重新入职')
 
 IMPORT_HEADERS = [
     '序号', '员工状态', '城市', '月份', '组织架构', '姓名', '身份证号码', '入职日期', '入职记录', '目前所在项目',
-    '合同工资', '算薪比例', '基本工资', '绩效工资', '岗位工资', '考勤（天）', '客户费用单',
+    '合同工资', '算薪比例', '基本工资', '绩效工资', '岗位工资', '考勤（天）',
     '电脑补助（加）', '工作日餐补（加）', '奖金（加）', '补助（加）', '扣款（迟到/请假/工会）（减）',
     '其他扣款（社保补基差额）（减）', '未扣五险一金薪资总额', '养老个人部分', '医疗个人部分', '失业个人部分',
     '社保个人合计', '公积金个人部分', '扣除五险一金税前工资', '个税代扣代缴', '银行实际支付金额',
@@ -44,8 +45,7 @@ HEADER_FIELD_MAP = {
     '入职日期': 'entry_date', '入职记录': 'entry_record_date', '目前所在项目': 'project_name',
     '合同工资': 'contract_salary', '算薪比例': 'salary_ratio', '100%or80%': 'salary_ratio', '基本工资': 'base_salary',
     '绩效工资': 'performance_salary', '岗位工资': 'post_salary', '考勤（天）': 'attendance_days',
-    '客户费用单': 'customer_fee_tax_included', '电脑补助（加）': 'computer_subsidy',
-    '工作日餐补（加）': 'meal_subsidy', '奖金（加）': 'bonus', '补助（加）': 'subsidy',
+    '电脑补助（加）': 'computer_subsidy', '工作日餐补（加）': 'meal_subsidy', '奖金（加）': 'bonus', '补助（加）': 'subsidy',
     '扣款（迟到/请假/工会）（减）': 'deduction', '其他扣款（社保补基差额）（减）': 'other_deduction',
     '未扣五险一金薪资总额': 'gross_salary', '养老个人部分': 'pension_personal',
     '医疗个人部分': 'medical_personal', '失业个人部分': 'unemployment_personal',
@@ -316,6 +316,39 @@ class HrCostService:
         data['entryRecordDateStr'] = data.get('entryRecordDate') or data.get('entry_record_date') or ''
         return data
 
+    @staticmethod
+    def _split_stat_month(stat_month: str) -> tuple[int, int]:
+        year_text, month_text = stat_month.split('-')
+        return int(year_text), int(month_text)
+
+    @classmethod
+    async def _get_customer_fee(cls, db: AsyncSession, stat_month: str, employee_name: str) -> Decimal:
+        """客户费用单：按年度 + 月份 + 姓名汇总服务客户结算的实际结算费用"""
+        stat_year, month = cls._split_stat_month(stat_month)
+        return await ServiceCustomerSettlementDao.get_settled_amount_total(db, stat_year, month, employee_name)
+
+    @classmethod
+    async def sync_customer_fee_services(
+            cls, db: AsyncSession, stat_year: int, stat_month: int, employee_name: str
+    ) -> None:
+        """按年度 + 月份 + 姓名同步人力总成本的客户费用单，无匹配记录则跳过（不提交事务）"""
+        stat_month_str = f'{int(stat_year):04d}-{int(stat_month):02d}'
+        records = await HrCostDao.get_hr_cost_list_by_month_name(db, stat_month_str, employee_name)
+        if not records:
+            return
+        customer_fee = await ServiceCustomerSettlementDao.get_settled_amount_total(
+            db, int(stat_year), int(stat_month), employee_name
+        )
+        current_time = int(datetime.now().timestamp())
+        tax_excluded_revenue = customer_fee / REVENUE_TAX_FACTOR
+        for record in records:
+            await HrCostDao.edit_hr_cost(db, record.id, {
+                'customer_fee_tax_included': customer_fee,
+                'tax_excluded_revenue': tax_excluded_revenue,
+                'gross_profit': tax_excluded_revenue - (record.company_total_cost or Decimal('0')),
+                'update_time': current_time,
+            })
+
     @classmethod
     async def _build_input_data(
             cls, db: AsyncSession, page_object: Any, current_time: int, current_user_id: int
@@ -353,6 +386,8 @@ class HrCostService:
         }
         for field in AMOUNT_FIELDS:
             data[field] = HrCostCalculateUtil.decimal(getattr(page_object, field, None), field)
+        # 客户费用单不允许手工维护，统一取服务客户结算的实际结算费用合计
+        data['customer_fee_tax_included'] = await cls._get_customer_fee(db, stat_month, employee_name)
         return HrCostCalculateUtil.calculate(data)
 
     @classmethod
@@ -517,10 +552,6 @@ class HrCostService:
                 f'IF({count("未扣五险一金薪资总额", "社保单位合计", "公积金单位部分")}=0,"",'
                 f'{cell("未扣五险一金薪资总额")}+{cell("社保单位合计")}+{cell("公积金单位部分")})'
             ),
-            '毛利': (
-                f'IF({count("客户费用单", "企业总成本")}=0,"",'
-                f'{cell("客户费用单")}/{REVENUE_TAX_FACTOR}-{cell("企业总成本")})'
-            ),
             '个税申报金额': (
                 f'IF({count("扣除五险一金税前工资")}=0,"",'
                 f'{cell("扣除五险一金税前工资")})'
@@ -650,6 +681,10 @@ class HrCostService:
                 }
                 for field in AMOUNT_FIELDS:
                     data[field] = HrCostCalculateUtil.decimal(row.get(field, ''), field)
+                # 客户费用单不允许通过导入维护，统一取服务客户结算的实际结算费用合计
+                data['customer_fee_tax_included'] = await cls._get_customer_fee(
+                    db, stat_month, data['employee_name']
+                )
                 HrCostCalculateUtil.calculate(data)
 
                 if duplicate:
