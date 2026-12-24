@@ -128,3 +128,33 @@ class OaTicketPaymentPageQueryModel(OaTicketPaymentQueryModel):
 
     page_num: int = Field(1, description='页码')
     page_size: int = Field(20, description='每页条数')
+
+
+# -------------------------------------- 附件 ----------------------------------------------
+class OaTicketAttachmentBaseModel(BaseModel):
+    """收票附件基础VO"""
+    model_config = ConfigDict(alias_generator=to_camel, from_attributes=True)
+
+    id: int | None = Field(None, description='ID')
+    ticket_id: int | None = Field(None, description='关联收票ID')
+    file_name: str | None = Field(None, description='原始文件名')
+    file_path: str | None = Field(None, description='文件存储路径（相对路径）')
+    file_size: int | None = Field(None, description='文件大小（字节）')
+    file_ext: str | None = Field(None, description='文件扩展名')
+    file_mime: str | None = Field(None, description='文件MIME类型')
+    sort: int | None = Field(None, description='排序值')
+    create_time: int | None = Field(None, description='创建时间')
+    update_time: int | None = Field(None, description='更新时间')
+    delete_time: int | None = Field(None, description='删除时间')
+
+
+class OaTicketAttachmentAddModel(OaTicketAttachmentBaseModel):
+    """新增收票附件VO"""
+    ticket_id: int = Field(..., description='关联收票ID')
+    file_name: str = Field(..., description='原始文件名')
+    file_path: str = Field(..., description='文件存储路径（相对路径）')
+
+
+class OaTicketAttachmentDeleteModel(BaseModel):
+    """删除收票附件VO"""
+    ids: str = Field(..., description='附件ID列表，多个用逗号分隔')

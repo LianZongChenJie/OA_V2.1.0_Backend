@@ -10,8 +10,8 @@ from utils.cache_util import CacheUtil
 from utils.page_util import PageUtil
 from utils.sql_util import find_in_set, group_concat
 from module_finance.entity.vo.ticket_vo import OaTicketBaseModel, OaTicketPageQueryModel, OaTicketPaymentBaseModel, \
-    OaTicketPaymentPageQueryModel
-from module_finance.entity.do.ticket_do import OaTicket,OaTicketPayment
+    OaTicketPaymentPageQueryModel, OaTicketAttachmentAddModel
+from module_finance.entity.do.ticket_do import OaTicket,OaTicketPayment,OaTicketAttachment
 from typing import Any
 from datetime import datetime
 
@@ -205,6 +205,54 @@ class TicketDao:
     async def del_by_id(cls, db: AsyncSession, id: int):
         result = await db.execute(update(OaTicket).values(delete_time=int(datetime.now().timestamp())).where(OaTicket.id == id))
         await db.commit()
+        return result.rowcount
+
+# ---------------------------------- 收票附件 ----------------------------------
+    @classmethod
+    async def get_attachment_list(cls, db: AsyncSession, ticket_id: int) -> list[OaTicketAttachment]:
+        """根据收票ID获取附件列表"""
+        query = (select(OaTicketAttachment)
+                 .where(
+                    OaTicketAttachment.ticket_id == ticket_id,
+                    OaTicketAttachment.delete_time == 0
+                 )
+                 .order_by(OaTicketAttachment.sort, OaTicketAttachment.id))
+        result = await db.execute(query)
+        return result.scalars().all()
+
+    @classmethod
+    async def get_attachment_by_id(cls, db: AsyncSession, attachment_id: int):
+        """根据附件ID获取附件"""
+        query = select(OaTicketAttachment).where(
+            OaTicketAttachment.id == attachment_id,
+            OaTicketAttachment.delete_time == 0
+        )
+        result = await db.execute(query)
+        return result.scalars().first()
+
+    @classmethod
+    async def add_attachments(cls, db: AsyncSession, models: list[OaTicketAttachmentAddModel]) -> list[int]:
+        """批量新增收票附件"""
+        now = int(datetime.now().timestamp())
+        db_models = [
+            OaTicketAttachment(
+                **model.model_dump(exclude={'id', 'create_time', 'update_time', 'delete_time'}, exclude_none=True),
+                create_time=now
+            )
+            for model in models
+        ]
+        db.add_all(db_models)
+        await db.flush()
+        return [db_model.id for db_model in db_models]
+
+    @classmethod
+    async def delete_attachments(cls, db: AsyncSession, ids: list[int]) -> int:
+        """批量软删除收票附件"""
+        result = await db.execute(
+            update(OaTicketAttachment)
+            .values(delete_time=int(datetime.now().timestamp()))
+            .where(OaTicketAttachment.id.in_(ids), OaTicketAttachment.delete_time == 0)
+        )
         return result.rowcount
 
     @classmethod
