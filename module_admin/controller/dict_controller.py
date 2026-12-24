@@ -37,7 +37,7 @@ dict_controller = APIRouterPro(
     summary='获取字典类型分页列表接口',
     description='用于获取字典类型分页列表',
     response_model=PageResponseModel[DictTypeModel],
-    dependencies=[UserInterfaceAuthDependency('system:dict:list')],
+    # dependencies=[UserInterfaceAuthDependency('system:dict:list')],
 )
 async def get_system_dict_type_list(
     request: Request,
@@ -227,7 +227,7 @@ async def query_system_dict_type_data(
     summary='获取字典数据分页列表接口',
     description='用于获取字典数据分页列表',
     response_model=PageResponseModel[DictDataModel],
-    dependencies=[UserInterfaceAuthDependency('system:dict:list')],
+    # dependencies=[UserInterfaceAuthDependency('system:dict:list')],
 )
 async def get_system_dict_data_list(
     request: Request,

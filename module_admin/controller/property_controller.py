@@ -32,7 +32,7 @@ property_controller = APIRouterPro(
     summary='获取资产分页列表接口',
     description='用于获取资产分页列表',
     response_model=PageResponseModel[PropertyModel],
-    dependencies=[UserInterfaceAuthDependency('system:property:list')],
+    # dependencies=[UserInterfaceAuthDependency('system:property:list')],
 )
 async def get_system_property_list(
         request: Request,
@@ -53,7 +53,7 @@ async def get_system_property_list(
     summary='获取所有资产列表接口',
     description='用于获取所有资产列表（不分页）',
     response_model=DataResponseModel[list[PropertyModel]],
-    dependencies=[UserInterfaceAuthDependency('system:property:list')],
+    # dependencies=[UserInterfaceAuthDependency('system:property:list')],
 )
 async def get_system_property_all(
         request: Request,

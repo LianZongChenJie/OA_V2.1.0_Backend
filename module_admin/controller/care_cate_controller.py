@@ -33,7 +33,7 @@ care_cate_controller = APIRouterPro(
     summary='获取关怀项目分页列表接口',
     description='用于获取关怀项目分页列表',
     response_model=PageResponseModel[CareCateModel],
-    dependencies=[UserInterfaceAuthDependency('system:careCate:list')],
+    # dependencies=[UserInterfaceAuthDependency('system:careCate:list')],
 )
 async def get_system_care_cate_list(
         request: Request,

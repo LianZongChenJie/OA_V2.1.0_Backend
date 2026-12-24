@@ -21,7 +21,7 @@ cache_controller = APIRouterPro(
     summary='获取缓存监控信息接口',
     description='用于获取缓存监控信息',
     response_model=DataResponseModel[CacheMonitorModel],
-    dependencies=[UserInterfaceAuthDependency('monitor:cache:list')],
+    # dependencies=[UserInterfaceAuthDependency('monitor:cache:list')],
 )
 async def get_monitor_cache_info(request: Request) -> Response:
     # 获取全量数据
@@ -36,7 +36,7 @@ async def get_monitor_cache_info(request: Request) -> Response:
     summary='获取缓存名称列表接口',
     description='用于获取缓存名称列表',
     response_model=DataResponseModel[list[CacheInfoModel]],
-    dependencies=[UserInterfaceAuthDependency('monitor:cache:list')],
+    # dependencies=[UserInterfaceAuthDependency('monitor:cache:list')],
 )
 async def get_monitor_cache_name(request: Request) -> Response:
     # 获取全量数据
@@ -51,7 +51,7 @@ async def get_monitor_cache_name(request: Request) -> Response:
     summary='获取缓存键列表接口',
     description='用于获取指定缓存名称下的所有缓存键列表',
     response_model=DataResponseModel[list[str]],
-    dependencies=[UserInterfaceAuthDependency('monitor:cache:list')],
+    # dependencies=[UserInterfaceAuthDependency('monitor:cache:list')],
 )
 async def get_monitor_cache_key(request: Request, cache_name: Annotated[str, Path(description='缓存名称')]) -> Response:
     # 获取全量数据
@@ -66,7 +66,7 @@ async def get_monitor_cache_key(request: Request, cache_name: Annotated[str, Pat
     summary='获取缓存值接口',
     description='用于获取指定缓存名称下的指定缓存键对应的值',
     response_model=DataResponseModel[CacheInfoModel],
-    dependencies=[UserInterfaceAuthDependency('monitor:cache:list')],
+    # dependencies=[UserInterfaceAuthDependency('monitor:cache:list')],
 )
 async def get_monitor_cache_value(
     request: Request,
@@ -85,7 +85,7 @@ async def get_monitor_cache_value(
     summary='清除缓存名称接口',
     description='用于清除指定缓存名称下的所有缓存键值对',
     response_model=ResponseBaseModel,
-    dependencies=[UserInterfaceAuthDependency('monitor:cache:list')],
+    # dependencies=[UserInterfaceAuthDependency('monitor:cache:list')],
 )
 async def clear_monitor_cache_name(
     request: Request, cache_name: Annotated[str, Path(description='缓存名称')]
@@ -101,7 +101,7 @@ async def clear_monitor_cache_name(
     summary='清除缓存键接口',
     description='用于清除指定缓存键对应的值',
     response_model=ResponseBaseModel,
-    dependencies=[UserInterfaceAuthDependency('monitor:cache:list')],
+    # dependencies=[UserInterfaceAuthDependency('monitor:cache:list')],
 )
 async def clear_monitor_cache_key(request: Request, cache_key: Annotated[str, Path(description='缓存键')]) -> Response:
     clear_cache_key_result = await CacheService.clear_cache_monitor_cache_key_services(request, cache_key)
@@ -115,7 +115,7 @@ async def clear_monitor_cache_key(request: Request, cache_key: Annotated[str, Pa
     summary='清除所有缓存接口',
     description='用于清除所有缓存键值对',
     response_model=ResponseBaseModel,
-    dependencies=[UserInterfaceAuthDependency('monitor:cache:list')],
+    # dependencies=[UserInterfaceAuthDependency('monitor:cache:list')],
 )
 async def clear_monitor_cache_all(request: Request) -> Response:
     clear_cache_all_result = await CacheService.clear_cache_monitor_all_services(request)

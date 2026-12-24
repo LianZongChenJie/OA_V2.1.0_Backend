@@ -36,7 +36,7 @@ disk_group_controller = APIRouterPro(
     summary='获取分享空间列表接口',
     description='用于获取分享空间列表',
     response_model=PageResponseModel[DiskGroupModel],
-    dependencies=[UserInterfaceAuthDependency('disk:group:list')],
+    # dependencies=[UserInterfaceAuthDependency('disk:group:list')],
 )
 async def get_disk_group_list(
         request: Request,

@@ -33,7 +33,7 @@ customer_trace_controller = APIRouterPro(
     summary='获取客户跟进记录分页列表接口',
     description='用于获取客户跟进记录分页列表',
     response_model=PageResponseModel[CustomerTraceModel],
-    dependencies=[UserInterfaceAuthDependency('system:customerTrace:list')],
+    # dependencies=[UserInterfaceAuthDependency('system:customerTrace:list')],
 )
 async def get_system_customer_trace_list(
         request: Request,

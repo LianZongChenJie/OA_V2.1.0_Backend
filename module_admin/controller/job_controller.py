@@ -39,7 +39,7 @@ job_controller = APIRouterPro(
     summary='获取定时任务分页列表接口',
     description='用于获取定时任务分页列表',
     response_model=PageResponseModel[JobModel],
-    dependencies=[UserInterfaceAuthDependency('monitor:job:list')],
+    # dependencies=[UserInterfaceAuthDependency('monitor:job:list')],
 )
 async def get_system_job_list(
     request: Request,
@@ -219,7 +219,7 @@ async def export_system_job_list(
     summary='获取定时任务调度日志分页列表接口',
     description='用于获取定时任务调度日志分页列表',
     response_model=PageResponseModel[JobLogModel],
-    dependencies=[UserInterfaceAuthDependency('monitor:job:list')],
+    # dependencies=[UserInterfaceAuthDependency('monitor:job:list')],
 )
 async def get_system_job_log_list(
     request: Request,

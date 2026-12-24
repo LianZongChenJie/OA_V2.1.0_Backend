@@ -34,7 +34,7 @@ property_cate_controller = APIRouterPro(
     summary='获取资产分类树接口',
     description='用于获取资产分类树形结构数据',
     response_model=DataResponseModel[list[PropertyCateTreeModel]],
-    dependencies=[UserInterfaceAuthDependency('system:propertyCate:list')],
+    # dependencies=[UserInterfaceAuthDependency('system:propertyCate:list')],
 )
 async def get_system_property_cate_tree(
         request: Request,
@@ -53,7 +53,7 @@ async def get_system_property_cate_tree(
     summary='获取资产分类分页列表接口',
     description='用于获取资产分类分页列表',
     response_model=PageResponseModel[PropertyCateModel],
-    dependencies=[UserInterfaceAuthDependency('system:propertyCate:list')],
+    # dependencies=[UserInterfaceAuthDependency('system:propertyCate:list')],
 )
 async def get_system_property_cate_list(
         request: Request,

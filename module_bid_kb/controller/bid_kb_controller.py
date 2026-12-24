@@ -71,7 +71,7 @@ async def upload_bid_document(
     '/list',
     summary='获取投标文件列表接口',
     description='获取投标文件列表，支持按项目名称、编号、公司筛选',
-    dependencies=[UserInterfaceAuthDependency('bid-kb:list')],
+    # dependencies=[UserInterfaceAuthDependency('bid-kb:list')],
 )
 async def get_bid_document_list(
         request: Request,
@@ -96,7 +96,7 @@ async def get_bid_document_list(
     '/detail/{bid_id}',
     summary='获取投标文件详情接口',
     description='获取投标文件详情，含关联简历列表',
-    dependencies=[UserInterfaceAuthDependency('bid-kb:list')],
+    # dependencies=[UserInterfaceAuthDependency('bid-kb:list')],
 )
 async def get_bid_detail(
         request: Request,
@@ -143,7 +143,7 @@ async def delete_bid_document(
     '/progress/{bid_uuid}',
     summary='查询投标文件解析进度',
     description='轮询获取投标文件OCR和LLM解析的实时进度',
-    dependencies=[UserInterfaceAuthDependency('bid-kb:list')],
+    # dependencies=[UserInterfaceAuthDependency('bid-kb:list')],
 )
 async def get_bid_progress(
         request: Request,

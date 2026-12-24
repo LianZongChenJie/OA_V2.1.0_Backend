@@ -34,7 +34,7 @@ entry_apply_controller = APIRouterPro(
     summary='获取入职申请列表',
     description='用于获取入职申请列表，支持全部、我申请的、待我审批、我已审批、抄送我的页签',
     response_model=None,
-    dependencies=[UserInterfaceAuthDependency('personnel:talent:list')],
+    # dependencies=[UserInterfaceAuthDependency('personnel:talent:list')],
 )
 async def get_entry_apply_list(
     request: Request,

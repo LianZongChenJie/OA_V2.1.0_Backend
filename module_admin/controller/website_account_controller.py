@@ -39,7 +39,7 @@ tender_controller = APIRouterPro(
     summary='获取网站账号分页列表接口',
     description='用于获取网站账号分页列表',
     response_model=PageResponseModel[WebsiteAccountModel],
-    dependencies=[UserInterfaceAuthDependency('websiteaccount:websiteaccount:list')],
+    # dependencies=[UserInterfaceAuthDependency('websiteaccount:websiteaccount:list')],
 )
 async def get_website_account_list(
         request: Request,

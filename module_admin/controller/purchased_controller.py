@@ -33,7 +33,7 @@ purchased_controller = APIRouterPro(
     summary='获取采购品分页列表接口',
     description='用于获取采购品分页列表',
     response_model=PageResponseModel[PurchasedModel],
-    dependencies=[UserInterfaceAuthDependency('system:purchased:list')],
+    # dependencies=[UserInterfaceAuthDependency('system:purchased:list')],
 )
 async def get_system_purchased_list(
         request: Request,

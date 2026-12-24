@@ -28,7 +28,7 @@ notice_controller = APIRouterPro(
     summary='获取通知公告分页列表接口',
     description='用于获取通知公告分页列表',
     response_model=PageResponseModel[NoticeModel],
-    dependencies=[UserInterfaceAuthDependency('system:notice:list')],
+    # dependencies=[UserInterfaceAuthDependency('system:notice:list')],
 )
 async def get_system_notice_list(
     request: Request,

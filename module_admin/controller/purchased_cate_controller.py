@@ -52,7 +52,7 @@ async def get_system_purchased_cate_tree(
     summary='获取采购品分类分页列表接口',
     description='用于获取采购品分类分页列表',
     response_model=PageResponseModel[PurchasedCateModel],
-    dependencies=[UserInterfaceAuthDependency('system:purchasedCate:list')],
+    # dependencies=[UserInterfaceAuthDependency('system:purchasedCate:list')],
 )
 async def get_system_purchased_cate_list(
         request: Request,

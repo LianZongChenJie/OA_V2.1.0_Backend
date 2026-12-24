@@ -32,7 +32,7 @@ finance_loan_controller = APIRouterPro(
     summary='获取借支管理列表',
     description='用于获取借支管理列表',
     response_model=None,
-    dependencies=[UserInterfaceAuthDependency('finance:loan:list')],
+    # dependencies=[UserInterfaceAuthDependency('finance:loan:list')],
 )
 async def get_page_list(
     request: Request,
@@ -50,7 +50,7 @@ async def get_page_list(
     summary='获取借支管理汇总',
     description='根据查询条件获取借支记录数、借支总额、已冲抵金额',
     response_model=None,
-    dependencies=[UserInterfaceAuthDependency('finance:loan:list')],
+    # dependencies=[UserInterfaceAuthDependency('finance:loan:list')],
 )
 async def get_loan_summary(
     request: Request,
@@ -68,7 +68,7 @@ async def get_loan_summary(
     summary='导出借支管理列表',
     description='根据查询条件导出借支管理列表',
     response_model=None,
-    dependencies=[UserInterfaceAuthDependency('finance:loan:list')],
+    # dependencies=[UserInterfaceAuthDependency('finance:loan:list')],
 )
 @Log(title='借支管理-导出', business_type=BusinessType.EXPORT)
 async def export_loan(
@@ -93,7 +93,7 @@ async def export_loan(
     summary='获取用户借支管理列表',
     description='用于用户获取借支管理列表',
     response_model=None,
-    dependencies=[UserInterfaceAuthDependency('finance:loan:list')],
+    # dependencies=[UserInterfaceAuthDependency('finance:loan:list')],
 )
 async def get_page_list(
     request: Request,

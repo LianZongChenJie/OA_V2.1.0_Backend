@@ -65,7 +65,7 @@ async def get_system_role_dept_tree(
     summary='获取角色分页列表接口',
     description='用于获取角色分页列表',
     response_model=PageResponseModel[RoleModel],
-    dependencies=[UserInterfaceAuthDependency('system:role:list')],
+    # dependencies=[UserInterfaceAuthDependency('system:role:list')],
 )
 async def get_system_role_list(
     request: Request,
@@ -292,7 +292,7 @@ async def reset_system_role_status(
     summary='获取已分配用户分页列表接口',
     description='用于获取指定角色已分配的用户分页列表',
     response_model=PageResponseModel[UserInfoModel],
-    dependencies=[UserInterfaceAuthDependency('system:role:list')],
+    # dependencies=[UserInterfaceAuthDependency('system:role:list')],
 )
 async def get_system_allocated_user_list(
     request: Request,
@@ -313,7 +313,7 @@ async def get_system_allocated_user_list(
     summary='获取未分配用户分页列表接口',
     description='用于获取指定角色未分配的用户分页列表',
     response_model=PageResponseModel[UserInfoModel],
-    dependencies=[UserInterfaceAuthDependency('system:role:list')],
+    # dependencies=[UserInterfaceAuthDependency('system:role:list')],
 )
 async def get_system_unallocated_user_list(
     request: Request,

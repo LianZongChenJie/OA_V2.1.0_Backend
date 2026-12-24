@@ -50,7 +50,7 @@ car_controller = APIRouterPro(
     summary='获取车辆分页列表接口',
     description='用于获取车辆分页列表',
     response_model=PageResponseModel[CarPageQueryModel],
-    dependencies=[UserInterfaceAuthDependency('system:car:list')],
+    # dependencies=[UserInterfaceAuthDependency('system:car:list')],
 )
 async def get_car_list(
         request: Request,
@@ -149,7 +149,7 @@ async def query_car_detail(
     summary='获取维修/保养记录分页列表接口',
     description='用于获取维修/保养记录分页列表',
     response_model=PageResponseModel[CarRepairPageQueryModel],
-    dependencies=[UserInterfaceAuthDependency('system:car:repair:list')],
+    # dependencies=[UserInterfaceAuthDependency('system:car:repair:list')],
 )
 async def get_car_repair_list(
         request: Request,
@@ -251,7 +251,7 @@ async def query_car_repair_detail(
     summary='获取费用记录分页列表接口',
     description='用于获取费用记录分页列表',
     response_model=PageResponseModel[CarFeePageQueryModel],
-    dependencies=[UserInterfaceAuthDependency('system:car:fee:list')],
+    # dependencies=[UserInterfaceAuthDependency('system:car:fee:list')],
 )
 async def get_car_fee_list(
         request: Request,
@@ -353,7 +353,7 @@ async def query_car_fee_detail(
     summary='获取里程记录分页列表接口',
     description='用于获取里程记录分页列表',
     response_model=PageResponseModel[CarMileagePageQueryModel],
-    dependencies=[UserInterfaceAuthDependency('system:car:mileage:list')],
+    # dependencies=[UserInterfaceAuthDependency('system:car:mileage:list')],
 )
 async def get_car_mileage_list(
         request: Request,

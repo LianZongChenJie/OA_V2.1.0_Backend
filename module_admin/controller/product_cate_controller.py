@@ -52,7 +52,7 @@ async def get_system_product_cate_tree(
     summary='获取产品分类分页列表接口',
     description='用于获取产品分类分页列表',
     response_model=PageResponseModel[ProductCateModel],
-    dependencies=[UserInterfaceAuthDependency('system:productCate:list')],
+    # dependencies=[UserInterfaceAuthDependency('system:productCate:list')],
 )
 async def get_system_product_cate_list(
         request: Request,

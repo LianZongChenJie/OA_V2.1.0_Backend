@@ -33,7 +33,7 @@ customer_contact_controller = APIRouterPro(
     summary='获取联系人分页列表接口',
     description='用于获取联系人分页列表',
     response_model=PageResponseModel[CustomerContactModel],
-    dependencies=[UserInterfaceAuthDependency('system:customer-contact:list')],
+    # dependencies=[UserInterfaceAuthDependency('system:customer-contact:list')],
 )
 async def get_system_customer_contact_list(
         request: Request,

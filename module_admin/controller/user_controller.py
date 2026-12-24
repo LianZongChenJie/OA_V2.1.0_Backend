@@ -59,7 +59,7 @@ user_controller = APIRouterPro(
     summary='获取部门树接口',
     description='用于获取当前登录用户可见的部门树',
     response_model=DataResponseModel[list[DeptTreeModel]],
-    dependencies=[UserInterfaceAuthDependency('system:user:list')],
+    # dependencies=[UserInterfaceAuthDependency('system:user:list')],
 )
 async def get_system_dept_tree(
     request: Request,
@@ -77,7 +77,7 @@ async def get_system_dept_tree(
     summary='获取用户分页列表接口',
     description='用于获取用户分页列表',
     response_model=PageResponseModel[UserRowModel],
-    dependencies=[UserInterfaceAuthDependency('system:user:list')],
+    # dependencies=[UserInterfaceAuthDependency('system:user:list')],
 )
 async def get_system_user_list(
     request: Request,

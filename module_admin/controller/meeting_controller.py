@@ -51,7 +51,7 @@ meeting_router = APIRouterPro(
     summary='获取会议室分页列表接口',
     description='用于获取会议室分页列表',
     response_model=PageResponseModel[MeetingRoomPageQueryModel],
-    dependencies=[UserInterfaceAuthDependency('system:meeting:room:list')],
+    # dependencies=[UserInterfaceAuthDependency('system:meeting:room:list')],
 )
 async def get_meeting_room_list(
     request: Request,
@@ -217,7 +217,7 @@ async def get_meeting_room_detail(
     summary='获取预定分页列表接口',
     description='用于获取预定分页列表',
     response_model=PageResponseModel[MeetingOrderPageQueryModel],
-    dependencies=[UserInterfaceAuthDependency('system:meeting:order:list')],
+    # dependencies=[UserInterfaceAuthDependency('system:meeting:order:list')],
 )
 async def get_meeting_order_list(
     request: Request,
@@ -356,7 +356,7 @@ async def get_meeting_order_detail(
     summary='获取会议纪要分页列表接口',
     description='用于获取会议纪要分页列表',
     response_model=PageResponseModel[MeetingRecordsPageQueryModel],
-    dependencies=[UserInterfaceAuthDependency('system:meeting:records:list')],
+    # dependencies=[UserInterfaceAuthDependency('system:meeting:records:list')],
 )
 async def get_meeting_records_list(
     request: Request,
@@ -492,7 +492,7 @@ async def get_meeting_records_detail(
     summary='获取会用户议纪要分页列表接口',
     description='用于获取用户会议纪要分页列表',
     response_model=PageResponseModel[MeetingRecordsPageQueryModel],
-    dependencies=[UserInterfaceAuthDependency('system:meeting:records:list')],
+    # dependencies=[UserInterfaceAuthDependency('system:meeting:records:list')],
 )
 async def get_meeting_user_records_list(
     page_query: Annotated[MeetingRecordsPageQueryModel, Query()],

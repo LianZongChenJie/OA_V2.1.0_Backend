@@ -31,7 +31,7 @@ dept_controller = APIRouterPro(
     summary='获取编辑部门的下拉树接口',
     description='用于获取部门下拉树，不包含指定部门及其子部门',
     response_model=DataResponseModel[list[DeptModel]],
-    dependencies=[UserInterfaceAuthDependency('system:dept:list')],
+    # dependencies=[UserInterfaceAuthDependency('system:dept:list')],
 )
 async def get_system_dept_tree_for_edit_option(
     request: Request,
@@ -51,7 +51,7 @@ async def get_system_dept_tree_for_edit_option(
     summary='获取部门列表接口',
     description='用于获取部门列表',
     response_model=DataResponseModel[list[DeptModel]],
-    dependencies=[UserInterfaceAuthDependency('system:dept:list')],
+    # dependencies=[UserInterfaceAuthDependency('system:dept:list')],
 )
 async def get_system_dept_list(
     request: Request,

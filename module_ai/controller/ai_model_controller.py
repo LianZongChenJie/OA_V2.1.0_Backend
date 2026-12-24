@@ -31,7 +31,7 @@ ai_model_controller = APIRouterPro(
     summary='获取AI模型分页列表接口',
     description='用于获取AI模型分页列表',
     response_model=PageResponseModel[AiModelModel],
-    dependencies=[UserInterfaceAuthDependency('ai:model:list')],
+    # dependencies=[UserInterfaceAuthDependency('ai:model:list')],
 )
 async def get_ai_model_list(
     request: Request,

@@ -77,7 +77,7 @@ async def upload_tender_document(
     '/list',
     summary='获取招标文件列表接口',
     description='获取招标文件列表，支持按项目名称、编号、招标单位筛选',
-    dependencies=[UserInterfaceAuthDependency('tender:list')],
+    # dependencies=[UserInterfaceAuthDependency('tender:list')],
 )
 async def get_tender_document_list(
         request: Request,
@@ -102,7 +102,7 @@ async def get_tender_document_list(
     '/detail/{tender_id}',
     summary='获取招标文件详情接口',
     description='获取招标文件详情，含人员配置要求列表',
-    dependencies=[UserInterfaceAuthDependency('tender:list')],
+    # dependencies=[UserInterfaceAuthDependency('tender:list')],
 )
 async def get_tender_detail(
         request: Request,
@@ -125,7 +125,7 @@ async def get_tender_detail(
     '/requirements/{tender_id}',
     summary='获取结构化招标要求接口',
     description='获取招标文件的结构化人员要求列表',
-    dependencies=[UserInterfaceAuthDependency('tender:list')],
+    # dependencies=[UserInterfaceAuthDependency('tender:list')],
 )
 async def get_tender_requirements(
         request: Request,
@@ -172,7 +172,7 @@ async def match_personnel(
     '/match-result/{tender_id}',
     summary='获取匹配结果列表接口',
     description='获取招标文件的人员匹配推荐结果',
-    dependencies=[UserInterfaceAuthDependency('tender:list')],
+    # dependencies=[UserInterfaceAuthDependency('tender:list')],
 )
 async def get_match_result(
         request: Request,
@@ -251,7 +251,7 @@ async def generate_bid_file(
     '/download/{tender_id}',
     summary='下载生成的投标文件接口',
     description='下载已生成的投标文件',
-    dependencies=[UserInterfaceAuthDependency('tender:list')],
+    # dependencies=[UserInterfaceAuthDependency('tender:list')],
 )
 async def download_bid_file(
         request: Request,

@@ -31,7 +31,7 @@ property_repair_controller = APIRouterPro(
     summary='获取维修记录分页列表接口',
     description='用于获取维修记录分页列表',
     response_model=PageResponseModel[PropertyRepairModel],
-    dependencies=[UserInterfaceAuthDependency('system:property:repair:list')],
+    # dependencies=[UserInterfaceAuthDependency('system:property:repair:list')],
 )
 async def get_property_repair_list(
         request: Request,

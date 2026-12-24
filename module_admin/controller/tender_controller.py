@@ -52,7 +52,7 @@ tender_controller = APIRouterPro(
     summary='获取投标分页列表接口',
     description='用于获取投标分页列表',
     response_model=PageResponseModel[TenderModel],
-    dependencies=[UserInterfaceAuthDependency('tender:tender:list')],
+    # dependencies=[UserInterfaceAuthDependency('tender:tender:list')],
 )
 async def get_tender_list(
         request: Request,

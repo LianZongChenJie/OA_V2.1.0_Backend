@@ -26,7 +26,7 @@ birthday_wall_controller = APIRouterPro(
     summary='获取员工生日墙列表',
     description='按月份获取员工生日墙名单，默认当前月',
     response_model=DataResponseModel[list[dict[str, Any]]],
-    dependencies=[UserInterfaceAuthDependency('system:birthdayWall:list')],
+    # dependencies=[UserInterfaceAuthDependency('system:birthdayWall:list')],
 )
 @Log(title='员工生日墙', business_type=BusinessType.OTHER)
 async def get_birthday_wall_list(

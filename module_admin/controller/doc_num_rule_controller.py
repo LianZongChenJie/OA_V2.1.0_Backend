@@ -80,7 +80,7 @@ async def get_doc_num_rule_no_list(
     summary='生成新单号接口（第一步）',
     description='用于按文号规则 ID 或文号规则名称（唯一）生成一个新单号并返回，文号按 ruleFormat 格式生成，仅 prefix、code、start_no 为动态段，其余 + 分隔内容为固定值；未配置时按规则前缀 + 时间编码格式化结果 + 序号组成；关联业务表名取自文号规则配置一并记录，业务数据 ID、业务名、所属年份等其他字段通过更新单号接口补充',
     response_model=ResponseBaseModel,
-    dependencies=[UserInterfaceAuthDependency('system:docNumRule:add')],
+    # dependencies=[UserInterfaceAuthDependency('system:docNumRule:add')],
 )
 @Log(title='文号规则', business_type=BusinessType.INSERT)
 async def generate_doc_num(
@@ -103,7 +103,7 @@ async def generate_doc_num(
     summary='更新已生成单号接口（第二步）',
     description='用于根据单号更新已生成文号记录的业务数据 ID、关联业务名、所属年份等其他字段，关联业务表名已按文号规则记录',
     response_model=ResponseBaseModel,
-    dependencies=[UserInterfaceAuthDependency('system:docNumRule:edit')],
+    # dependencies=[UserInterfaceAuthDependency('system:docNumRule:edit')],
 )
 @Log(title='文号规则', business_type=BusinessType.UPDATE)
 async def update_doc_num(

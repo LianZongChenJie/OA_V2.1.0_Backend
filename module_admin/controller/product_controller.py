@@ -33,7 +33,7 @@ product_controller = APIRouterPro(
     summary='获取产品分页列表接口',
     description='用于获取产品分页列表',
     response_model=PageResponseModel[ProductModel],
-    dependencies=[UserInterfaceAuthDependency('system:product:list')],
+    # dependencies=[UserInterfaceAuthDependency('system:product:list')],
 )
 async def get_system_product_list(
         request: Request,

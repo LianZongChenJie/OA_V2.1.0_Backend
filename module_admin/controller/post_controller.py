@@ -30,7 +30,7 @@ post_controller = APIRouterPro(
     summary='获取岗位分页列表接口',
     description='用于获取岗位分页列表',
     response_model=PageResponseModel[PostModel],
-    dependencies=[UserInterfaceAuthDependency('system:post:list')],
+    # dependencies=[UserInterfaceAuthDependency('system:post:list')],
 )
 async def get_system_post_list(
     request: Request,

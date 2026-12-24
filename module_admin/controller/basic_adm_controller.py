@@ -35,7 +35,7 @@ basic_adm_controller = APIRouterPro(
     summary='获取行政模块常规数据分页列表接口',
     description='用于获取行政模块常规数据分页列表',
     response_model=PageResponseModel[OaBasicAdmModel],
-    dependencies=[UserInterfaceAuthDependency('basicdata:basicAdm:list')],
+    # dependencies=[UserInterfaceAuthDependency('basicdata:basicAdm:list')],
 )
 async def list_page(
         basic_adm_page_query: Annotated[BasicAdmPageQueryModel, Query()],
@@ -52,7 +52,7 @@ async def list_page(
     summary='获取行政模块常规数据列表接口',
     description='用于获取行政模块常规数据列表（不分页，供按数据类型下拉选择使用）',
     response_model=DataResponseModel[list[OaBasicAdmModel]],
-    dependencies=[UserInterfaceAuthDependency('basicdata:basicAdm:list')],
+    # dependencies=[UserInterfaceAuthDependency('basicdata:basicAdm:list')],
 )
 async def all_basic_adm(
         basic_adm_page_query: Annotated[BasicAdmPageQueryModel, Query()],

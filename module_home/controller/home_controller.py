@@ -30,7 +30,7 @@ home_controller = APIRouterPro(
     summary='获取请假分页列表接口',
     description='用于获取我的请假申请分页列表',
     response_model=PageResponseModel[LeavesModel],
-    dependencies=[UserInterfaceAuthDependency('oa:leaves:list')],
+    # dependencies=[UserInterfaceAuthDependency('oa:leaves:list')],
 )
 async def get_leaves_list(
         request: Request,
@@ -50,7 +50,7 @@ async def get_leaves_list(
     summary='获取出差分页列表接口',
     description='用于获取我的出差申请分页列表',
     response_model=PageResponseModel[TripsModel],
-    dependencies=[UserInterfaceAuthDependency('oa:trips:list')],
+    # dependencies=[UserInterfaceAuthDependency('oa:trips:list')],
 )
 async def get_trips_list(
         request: Request,
@@ -70,7 +70,7 @@ async def get_trips_list(
     summary='获取外出分页列表接口',
     description='用于获取我的外出申请分页列表',
     response_model=PageResponseModel[OutsModel],
-    dependencies=[UserInterfaceAuthDependency('oa:outs:list')],
+    # dependencies=[UserInterfaceAuthDependency('oa:outs:list')],
 )
 async def get_outs_list(
         request: Request,
@@ -90,7 +90,7 @@ async def get_outs_list(
     summary='获取加班分页列表接口',
     description='用于获取我的加班申请分页列表',
     response_model=PageResponseModel[OvertimesModel],
-    dependencies=[UserInterfaceAuthDependency('system:overtimes:list')],
+    # dependencies=[UserInterfaceAuthDependency('system:overtimes:list')],
 )
 async def get_overtimes_list(
         request: Request,

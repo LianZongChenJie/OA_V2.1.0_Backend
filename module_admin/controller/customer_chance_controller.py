@@ -33,7 +33,7 @@ customer_chance_controller = APIRouterPro(
     summary='获取客户机会分页列表接口',
     description='用于获取客户机会分页列表',
     response_model=PageResponseModel[CustomerChanceModel],
-    dependencies=[UserInterfaceAuthDependency('system:customerChance:list')],
+    # dependencies=[UserInterfaceAuthDependency('system:customerChance:list')],
 )
 async def get_system_customer_chance_list(
         request: Request,

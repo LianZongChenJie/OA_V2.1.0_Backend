@@ -33,7 +33,7 @@ rewards_cate_controller = APIRouterPro(
     summary='获取奖罚项目分页列表接口',
     description='用于获取奖罚项目分页列表',
     response_model=PageResponseModel[RewardsCateModel],
-    dependencies=[UserInterfaceAuthDependency('system:rewardsCate:list')],
+    # dependencies=[UserInterfaceAuthDependency('system:rewardsCate:list')],
 )
 async def get_system_rewards_cate_list(
         request: Request,

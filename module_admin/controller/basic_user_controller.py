@@ -33,7 +33,7 @@ basic_user_controller = APIRouterPro(
     summary='获取人事模块常规数据分页列表接口',
     description='用于获取人事模块常规数据分页列表',
     response_model=PageResponseModel[BasicUserModel],
-    dependencies=[UserInterfaceAuthDependency('system:basicUser:list')],
+    # dependencies=[UserInterfaceAuthDependency('system:basicUser:list')],
 )
 async def get_system_basic_user_list(
         request: Request,

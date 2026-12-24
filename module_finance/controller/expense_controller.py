@@ -32,7 +32,7 @@ finance_expense_controller = APIRouterPro(
     summary='获取报销管理列表',
     description='用于获取报销管理列表',
     response_model=None,
-    dependencies=[UserInterfaceAuthDependency('finance:expense:list')],
+    # dependencies=[UserInterfaceAuthDependency('finance:expense:list')],
 )
 async def get_page_list(
     request: Request,
@@ -50,7 +50,7 @@ async def get_page_list(
     summary='获取报销管理汇总',
     description='根据查询条件获取报销记录数、报销总额、已冲抵金额、需打款金额',
     response_model=None,
-    dependencies=[UserInterfaceAuthDependency('finance:expense:list')],
+    # dependencies=[UserInterfaceAuthDependency('finance:expense:list')],
 )
 async def get_expense_summary(
     request: Request,
@@ -68,7 +68,7 @@ async def get_expense_summary(
     summary='导出报销管理列表',
     description='根据查询条件导出报销管理列表',
     response_model=None,
-    dependencies=[UserInterfaceAuthDependency('finance:expense:list')],
+    # dependencies=[UserInterfaceAuthDependency('finance:expense:list')],
 )
 @Log(title='报销管理-导出', business_type=BusinessType.EXPORT)
 async def export_expense(
@@ -93,7 +93,7 @@ async def export_expense(
     summary='获取用户报销管理列表',
     description='用于用户获取报销管理列表',
     response_model=None,
-    dependencies=[UserInterfaceAuthDependency('finance:expense:list')],
+    # dependencies=[UserInterfaceAuthDependency('finance:expense:list')],
 )
 async def get_page_list(
     request: Request,

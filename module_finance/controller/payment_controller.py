@@ -31,7 +31,7 @@ finance_payment_controller = APIRouterPro(
     summary='获取收票付款列表',
     description='根据发票抬头模糊查询获取收票付款列表',
     response_model=None,
-    dependencies=[UserInterfaceAuthDependency('finance:ticket:payment:list')],
+    # dependencies=[UserInterfaceAuthDependency('finance:ticket:payment:list')],
 )
 async def get_payment_list(
     request: Request,
@@ -49,7 +49,7 @@ async def get_payment_list(
     summary='获取收票付款详情',
     description='用于获取收票付款详情',
     response_model=None,
-    dependencies=[UserInterfaceAuthDependency('finance:ticket:payment:list')],
+    # dependencies=[UserInterfaceAuthDependency('finance:ticket:payment:list')],
 )
 async def get_payment_detail(
     request: Request,
@@ -67,7 +67,7 @@ async def get_payment_detail(
     summary='获取收票付款汇总',
     description='根据查询条件获取付款记录数、付款总额',
     response_model=None,
-    dependencies=[UserInterfaceAuthDependency('finance:ticket:payment:list')],
+    # dependencies=[UserInterfaceAuthDependency('finance:ticket:payment:list')],
 )
 async def get_payment_summary(
     request: Request,

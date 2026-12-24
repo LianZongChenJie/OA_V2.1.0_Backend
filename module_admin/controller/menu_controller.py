@@ -64,7 +64,7 @@ async def get_system_role_menu_tree(
     summary='获取菜单列表接口',
     description='用于获取当前用户可见的菜单列表',
     response_model=DataResponseModel[list[MenuModel]],
-    dependencies=[UserInterfaceAuthDependency('system:menu:list')],
+    # dependencies=[UserInterfaceAuthDependency('system:menu:list')],
 )
 async def get_system_menu_list(
     request: Request,

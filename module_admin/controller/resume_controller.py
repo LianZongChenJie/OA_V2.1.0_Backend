@@ -637,7 +637,7 @@ email_template_controller = APIRouterPro(
     summary='获取邮件模板列表接口',
     description='用于获取邮件模板列表（分页）',
     response_model=PageResponseModel[ResumeEmailTemplateModel],
-    dependencies=[UserInterfaceAuthDependency('resume:email_template:list')],
+    # dependencies=[UserInterfaceAuthDependency('resume:email_template:list')],
 )
 async def get_email_template_list(
         request: Request,
@@ -875,7 +875,7 @@ email_template_controller = APIRouterPro(
     summary='获取邮件模板列表接口',
     description='用于获取邮件模板列表（分页）',
     response_model=PageResponseModel[ResumeEmailTemplateModel],
-    dependencies=[UserInterfaceAuthDependency('resume:email_template:list')],
+    # dependencies=[UserInterfaceAuthDependency('resume:email_template:list')],
 )
 async def get_email_template_list(
         request: Request,
@@ -1100,7 +1100,7 @@ email_template_controller = APIRouterPro(
     summary='获取邮件模板列表接口',
     description='用于获取邮件模板列表',
     response_model=DataResponseModel[ResumeEmailTemplateModel],
-    dependencies=[UserInterfaceAuthDependency('resume:email_template:list')],
+    # dependencies=[UserInterfaceAuthDependency('resume:email_template:list')],
 )
 async def get_email_template_list(
         request: Request,
@@ -1299,7 +1299,7 @@ email_template_controller = APIRouterPro(
     summary='获取邮件模板列表接口',
     description='用于获取邮件模板列表',
     response_model=DataResponseModel[ResumeEmailTemplateModel],
-    dependencies=[UserInterfaceAuthDependency('resume:email_template:list')],
+    # dependencies=[UserInterfaceAuthDependency('resume:email_template:list')],
 )
 async def get_email_template_list(
         request: Request,

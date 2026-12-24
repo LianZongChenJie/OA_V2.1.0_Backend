@@ -30,7 +30,7 @@ config_controller = APIRouterPro(
     summary='获取参数分页列表接口',
     description='用于获取参数分页列表',
     response_model=PageResponseModel[ConfigModel],
-    dependencies=[UserInterfaceAuthDependency('system:config:list')],
+    # dependencies=[UserInterfaceAuthDependency('system:config:list')],
 )
 async def get_system_config_list(
     request: Request,

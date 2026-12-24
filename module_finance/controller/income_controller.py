@@ -31,7 +31,7 @@ finance_income_controller = APIRouterPro(
     summary='获取发票回款列表',
     description='根据发票抬头模糊查询获取发票回款列表',
     response_model=None,
-    dependencies=[UserInterfaceAuthDependency('finance:invoice:income:list')],
+    # dependencies=[UserInterfaceAuthDependency('finance:invoice:income:list')],
 )
 async def get_income_list(
     request: Request,
@@ -49,7 +49,7 @@ async def get_income_list(
     summary='获取发票回款详情',
     description='用于获取发票回款详情',
     response_model=None,
-    dependencies=[UserInterfaceAuthDependency('finance:invoice:income:list')],
+    # dependencies=[UserInterfaceAuthDependency('finance:invoice:income:list')],
 )
 async def get_income_detail(
     request: Request,
@@ -67,7 +67,7 @@ async def get_income_detail(
     summary='获取发票回款汇总',
     description='根据查询条件获取回款记录数、回款总额',
     response_model=None,
-    dependencies=[UserInterfaceAuthDependency('finance:invoice:income:list')],
+    # dependencies=[UserInterfaceAuthDependency('finance:invoice:income:list')],
 )
 async def get_income_summary(
     request: Request,
@@ -85,7 +85,7 @@ async def get_income_summary(
     summary='导出发票回款列表',
     description='根据查询条件导出发票回款列表',
     response_model=None,
-    dependencies=[UserInterfaceAuthDependency('finance:invoice:income:list')],
+    # dependencies=[UserInterfaceAuthDependency('finance:invoice:income:list')],
 )
 @Log(title='发票回款-导出', business_type=BusinessType.EXPORT)
 async def export_income(

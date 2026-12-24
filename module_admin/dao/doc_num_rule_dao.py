@@ -176,6 +176,7 @@ class DocNumRuleDao:
         if query_object.name:
             conditions.append(OaDocNumRuleNo.name.like(f'%{query_object.name}%'))
 
+        conditions.append(OaDocNumRuleNo.business_id != 0)
         query = (
             select(
                 OaDocNumRuleNo.id,

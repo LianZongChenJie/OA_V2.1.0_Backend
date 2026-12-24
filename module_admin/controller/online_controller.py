@@ -25,7 +25,7 @@ online_controller = APIRouterPro(
     summary='获取在线用户分页列表接口',
     description='用于获取在线用户分页列表',
     response_model=OnlinePageResponseModel,
-    dependencies=[UserInterfaceAuthDependency('monitor:online:list')],
+    # dependencies=[UserInterfaceAuthDependency('monitor:online:list')],
 )
 async def get_monitor_online_list(
     request: Request,

@@ -32,7 +32,7 @@ seal_cate_controller = APIRouterPro(
     '/list',
     summary='获取印章类别分页列表接口',
     description='用于获取印章类别分页列表',
-    dependencies=[UserInterfaceAuthDependency('system:sealCate:list')],
+    # dependencies=[UserInterfaceAuthDependency('system:sealCate:list')],
 )
 async def get_system_seal_cate_list(
         request: Request,

@@ -33,7 +33,7 @@ finance_invoice_controller = APIRouterPro(
     summary='获取开票管理列表',
     description='用于获取开票管理列表',
     response_model=None,
-    dependencies=[UserInterfaceAuthDependency('finance:invoice:list')],
+    # dependencies=[UserInterfaceAuthDependency('finance:invoice:list')],
 )
 async def get_page_list(
     request: Request,
@@ -51,7 +51,7 @@ async def get_page_list(
     summary='获取开票管理汇总',
     description='根据查询条件获取开票记录数、发票金额、已到账金额、未到账金额',
     response_model=None,
-    dependencies=[UserInterfaceAuthDependency('finance:invoice:list')],
+    # dependencies=[UserInterfaceAuthDependency('finance:invoice:list')],
 )
 async def get_invoice_summary(
     request: Request,
@@ -69,7 +69,7 @@ async def get_invoice_summary(
     summary='导出开票管理列表',
     description='根据查询条件导出开票管理列表',
     response_model=None,
-    dependencies=[UserInterfaceAuthDependency('finance:invoice:list')],
+    # dependencies=[UserInterfaceAuthDependency('finance:invoice:list')],
 )
 @Log(title='开票管理-导出', business_type=BusinessType.EXPORT)
 async def export_invoice(
@@ -94,7 +94,7 @@ async def export_invoice(
     summary='获取用户开票管理列表',
     description='用于用户获取开票管理列表',
     response_model=None,
-    dependencies=[UserInterfaceAuthDependency('finance:invoice:list')],
+    # dependencies=[UserInterfaceAuthDependency('finance:invoice:list')],
 )
 async def get_page_list(
     request: Request,

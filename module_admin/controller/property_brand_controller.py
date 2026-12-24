@@ -32,7 +32,7 @@ property_brand_controller = APIRouterPro(
     summary='获取资产品牌分页列表接口',
     description='用于获取资产品牌分页列表',
     response_model=PageResponseModel[PropertyBrandModel],
-    dependencies=[UserInterfaceAuthDependency('system:propertyBrand:list')],
+    # dependencies=[UserInterfaceAuthDependency('system:propertyBrand:list')],
 )
 async def get_system_property_brand_list(
         request: Request,
@@ -53,7 +53,7 @@ async def get_system_property_brand_list(
     summary='获取所有资产品牌列表接口',
     description='用于获取所有资产品牌列表（不分页）',
     response_model=DataResponseModel[list[PropertyBrandModel]],
-    dependencies=[UserInterfaceAuthDependency('system:propertyBrand:list')],
+    # dependencies=[UserInterfaceAuthDependency('system:propertyBrand:list')],
 )
 async def get_system_property_brand_all(
         request: Request,

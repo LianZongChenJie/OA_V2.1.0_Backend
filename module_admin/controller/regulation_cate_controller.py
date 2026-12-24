@@ -34,7 +34,7 @@ regulation_cate_controller = APIRouterPro(
     summary='获取制度分类树接口',
     description='用于获取制度分类树形结构数据',
     response_model=DataResponseModel[list[RegulationCateTreeModel]],
-    dependencies=[UserInterfaceAuthDependency('system:regulationCate:list')],
+    # dependencies=[UserInterfaceAuthDependency('system:regulationCate:list')],
 )
 async def get_system_regulation_cate_tree(
         request: Request,
@@ -53,7 +53,7 @@ async def get_system_regulation_cate_tree(
     summary='获取制度分类分页列表接口',
     description='用于获取制度分类分页列表',
     response_model=PageResponseModel[RegulationCateModel],
-    dependencies=[UserInterfaceAuthDependency('system:regulationCate:list')],
+    # dependencies=[UserInterfaceAuthDependency('system:regulationCate:list')],
 )
 async def get_system_regulation_cate_list(
         request: Request,

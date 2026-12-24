@@ -41,7 +41,7 @@ disk_controller = APIRouterPro(
     summary='获取网盘文件列表接口',
     description='用于获取网盘文件列表',
     response_model=PageResponseModel[DiskModel],
-    dependencies=[UserInterfaceAuthDependency('disk:list')],
+    # dependencies=[UserInterfaceAuthDependency('disk:list')],
 )
 async def get_disk_list(
         request: Request,
@@ -75,7 +75,7 @@ async def get_disk_list(
     summary='获取回收站文件列表接口',
     description='用于获取回收站中的文件列表',
     response_model=PageResponseModel[DiskModel],
-    dependencies=[UserInterfaceAuthDependency('disk:list')],
+    # dependencies=[UserInterfaceAuthDependency('disk:list')],
 )
 async def get_disk_clearlist(
         request: Request,

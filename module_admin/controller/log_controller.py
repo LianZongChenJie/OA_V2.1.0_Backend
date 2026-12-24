@@ -62,7 +62,7 @@ async def get_simple_operation_log_list(
     summary='获取操作日志分页列表接口',
     description='用于获取操作日志分页列表',
     response_model=PageResponseModel[OperLogModel],
-    dependencies=[UserInterfaceAuthDependency('monitor:operlog:list')],
+    # dependencies=[UserInterfaceAuthDependency('monitor:operlog:list')],
 )
 async def get_system_operation_log_list(
     request: Request,
@@ -155,7 +155,7 @@ async def export_system_operation_log_list(
     summary='获取登录日志分页列表接口',
     description='用于获取登录日志分页列表',
     response_model=PageResponseModel[LogininforModel],
-    dependencies=[UserInterfaceAuthDependency('monitor:logininfor:list')],
+    # dependencies=[UserInterfaceAuthDependency('monitor:logininfor:list')],
 )
 async def get_system_login_log_list(
     request: Request,

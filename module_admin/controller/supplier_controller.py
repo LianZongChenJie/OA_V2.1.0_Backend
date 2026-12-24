@@ -33,7 +33,7 @@ supplier_controller = APIRouterPro(
     summary='获取供应商分页列表接口',
     description='用于获取供应商分页列表',
     response_model=PageResponseModel[SupplierModel],
-    dependencies=[UserInterfaceAuthDependency('system:supplier:list')],
+    # dependencies=[UserInterfaceAuthDependency('system:supplier:list')],
 )
 async def get_system_supplier_list(
         request: Request,

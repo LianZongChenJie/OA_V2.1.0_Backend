@@ -33,7 +33,7 @@ contract_cate_controller = APIRouterPro(
     summary='获取合同类别分页列表接口',
     description='用于获取合同类别分页列表',
     response_model=PageResponseModel[ContractCateModel],
-    dependencies=[UserInterfaceAuthDependency('system:contractCate:list')],
+    # dependencies=[UserInterfaceAuthDependency('system:contractCate:list')],
 )
 async def get_system_contract_cate_list(
         request: Request,

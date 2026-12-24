@@ -35,7 +35,7 @@ official_controller = APIRouterPro(
     summary='获取公文分页列表接口',
     description='用于获取公文分页列表',
     response_model=PageResponseModel[OfficialDocsModel],
-    dependencies=[UserInterfaceAuthDependency('system:official:list')],
+    # dependencies=[UserInterfaceAuthDependency('system:official:list')],
 )
 async def get_system_official_list(
         request: Request,

@@ -34,7 +34,7 @@ trips_controller = APIRouterPro(
     summary='获取出差分页列表接口',
     description='用于获取我的出差分页列表',
     response_model=PageResponseModel[TripsModel],
-    dependencies=[UserInterfaceAuthDependency('oa:trips:list')],
+    # dependencies=[UserInterfaceAuthDependency('oa:trips:list')],
 )
 async def get_trips_list(
         request: Request,

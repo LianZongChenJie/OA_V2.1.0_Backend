@@ -24,7 +24,7 @@ approve_controller = APIRouterPro(
     summary='获取我申请的审批列表',
     description='用于获取我申请的所有审批记录',
     response_model=PageResponseModel,
-    dependencies=[UserInterfaceAuthDependency('home:approve:mylist')],
+    # dependencies=[UserInterfaceAuthDependency('home:approve:mylist')],
 )
 async def get_my_approve_list(
         request: Request,
@@ -44,7 +44,7 @@ async def get_my_approve_list(
     summary='获取待我审核/我已审核的审批列表',
     description='用于获取待我审核或我已审核的审批记录',
     response_model=PageResponseModel,
-    dependencies=[UserInterfaceAuthDependency('home:approve:checklist')],
+    # dependencies=[UserInterfaceAuthDependency('home:approve:checklist')],
 )
 async def get_check_approve_list(
         request: Request,
@@ -64,7 +64,7 @@ async def get_check_approve_list(
     summary='获取抄送给我的审批列表',
     description='用于获取抄送给我的审批记录',
     response_model=PageResponseModel,
-    dependencies=[UserInterfaceAuthDependency('home:approve:copylist')],
+    # dependencies=[UserInterfaceAuthDependency('home:approve:copylist')],
 )
 async def get_copy_approve_list(
         request: Request,

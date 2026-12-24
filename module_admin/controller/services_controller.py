@@ -33,7 +33,7 @@ services_controller = APIRouterPro(
     summary='获取服务分页列表接口',
     description='用于获取服务分页列表',
     response_model=PageResponseModel[ServicesModel],
-    dependencies=[UserInterfaceAuthDependency('system:services:list')],
+    # dependencies=[UserInterfaceAuthDependency('system:services:list')],
 )
 async def get_system_services_list(
         request: Request,

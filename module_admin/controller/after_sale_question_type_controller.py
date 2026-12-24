@@ -36,7 +36,7 @@ after_sale_question_type_controller = APIRouterPro(
     summary='获取售后问题类型分页列表接口',
     description='用于获取售后问题类型分页列表',
     response_model=PageResponseModel[AfterSaleQuestionTypeModel],
-    dependencies=[UserInterfaceAuthDependency('afterSale:questionType:list')],
+    # dependencies=[UserInterfaceAuthDependency('afterSale:questionType:list')],
 )
 async def get_after_sale_question_type_list(
         request: Request,

@@ -36,7 +36,7 @@ after_sale_plan_type_controller = APIRouterPro(
     summary='获取售后方案管理类型分页列表接口',
     description='用于获取售后方案管理类型分页列表',
     response_model=PageResponseModel[AfterSalePlanTypeModel],
-    dependencies=[UserInterfaceAuthDependency('afterSale:planType:list')],
+    # dependencies=[UserInterfaceAuthDependency('afterSale:planType:list')],
 )
 async def get_after_sale_plan_type_list(
         request: Request,
