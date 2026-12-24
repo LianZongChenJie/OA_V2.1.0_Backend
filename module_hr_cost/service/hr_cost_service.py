@@ -351,7 +351,12 @@ class HrCostService:
 
     @classmethod
     async def _build_input_data(
-            cls, db: AsyncSession, page_object: Any, current_time: int, current_user_id: int
+            cls,
+            db: AsyncSession,
+            page_object: Any,
+            current_time: int,
+            current_user_id: int,
+            customer_fee: Decimal | None = None,
     ) -> dict[str, Any]:
         stat_month = cls._normalize_month(page_object.stat_month)
         id_card = cls._normalize_text(page_object.id_card, '身份证号码', 32, required=True).upper()
@@ -386,8 +391,12 @@ class HrCostService:
         }
         for field in AMOUNT_FIELDS:
             data[field] = HrCostCalculateUtil.decimal(getattr(page_object, field, None), field)
-        # 客户费用单不允许手工维护，统一取服务客户结算的实际结算费用合计
-        data['customer_fee_tax_included'] = await cls._get_customer_fee(db, stat_month, employee_name)
+        if customer_fee is None:
+            # 新增：客户费用单取服务客户结算的实际结算费用合计
+            data['customer_fee_tax_included'] = await cls._get_customer_fee(db, stat_month, employee_name)
+        else:
+            # 编辑：客户费用单允许手工修改
+            data['customer_fee_tax_included'] = customer_fee
         return HrCostCalculateUtil.calculate(data)
 
     @classmethod
@@ -442,7 +451,15 @@ class HrCostService:
         page_object.city_id = record.city_id
 
         current_time = int(datetime.now().timestamp())
-        data = await cls._build_input_data(db, page_object, current_time, record.admin_id or 0)
+        # 编辑时客户费用单可手工修改；未传值则保留原值
+        customer_fee = (
+            page_object.customer_fee_tax_included
+            if page_object.customer_fee_tax_included is not None
+            else record.customer_fee_tax_included
+        )
+        data = await cls._build_input_data(
+            db, page_object, current_time, record.admin_id or 0, customer_fee=customer_fee
+        )
         data.pop('create_time', None)
         data.pop('admin_id', None)
         data['update_time'] = current_time
