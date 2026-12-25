@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field, validator, ConfigDict, field_serializer
+from pydantic import BaseModel, Field, field_validator, ConfigDict, field_serializer
 from pydantic.alias_generators import to_camel
 
 from module_personnel.entity.vo.flow_record_vo import OaFlowRecordBaseModel
@@ -9,6 +9,20 @@ from decimal import Decimal
 class OaInvoiceBaseModel(BaseModel):
     """发票基础VO"""
     model_config = ConfigDict(alias_generator=to_camel, from_attributes=True, populate_by_name=True)
+
+    @field_validator(
+        'customer_id', 'did', 'admin_id', 'open_status', 'open_admin_id', 'types', 'invoice_type',
+        'invoice_subject', 'enter_status', 'check_status', 'check_flow_id', 'check_step_sort',
+        'check_time', 'create_time', 'update_time', 'delete_time', 'amount', 'enter_amount',
+        mode='before'
+    )
+    @classmethod
+    def blank_str_to_none(cls, value):
+        """前端未选择的数值类字段会传空字符串，统一转为 None 避免数值校验失败"""
+        if isinstance(value, str) and value.strip() == '':
+            return None
+        return value
+
     id: int | None = Field(None, description='ID')
     code: str | None = Field(None, description='发票号码')
     customer_id: int | None = Field(None, description='关联客户ID')

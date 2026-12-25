@@ -3,9 +3,9 @@ from sqlalchemy import select, update, desc
 from sqlalchemy.orm import aliased
 from sqlalchemy.sql import ColumnElement, func,or_
 from common.vo import PageModel
+from module_admin.entity.do.customer_do import OaCustomer
 from module_admin.entity.do.dept_do import SysDept
 from module_admin.entity.do.user_do import SysUser
-from module_basicdata.entity.do.public.enterprise_do import OaEnterprise
 from utils.cache_util import CacheUtil
 from utils.page_util import PageUtil
 from utils.sql_util import find_in_set, group_concat
@@ -106,13 +106,13 @@ class InvoiceDao:
         admin = aliased(SysUser, name='admin')
         open = aliased(SysUser, name='open')
         dept = aliased(SysDept, name='dept')
-        enter = aliased(OaEnterprise, name='enter')
+        enter = aliased(OaCustomer, name='enter')
         check = aliased(SysUser, name='check')
         query = (select(OaInvoice,
                         admin.nick_name.label('admin_name'),
                         open.nick_name.label('open_name'),
                         dept.dept_name.label('dept_name'),
-                        enter.title.label('enter_name'),
+                        enter.name.label('enter_name'),
                         group_concat(check.nick_name).label('check_name'),
                         # 添加最新回款时间字段
                         func.coalesce(latest_income_subq.c.latest_enter_time, 0).label('latest_enter_time'),
@@ -182,7 +182,7 @@ class InvoiceDao:
     @classmethod
     async def add(cls, db: AsyncSession, model: OaInvoiceBaseModel):
         db_model = OaInvoice(**model.model_dump(exclude={"id", "create_time",'open_time', 'enter_time'}, exclude_none=True),
-                                 create_time=model.create_time, open_time=model.open_time, enter_time=model.enter_time)
+                                 create_time=model.create_time, open_time=model.open_time or 0, enter_time=model.enter_time or 0)
         if db_model.project_id is None or db_model.project_id == '':
             db_model.project_id = 0
         if db_model.contract_id is None or db_model.contract_id == '':
@@ -216,12 +216,12 @@ class InvoiceDao:
         admin = aliased(SysUser, name='admin')
         open = aliased(SysUser, name='open')
         dept = aliased(SysDept, name='dept')
-        enter = aliased(OaEnterprise, name='enter')
+        enter = aliased(OaCustomer, name='enter')
         query = (select(OaInvoice,
                         admin.nick_name.label('admin_name'),
                         open.nick_name.label('open_name'),
                         dept.dept_name.label('dept_name'),
-                        enter.title.label('enter_name')
+                        enter.name.label('enter_name')
                         )
             .join(admin, OaInvoice.admin_id == admin.user_id, isouter=True)
             .join(open, OaInvoice.open_admin_id == open.user_id, isouter=True)
