@@ -263,7 +263,7 @@ class TicketService:
     async def payment(cls, db: AsyncSession, data: OaTicketBaseModel, userId: int):
         try:
             info = await TicketDao.get_info_by_id(db, data.id)
-            if info and info['OaTicket'].check_status != 0 and info['OaTicket'].check_flow_id != 0:
+            if info and info['OaTicket'].check_status != 2:
                 return CrudResponseModel(is_success=False, message='请先审批通过再打款')
             result = await TicketDao.payment(db, data, userId)
             if result:

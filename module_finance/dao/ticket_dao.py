@@ -272,12 +272,32 @@ class TicketDao:
     @classmethod
     async def payment(cls, db: AsyncSession, data: OaTicketBaseModel, userId: int):
         try:
+            ticket = (await db.execute(select(OaTicket).where(OaTicket.id == data.id))).scalars().first()
+            if not ticket:
+                return 0
+            now = int(datetime.now().timestamp())
+            pay_amount = ticket.pay_amount or 0
+            amount = ticket.amount or 0
+            unpaid_amount = amount - pay_amount
+            # 无待付金额时不产生付款记录
+            if unpaid_amount <= 0:
+                return 0
+            # 打款即付清剩余金额，同步写入付款记录表
+            db.add(OaTicketPayment(
+                ticket_id=ticket.id,
+                amount=unpaid_amount,
+                admin_id=userId,
+                pay_time=now,
+                create_time=now,
+                status=1,
+            ))
             result = await db.execute(
                 update(OaTicket)
                 .values(
-                    pay_time=int(datetime.now().timestamp()),
-                    pay_status=1,
-                    pay_admin_id=userId,
+                    pay_time=now,
+                    pay_amount=amount,
+                    pay_status=2,
+                    # pay_admin_id=userId,
                 )
                 .where(OaTicket.id == data.id)
             )
