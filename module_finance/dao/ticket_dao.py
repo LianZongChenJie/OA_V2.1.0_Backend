@@ -428,6 +428,8 @@ class TicketDao:
                                  data_scope_sql: ColumnElement) -> list:
         """构建付款列表/汇总/导出共用的查询条件"""
         conditions = [OaTicketPayment.status == 1]
+        if query_object.check_status is not None:
+            conditions.append(OaTicket.check_status == query_object.check_status)
         if query_object.invoice_title:
             conditions.append(OaTicket.invoice_title.like(f'%{query_object.invoice_title}%'))
         if data_scope_sql is not None:

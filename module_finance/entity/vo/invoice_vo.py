@@ -132,5 +132,6 @@ class OaInvoiceIncomeDetailModel(BaseModel):
 class OaInvoiceIncomePageQueryModel(OaInvoiceIncomeBaseModel):
     """发票回款记录分页查询VO"""
     invoice_title: str | None = Field(None, description='发票抬头（模糊查询）')
+    check_status: int | None = Field(None, description='关联开票审批状态')
     page_num: int = Field(1, description='页码')
     page_size: int = Field(20, description='每页大小')

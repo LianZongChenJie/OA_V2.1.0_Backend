@@ -384,6 +384,8 @@ class InvoiceDao:
                                 data_scope_sql: ColumnElement) -> list:
         """构建回款列表/汇总/导出共用的查询条件"""
         conditions = [OaInvoiceIncome.status == 1]
+        if query_object.check_status is not None:
+            conditions.append(OaInvoice.check_status == query_object.check_status)
         if query_object.invoice_title:
             conditions.append(OaInvoice.invoice_title.like(f'%{query_object.invoice_title}%'))
         if data_scope_sql is not None:
