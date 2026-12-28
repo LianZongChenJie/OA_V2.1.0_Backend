@@ -27,6 +27,8 @@ class OaLoan(Base):
     loan_time = Column(BigInteger, nullable=False, default=0, comment='预期借支日期')
     plan_time = Column(BigInteger, nullable=False, default=0, comment='预计还款日期')
     content = Column(String(1000), default='', comment='借支理由')
+    invoice_bank = Column(String(100), nullable=False, default='', comment='开户银行')
+    invoice_account = Column(String(100), nullable=False, default='', comment='银行账号')
     admin_id = Column(Integer, nullable=False, default=0, comment='借支人')
     did = Column(Integer, nullable=False, default=0, comment='借支部门ID')
     balance_cost = Column(Numeric(15, 2), nullable=False, default=0.00, comment='已冲账金额')

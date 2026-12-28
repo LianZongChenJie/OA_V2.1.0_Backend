@@ -82,8 +82,10 @@ class TicketDao:
         admin = aliased(SysUser, name='admin')
         dept = aliased(SysDept, name='dept')
         check = aliased(SysUser, name='check')
+        # 供应商名称：收票表 supplier_name 有值时直接使用，否则按 supplier_id 关联客户表获取
+        supplier_name_expr = func.coalesce(func.nullif(OaTicket.supplier_name, ''), customer.name)
         query = (select(OaTicket,
-                       customer.name.label('customer_name'),
+                       supplier_name_expr.label('customer_name'),
                        admin.nick_name.label('admin_name'),
                        dept.dept_name.label('dept_name'),
                        group_concat(check.nick_name).label('check_name'),
@@ -176,8 +178,10 @@ class TicketDao:
         admin = aliased(SysUser, name='admin')
         dept = aliased(SysDept, name='dept')
         check = aliased(SysUser, name='check')
+        # 供应商名称：收票表 supplier_name 有值时直接使用，否则按 supplier_id 关联客户表获取
+        supplier_name_expr = func.coalesce(func.nullif(OaTicket.supplier_name, ''), customer.name)
         query = (select(OaTicket,
-                        customer.name.label('customer_name'),
+                        supplier_name_expr.label('customer_name'),
                         admin.user_name.label('admin_name'),
                         dept.dept_name.label('dept_name'),
                         check.user_name.label('check_name'),
@@ -388,7 +392,7 @@ class TicketDao:
                        OaTicket.code.label('ticket_code'),
                        OaTicket.invoice_title.label('invoice_title'),
                        OaTicket.open_time.label('open_time'),
-                       OaCustomer.name.label('customer_name'),
+                       func.coalesce(func.nullif(OaTicket.supplier_name, ''), OaCustomer.name).label('customer_name'),
                        SysDept.dept_name.label('dept_name'),
                        SysUser.nick_name.label('admin_name'),
                        )

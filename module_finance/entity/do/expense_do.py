@@ -33,6 +33,8 @@ class OaExpense(Base):
     pay_admin_id = Column(Integer, nullable=False, default=0, comment='打款人ID')
     pay_time = Column(BigInteger, nullable=False, default=0, comment='最后打款时间')
     remark = Column(String(1000), default='', comment='备注')
+    invoice_bank = Column(String(100), nullable=False, default='', comment='开户银行')
+    invoice_account = Column(String(100), nullable=False, default='', comment='银行账号')
     create_time = Column(BigInteger, nullable=False, default=0, comment='创建时间')
     update_time = Column(BigInteger, nullable=False, default=0, comment='更新时间')
     delete_time = Column(BigInteger, nullable=False, default=0, comment='删除时间')

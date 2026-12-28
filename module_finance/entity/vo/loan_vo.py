@@ -19,6 +19,8 @@ class OaLoanBaseModel(BaseModel):
     loan_time: int | str | None = Field(None, description='预期借支日期')
     plan_time: int | str | None = Field(None, description='预计还款日期')
     content: str | None = Field(None, description='借支理由')
+    invoice_bank: str | None = Field(None, description='开户银行')
+    invoice_account: str | None = Field(None, description='银行账号')
     admin_id: int | None = Field(None, description='借支人')
     did: int | None = Field(None, description='借支部门ID')
     balance_cost: Decimal | None = Field(None, description='已冲账金额')

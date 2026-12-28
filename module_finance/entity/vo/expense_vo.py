@@ -28,6 +28,8 @@ class OaExpenseBaseModel(BaseModel):
     pay_admin_id: int | None= Field(None, description='打款人ID')
     pay_time: int | None= Field(None, description='最后打款时间')
     remark: str | None= Field(None, description='备注')
+    invoice_bank: str | None= Field(None, description='开户银行')
+    invoice_account: str | None= Field(None, description='银行账号')
     create_time: int | None= Field(None, description='创建时间')
     update_time: int | None= Field(None, description='更新时间')
     delete_time: int | None= Field(None, description='删除时间')
