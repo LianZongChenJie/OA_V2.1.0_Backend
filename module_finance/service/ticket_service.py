@@ -4,6 +4,7 @@ from typing import Any
 from exceptions.exception import ServiceException
 from module_finance.dao.ticket_dao import TicketDao
 from module_finance.entity.do.ticket_do import OaTicket
+from module_finance.service.approval_service import ApprovalService
 from module_personnel.dao.file_dao import FileDAO
 from module_personnel.dao.flow_record_dao import FlowRecordDao
 from sqlalchemy.sql import ColumnElement
@@ -157,6 +158,7 @@ class TicketService:
             if detail.get('supplier_id'):
                 detail['customer_id'] = detail['supplier_id']
             detail['records'] = records
+            detail['approval'] = await ApprovalService.build(query_db, info, records)
             if info['file_ids'] != '' and info['file_ids'] is not None:
                 file_ids = info['file_ids'].split(',')
             else:
@@ -405,13 +407,31 @@ class TicketService:
         return page_info
 
     @classmethod
+    async def _build_payment_approval(cls, db: AsyncSession, ticket_id: int | None) -> dict[str, Any]:
+        """付款记录沿用关联收票单的审批数据"""
+        if not ticket_id:
+            return {}
+        ticket = await TicketDao.get_info_by_id(db, ticket_id)
+        if not ticket:
+            return {}
+        ticket_info = dict(ticket)
+        ticket_info.update(ticket_info['OaTicket'].to_dict())
+        ticket_info.pop('OaTicket')
+        records = await FlowRecordDao.get_records_dict(
+            db, ticket_info.get('id'), ticket_info.get('check_flow_id')
+        )
+        return await ApprovalService.build(db, ticket_info, records)
+
+    @classmethod
     async def get_payment_info_service(cls, db: AsyncSession, id: int,
                                        data_scope_sql: ColumnElement) -> dict[str, Any]:
         """获取收票付款详情"""
         info = await TicketDao.get_payment_detail(db, id, data_scope_sql)
         if not info:
             raise ServiceException(message='未找到该数据')
-        return cls._format_payment_row(info)
+        detail = cls._format_payment_row(info)
+        detail['approval'] = await cls._build_payment_approval(db, info.get('ticket_id'))
+        return detail
 
     @classmethod
     async def get_payment_summary_service(cls, db: AsyncSession, query_object: OaTicketPaymentPageQueryModel,

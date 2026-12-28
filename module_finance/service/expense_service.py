@@ -5,6 +5,7 @@ from exceptions.exception import ServiceException
 from module_finance.dao.expense_dao import ExpenseDao
 from module_finance.dao.expense_interfix_dao import ExpenseInterfixDao
 from module_finance.dao.loan_dao import LoanDao
+from module_finance.service.approval_service import ApprovalService
 from module_personnel.dao.file_dao import FileDAO
 from module_personnel.dao.flow_record_dao import FlowRecordDao
 from sqlalchemy.sql import ColumnElement
@@ -185,6 +186,7 @@ class OaExpenseService:
             info.pop('OaExpense')
             detail.update(info)
             detail['records'] = ModelConverter.convert_to_camel_case(records)
+            detail['approval'] = await ApprovalService.build(query_db, info, records)
             inter_list = []
             for item in inter:
                 inter_list.append(ModelConverter.convert_to_camel_case(item.to_dict()))

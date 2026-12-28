@@ -504,6 +504,7 @@ class TicketDao:
             conditions.append(data_scope_sql)
         query = (select(
             OaTicketPayment.id.label('id'),
+            OaTicketPayment.ticket_id.label('ticket_id'),
             OaTicketPayment.amount.label('amount'),
             OaTicketPayment.pay_time.label('pay_time'),
             OaTicket.code.label('code'),

@@ -6,6 +6,7 @@ from module_basicdata.dao.public.flow_cate_dao import FlowCateDao
 from module_basicdata.dao.public.flow_step_dao import OaFlowStepDao
 from module_finance.dao.invoice_dao import InvoiceDao
 from module_finance.entity.do.invoice_do import OaInvoiceIncome
+from module_finance.service.approval_service import ApprovalService
 from module_personnel.dao.file_dao import FileDAO
 from module_personnel.dao.flow_record_dao import FlowRecordDao
 from sqlalchemy.sql import ColumnElement
@@ -149,6 +150,7 @@ class InvoiceService:
             detail = {}
             detail.update(info)
             detail['records'] = records
+            detail['approval'] = await ApprovalService.build(query_db, info, records)
             if info['file_ids'] != '' and info['file_ids'] is not None:
                 file_ids = info['file_ids'].split(',')
             else:
@@ -369,13 +371,31 @@ class InvoiceService:
         return page_info
 
     @classmethod
+    async def _build_income_approval(cls, db: AsyncSession, invoice_id: int | None) -> dict[str, Any]:
+        """回款记录沿用关联开票单的审批数据"""
+        if not invoice_id:
+            return {}
+        invoice = await InvoiceDao.get_info_by_id(db, invoice_id)
+        if not invoice:
+            return {}
+        invoice_info = dict(invoice)
+        invoice_info.update(invoice_info['OaInvoice'].to_dict())
+        invoice_info.pop('OaInvoice')
+        records = await FlowRecordDao.get_records_dict(
+            db, invoice_info.get('id'), invoice_info.get('check_flow_id')
+        )
+        return await ApprovalService.build(db, invoice_info, records)
+
+    @classmethod
     async def get_income_info_service(cls, db: AsyncSession, id: int,
                                       data_scope_sql: ColumnElement) -> dict[str, Any]:
         """获取发票回款详情"""
         info = await InvoiceDao.get_income_detail(db, id, data_scope_sql)
         if not info:
             raise ServiceException(message='未找到该数据')
-        return cls._format_income_row(info)
+        detail = cls._format_income_row(info)
+        detail['approval'] = await cls._build_income_approval(db, info.get('invoice_id'))
+        return detail
 
     @classmethod
     async def get_income_summary_service(cls, db: AsyncSession, query_object: OaInvoiceIncomePageQueryModel,
