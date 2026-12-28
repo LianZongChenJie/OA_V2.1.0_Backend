@@ -14,6 +14,7 @@ class OaTicketBaseModel(BaseModel):
     id: int | None = Field(None, description='ID')
     code: str | None = Field(None, description='发票号码')
     supplier_id: int | None = Field(None, description='关联供应商ID')
+    supplier_name: str | None = Field(None, description='关联供应商名称')
     purchase_id: int | str |None = Field(None, description='关联采购合同协议ID')
     customer_id: int | None = Field(None, description='关联客户ID')
     project_id: int | str | None = Field(None, description='关联项目ID')

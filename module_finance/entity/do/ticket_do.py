@@ -22,6 +22,7 @@ class OaTicket(Base):
     id = Column(Integer, primary_key=True, autoincrement=True, comment='ID')
     code = Column(String(100), nullable=False, default='', comment='发票号码')
     supplier_id = Column(Integer, nullable=False, default=0, comment='关联供应商ID')
+    supplier_name = Column(String(20), nullable=False, default='', comment='供应商')
     purchase_id = Column(Integer, nullable=False, default=0, comment='关联采购合同协议ID')
     customer_id = Column(Integer, nullable=False, default=0, comment='关联客户ID')
     project_id = Column(Integer, nullable=False, default=0, comment='关联项目ID')
