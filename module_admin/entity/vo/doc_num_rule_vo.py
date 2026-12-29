@@ -1,3 +1,4 @@
+from datetime import datetime as DateTime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -261,6 +262,7 @@ class GenerateDocNumRuleModel(BaseModel):
     rule_id: int | None = Field(default=None, description='文号规则 ID，与文号规则名称二选一')
     title: str | None = Field(default=None, description='文号规则名称（唯一），与文号规则 ID 二选一')
     doc_year: int | None = Field(default=None, description='所属年份，不传默认当前年份')
+    datetime: DateTime | None = Field(default=None, description='指定生成时间，不传默认当前时间')
 
     @model_validator(mode='after')
     def validate_rule_identity(self):
@@ -290,6 +292,32 @@ class GenerateDocNumRuleModel(BaseModel):
                 return int(v)
             except (ValueError, TypeError):
                 return None
+        return v
+
+    @field_validator('datetime', mode='before')
+    @classmethod
+    def validate_datetime(cls, v):
+        """将传入的指定时间统一转换为 datetime，支持时间戳与常见日期时间字符串"""
+        if v is None or v == '':
+            return None
+        if isinstance(v, DateTime):
+            return v
+        if isinstance(v, (int, float)):
+            return DateTime.fromtimestamp(v)
+        if isinstance(v, str):
+            value = v.strip()
+            if not value:
+                return None
+            for fmt in ('%Y-%m-%d %H:%M:%S', '%Y-%m-%d %H:%M', '%Y-%m-%d'):
+                try:
+                    return DateTime.strptime(value, fmt)
+                except ValueError:
+                    continue
+            try:
+                return DateTime.fromisoformat(value)
+            except ValueError as e:
+                raise ValueError('datetime 格式不正确，应为 YYYY-MM-DD HH:mm:ss') from e
+
         return v
 
 

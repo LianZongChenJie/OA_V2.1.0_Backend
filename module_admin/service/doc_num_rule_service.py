@@ -432,6 +432,7 @@ class DocNumRuleService:
             doc_year: int | None = None,
             admin_id: int = 0,
             title: str | None = None,
+            moment: datetime | None = None,
     ) -> DocNumRuleNoModel:
         """
         按文号规则生成新单号（不提交事务，供各业务新增/编辑等场景复用）service
@@ -441,6 +442,7 @@ class DocNumRuleService:
         :param doc_year: 所属年份，不传默认当前年份
         :param admin_id: 生成人员 ID
         :param title: 文号规则名称（唯一），与文号规则 ID 二选一
+        :param moment: 指定生成时间，不传默认当前时间
         :return: 已生成的文号信息
         """
         rule_info = await cls.get_rule_by_id_or_title_services(query_db, rule_id, title)
@@ -451,7 +453,7 @@ class DocNumRuleService:
         rule_info.code = cls.normalize_rule_code(rule_info.code)
         rule_info.rule_format = cls.normalize_rule_format(rule_info.rule_format)
 
-        now = datetime.now()
+        now = moment or datetime.now()
         doc_year = doc_year or now.year
         # 序号按编码的时间周期重置，使用完整格式匹配，支持序号处于任意位置
         doc_num_pattern = cls.build_doc_num_period_pattern(rule_info, now)
@@ -501,6 +503,7 @@ class DocNumRuleService:
                 page_object.doc_year,
                 admin_id,
                 page_object.title,
+                page_object.datetime,
             )
             await query_db.commit()
             return CrudResponseModel(is_success=True, message='生成成功', result=doc_num.name)
