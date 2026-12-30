@@ -105,11 +105,14 @@ class PurchaseDao:
             if query_object.tab == 0 and query_object.sign_uid is not None:
                 conditions.append(OaPurchase.sign_uid == query_object.sign_uid)
             if not is_admin:
+                # 全部：各页签条件的并集（我创建/我签约/分享给我 OR 待我审核 OR 我已审核）
                 conditions.append(
                     or_(
                         OaPurchase.admin_id == user_id,
                         OaPurchase.sign_uid == user_id,
-                        find_in_set(str(user_id), OaPurchase.share_ids)
+                        find_in_set(str(user_id), OaPurchase.share_ids),
+                        find_in_set(str(user_id), OaPurchase.check_uids),
+                        find_in_set(str(user_id), OaPurchase.check_history_uids)
                     )
                 )
         elif query_object.tab == 1:

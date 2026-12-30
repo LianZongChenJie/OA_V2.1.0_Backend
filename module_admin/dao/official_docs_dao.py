@@ -142,7 +142,23 @@ class OfficialDocsDao:
         if hasattr(query_object, 'tab') and query_object.tab is not None:
             user_id = getattr(query_object, '_user_id', 0)
             
-            if query_object.tab == 1:
+            if query_object.tab == 0:
+                # 全部：各页签条件的并集（我创建的 OR 待我审批 OR 我已审批 OR 发送给我的），超级管理员查看全部
+                if user_id and CacheUtil.should_filter_by_owner(user_id):
+                    query = query.where(
+                        or_(
+                            OaOfficialDocs.admin_id == user_id,
+                            and_(
+                                OaOfficialDocs.check_status == 1,
+                                find_in_set(str(user_id), OaOfficialDocs.check_uids)
+                            ),
+                            find_in_set(str(user_id), OaOfficialDocs.check_history_uids),
+                            find_in_set(str(user_id), OaOfficialDocs.send_uids),
+                            find_in_set(str(user_id), OaOfficialDocs.copy_uids),
+                            find_in_set(str(user_id), OaOfficialDocs.check_copy_uids)
+                        )
+                    )
+            elif query_object.tab == 1:
                 # 我创建的（超级管理员查看全部）
                 if user_id and CacheUtil.should_filter_by_owner(user_id):
                     query = query.where(OaOfficialDocs.admin_id == user_id)

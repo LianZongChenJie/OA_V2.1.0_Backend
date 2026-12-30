@@ -318,7 +318,15 @@ class CustomerDao:
             params['next_time_end'] = query_object.next_time_end
         
         # tab 筛选条件
-        if query_object.tab == 1:
+        if query_object.tab == 0:
+            # 全部：各页签条件的并集（我的客户 OR 下属客户 OR 分享客户），超级管理员查看全部
+            if CacheUtil.should_filter_by_owner(user_id):
+                conditions.append(
+                    f"(c.belong_uid = :user_id OR (c.belong_uid != :user_id AND c.belong_uid != 0)"
+                    f" OR {raw_find_in_set('c.share_ids', user_id)})"
+                )
+                params['user_id'] = user_id
+        elif query_object.tab == 1:
             # 我的客户（超级管理员查看全部）
             if CacheUtil.should_filter_by_owner(user_id):
                 conditions.append("c.belong_uid = :user_id")

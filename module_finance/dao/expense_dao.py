@@ -42,7 +42,19 @@ class ExpenseDao:
             end_timestamp = int(datetime.strptime(query_object.end_time, "%Y-%m-%d %H:%M:%S").timestamp())
             conditions.append(OaExpense.check_time.between(start_timestamp, end_timestamp))
         # 页签条件
-        if query_object.tab == 1:
+        if query_object.tab == 0:
+            # 全部：各页签条件的并集（我申请的 OR 待我审批 OR 我已审批 OR 抄送我的 OR 已打款的），超级管理员查看全部
+            if CacheUtil.should_filter_by_owner(user_id):
+                conditions.append(
+                    or_(
+                        OaExpense.admin_id == user_id,
+                        find_in_set(user_id, OaExpense.check_uids),
+                        find_in_set(user_id, OaExpense.check_history_uids),
+                        find_in_set(user_id, OaExpense.check_copy_uids),
+                        OaExpense.pay_status == 1
+                    )
+                )
+        elif query_object.tab == 1:
             if CacheUtil.should_filter_by_owner(user_id):
                 conditions.append(OaExpense.admin_id == user_id)
         elif query_object.tab == 2:

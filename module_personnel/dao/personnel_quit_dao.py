@@ -3,7 +3,7 @@ from os.path import join
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, update, desc
 from sqlalchemy.orm import aliased
-from sqlalchemy.sql import ColumnElement, func,or_
+from sqlalchemy.sql import ColumnElement, func, or_
 from common.vo import PageModel
 from module_admin.entity.do.dept_do import SysDept
 from module_admin.entity.do.post_do import SysPost
@@ -116,7 +116,18 @@ class PersonnelQuitDao:
         if query_object.admin_id:
             conditions.append(OaPersonalQuit.admin_id == query_object.admin_id)
 
-        if query_object.tab == 1:
+        if query_object.tab == 0:
+            # 全部：各页签条件的并集（我申请的 OR 待我审批 OR 我已审批 OR 抄送我的），超级管理员查看全部
+            if CacheUtil.should_filter_by_owner(user_id):
+                conditions.append(
+                    or_(
+                        OaPersonalQuit.admin_id == user_id,
+                        find_in_set(user_id, OaPersonalQuit.check_uids),
+                        find_in_set(user_id, OaPersonalQuit.check_history_uids),
+                        find_in_set(user_id, OaPersonalQuit.check_copy_uids)
+                    )
+                )
+        elif query_object.tab == 1:
             if CacheUtil.should_filter_by_owner(user_id):
                 conditions.append(OaPersonalQuit.admin_id == user_id)
         if query_object.tab == 2:

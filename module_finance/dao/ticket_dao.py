@@ -35,7 +35,19 @@ class TicketDao:
             conditions.append(OaTicket.check_time.between(start_timestamp, end_timestamp))
 
         # 页签条件（“我申请的”为个人查询，超级管理员查看全部）
-        if query_object.tab == 1:
+        if query_object.tab == 0:
+            # 全部：各页签条件的并集（我申请的 OR 待我审批 OR 我已审批 OR 抄送我的 OR 已打款的），超级管理员查看全部
+            if CacheUtil.should_filter_by_owner(user_id):
+                conditions.append(
+                    or_(
+                        OaTicket.admin_id == user_id,
+                        find_in_set(str(user_id), OaTicket.check_uids),
+                        find_in_set(str(user_id), OaTicket.check_history_uids),
+                        find_in_set(str(user_id), OaTicket.check_copy_uids),
+                        OaTicket.pay_status == 2
+                    )
+                )
+        elif query_object.tab == 1:
             if CacheUtil.should_filter_by_owner(user_id):
                 conditions.append(OaTicket.admin_id == user_id)
         elif query_object.tab == 2:

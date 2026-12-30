@@ -51,16 +51,28 @@ class InvoiceDao:
         if query_object.admin_id:
             conditions.append(OaInvoice.admin_id == query_object.admin_id)
 
-        if query_object.tab == 1:
+        if query_object.tab == 0:
+            # 全部：各页签条件的并集（我申请的 OR 待我审批 OR 我已审批 OR 抄送我的 OR 已打款的），超级管理员查看全部
+            if CacheUtil.should_filter_by_owner(user_id):
+                conditions.append(
+                    or_(
+                        OaInvoice.admin_id == user_id,
+                        find_in_set(user_id, OaInvoice.check_uids),
+                        find_in_set(user_id, OaInvoice.check_history_uids),
+                        find_in_set(user_id, OaInvoice.check_copy_uids),
+                        OaInvoice.enter_status == 2
+                    )
+                )
+        elif query_object.tab == 1:
             if CacheUtil.should_filter_by_owner(user_id):
                 conditions.append(OaInvoice.admin_id == user_id)
-        if query_object.tab == 2:
+        elif query_object.tab == 2:
             conditions.append(find_in_set(user_id, OaInvoice.check_uids))
-        if query_object.tab == 3:
+        elif query_object.tab == 3:
             conditions.append(find_in_set(user_id, OaInvoice.check_history_uids))
-        if query_object.tab == 4:
+        elif query_object.tab == 4:
             conditions.append(find_in_set(user_id, OaInvoice.check_copy_uids))
-        if query_object.tab == 5:
+        elif query_object.tab == 5:
             conditions.append(OaInvoice.enter_status == 2)
 
         elif query_object.check_uids:

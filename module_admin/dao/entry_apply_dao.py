@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import desc, or_, select, update
+from sqlalchemy import and_, desc, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 from sqlalchemy.sql import ColumnElement
@@ -84,7 +84,21 @@ class EntryApplyDao:
 
         # 页签：0 全部，1 我申请的，2 待我审批，3 我已审批，4 抄送我的
         # 审批相关页签按审批人/抄送人直接过滤，不再叠加数据权限，避免审批人看不到待办
-        if query_object.tab == 1:
+        if query_object.tab == 0:
+            # 全部：各页签条件的并集（我申请的 OR 待我审批 OR 我已审批 OR 抄送我的），超级管理员查看全部
+            if CacheUtil.should_filter_by_owner(user_id):
+                conditions.append(
+                    or_(
+                        OaEntryApply.admin_id == user_id,
+                        and_(
+                            OaEntryApply.check_status == 1,
+                            find_in_set(str(user_id), OaEntryApply.check_uids),
+                        ),
+                        find_in_set(str(user_id), OaEntryApply.check_history_uids),
+                        find_in_set(str(user_id), OaEntryApply.check_copy_uids),
+                    )
+                )
+        elif query_object.tab == 1:
             conditions.append(OaEntryApply.admin_id == user_id)
         elif query_object.tab == 2:
             conditions.extend(

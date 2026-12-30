@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta
 from typing import Any
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import and_, delete, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from common.vo import PageModel
@@ -51,7 +51,17 @@ class TripsDao:
 
         # 根据 tab 标签页筛选
         if query_object.tab is not None:
-            if query_object.tab == 1:
+            if query_object.tab == 0:
+                # 全部：各页签条件的并集（我申请的 OR 待我审批 OR 我已审批），超级管理员查看全部
+                if CacheUtil.should_filter_by_owner(user_id):
+                    query = query.where(
+                        or_(
+                            OaTrips.admin_id == user_id,
+                            and_(OaTrips.check_uids.like(f'%{user_id}%'), OaTrips.check_status == 1),
+                            and_(OaTrips.check_history_uids.like(f'%{user_id}%'), OaTrips.check_status == 2),
+                        )
+                    )
+            elif query_object.tab == 1:
                 # 我申请的：查询当前用户创建的记录（超级管理员查看全部）
                 if CacheUtil.should_filter_by_owner(user_id):
                     query = query.where(OaTrips.admin_id == user_id)

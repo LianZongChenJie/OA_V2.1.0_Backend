@@ -46,7 +46,19 @@ class LoanDao:
             end_timestamp = int(datetime.strptime(query_object.end_time, "%Y-%m-%d %H:%M:%S").timestamp())
             conditions.append(OaLoan.check_time.between(start_timestamp, end_timestamp))
 
-        if query_object.tab == 1:
+        if query_object.tab == 0:
+            # 全部：各页签条件的并集（我申请的 OR 待我审批 OR 我已审批 OR 抄送我的 OR 已打款的），超级管理员查看全部
+            if CacheUtil.should_filter_by_owner(user_id):
+                conditions.append(
+                    or_(
+                        OaLoan.admin_id == user_id,
+                        find_in_set(str(user_id), OaLoan.check_uids),
+                        find_in_set(str(user_id), OaLoan.check_history_uids),
+                        find_in_set(str(user_id), OaLoan.check_copy_uids),
+                        OaLoan.pay_status == 1
+                    )
+                )
+        elif query_object.tab == 1:
             if CacheUtil.should_filter_by_owner(user_id):
                 conditions.append(OaLoan.admin_id == user_id)
         elif query_object.tab == 2:
