@@ -12,10 +12,10 @@ from module_admin.entity.vo.tender_vo import CrudResponseModel
 from module_personnel.dao.file_dao import FileDAO
 from module_personnel.entity.do.file_do import OaFile
 from module_personnel.entity.vo.file_vo import OaFileBaseModel
-from module_personnel.util.file_config import UPLOAD_DIR
-from module_personnel.util.file_utils import generate_file_path, generate_file_name, save_upload_file, delete_file, find_project_root
+from module_personnel.util.file_utils import generate_file_path, generate_file_name, save_upload_file, delete_file
 from module_personnel.util.mimetype import MIMETYPES
 from utils.camel_converter import ModelConverter
+from utils.file_util import get_uploads_dir
 from utils.log_util import logger
 from utils.timeformat import format_timestamp
 
@@ -52,10 +52,8 @@ class FileService:
             try:
                 # 保存文件
                 old_file_name = file.filename
-                base_path = find_project_root()
-                # UPLOAD_DIR 统一按项目根下的相对目录处理（兼容历史配置中以 '/' 开头的写法），
-                # 避免 generate_file_path 直接在系统根目录 /storage/upload 下建目录导致无权限失败
-                upload_root = os.path.join(str(base_path), UPLOAD_DIR.strip('/'))
+                # 统一存放到 <UPLOAD_BASE_DIR>/uploads/personnel 下
+                upload_root = os.path.join(get_uploads_dir(), 'personnel')
                 file_path = generate_file_path(upload_root)
                 safe_filename = generate_file_name(file.filename)
                 file_path = os.path.join(file_path, safe_filename)

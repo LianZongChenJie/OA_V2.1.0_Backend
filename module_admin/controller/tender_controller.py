@@ -11,7 +11,7 @@ from module_admin.entity.do.tender_do import OaProjectTenderAttachment
 
 import os
 from fastapi.responses import FileResponse
-from utils.file_util import UPLOAD_DIR
+from utils.file_util import get_tender_upload_dir
 
 # 模拟缺失的模型定义（项目中已有可删除）
 from pydantic import BaseModel
@@ -501,7 +501,7 @@ async def download_tender_attachment(
             return ResponseUtil.error(msg='附件不存在或已删除')
 
         # 拼接绝对路径
-        absolute_path = os.path.join(UPLOAD_DIR, attachment.file_path)
+        absolute_path = os.path.join(get_tender_upload_dir(), attachment.file_path)
         if not os.path.exists(absolute_path):
             logger.error(f'附件文件不存在，路径：{absolute_path}')
             return ResponseUtil.error(msg='附件文件已被删除')

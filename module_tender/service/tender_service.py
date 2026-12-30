@@ -32,6 +32,7 @@ from utils.log_util import logger
 from utils.time_format_util import TimeFormatUtil
 from utils.common_util import SqlalchemyUtil
 from config.env import AiResumeParserConfig
+from utils.file_util import get_uploads_dir
 import httpx
 import fitz
 
@@ -1170,7 +1171,7 @@ class TenderService:
                 raise ServiceException(message='招标文件不存在')
 
             # 2. 生成Word文档
-            output_dir = './uploads/tender_generated'
+            output_dir = os.path.join(get_uploads_dir(), 'tender_generated')
             os.makedirs(output_dir, exist_ok=True)
 
             file_name = f"投标文件_{tender.tender_name}_{int(time.time())}.docx"

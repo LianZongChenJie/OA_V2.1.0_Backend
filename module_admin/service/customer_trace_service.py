@@ -27,7 +27,7 @@ from module_admin.entity.vo.customer_trace_vo import (
 from module_admin.entity.vo.user_vo import CurrentUserModel
 from module_admin.service.dict_service import DictDataService
 from utils.common_util import CamelCaseUtil
-from utils.file_util import UPLOAD_DIR
+from utils.file_util import get_tender_upload_dir
 from utils.time_format_util import timestamp_to_datetime
 
 
@@ -346,7 +346,7 @@ class CustomerTraceService:
             raise ServiceException(message='附件信息无效')
 
         # 路径穿越防御：解析后必须仍位于附件根目录内
-        upload_root = os.path.abspath(UPLOAD_DIR)
+        upload_root = os.path.abspath(get_tender_upload_dir())
         absolute_path = os.path.abspath(os.path.join(upload_root, file_path))
         if not absolute_path.startswith(upload_root):
             raise ServiceException(message='附件信息无效')

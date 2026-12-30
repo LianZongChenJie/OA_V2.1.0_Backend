@@ -157,7 +157,6 @@ class UploadSettings:
     """
 
     UPLOAD_PREFIX = '/profile'
-    UPLOAD_PATH = 'vf_admin/upload_path'
     UPLOAD_MACHINE = 'A'
     DEFAULT_ALLOWED_EXTENSION = [
         # 图片
@@ -188,9 +187,11 @@ class UploadSettings:
         # pdf
         'pdf',
     ]
-    DOWNLOAD_PATH = 'vf_admin/download_path'
-
     def __init__(self) -> None:
+        # 上传/下载根目录（可通过 .env 中 UPLOAD_BASE_DIR 指定，统一存放到 <UPLOAD_BASE_DIR>/uploads 下）
+        base_dir = os.environ.get('UPLOAD_BASE_DIR', '').strip() or os.getcwd()
+        self.UPLOAD_PATH = os.path.join(os.path.abspath(base_dir), 'uploads', 'profile')
+        self.DOWNLOAD_PATH = os.path.join(os.path.abspath(base_dir), 'uploads', 'download')
         if not os.path.exists(self.UPLOAD_PATH):
             os.makedirs(self.UPLOAD_PATH)
         if not os.path.exists(self.DOWNLOAD_PATH):

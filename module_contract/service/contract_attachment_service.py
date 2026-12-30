@@ -16,7 +16,6 @@ from module_contract.entity.vo.contract_vo import (
     DeleteContractAttachmentModel,
 )
 from utils.file_util import (
-    CONTRACT_UPLOAD_DIR,
     ALLOWED_EXTENSIONS,
     allowed_file,
     generate_contract_file_path,

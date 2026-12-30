@@ -23,7 +23,7 @@ from module_contract.entity.vo.contract_vo import (
 )
 from module_contract.service.contract_attachment_service import ContractAttachmentService
 from exceptions.exception import ServiceException
-from utils.file_util import CONTRACT_UPLOAD_DIR
+from utils.file_util import get_contract_upload_dir
 from utils.log_util import logger
 from utils.response_util import ResponseUtil
 
@@ -210,7 +210,7 @@ async def download_contract_attachment(
             return ResponseUtil.error(msg='附件不存在或已删除')
 
         # 拼接绝对路径
-        absolute_path = os.path.join(CONTRACT_UPLOAD_DIR, attachment.file_path)
+        absolute_path = os.path.join(get_contract_upload_dir(), attachment.file_path)
         if not os.path.exists(absolute_path):
             logger.error(f'附件文件不存在，路径：{absolute_path}')
             return ResponseUtil.error(msg='附件文件已被删除')

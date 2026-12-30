@@ -11,7 +11,7 @@ from sqlalchemy import select, text
 from sqlalchemy import text
 
 from module_admin.entity.do.resume_do import ResumeAttachment
-from utils.file_util import UPLOAD_DIR
+from utils.file_util import get_tender_upload_dir
 
 from common.annotation.log_annotation import Log
 from common.aspect.db_seesion import DBSessionDependency
@@ -427,7 +427,7 @@ async def download_resume_attachment(
             return ResponseUtil.error(msg='附件不存在或已删除')
 
         # 拼接绝对路径
-        absolute_path = os.path.join(UPLOAD_DIR, attachment.file_path)
+        absolute_path = os.path.join(get_tender_upload_dir(), attachment.file_path)
         
         # 记录文件地址和下载地址
         download_url = str(request.url)
@@ -574,7 +574,7 @@ async def recommend_resume(
                 email_subject = f'简历推荐 - {project_display_name}'
                 email_content = f'您好，\n\n附件为推荐简历，请查收。\n\n推荐人：{recommend_resume.recommender_name if recommend_resume.recommender_name else "未知"}\n项目名称：{project_display_name}'
                 # 拼接文件绝对路径（与下载接口保持一致）
-                absolute_file_path = os.path.join(UPLOAD_DIR, recommend_resume.file_path)
+                absolute_file_path = os.path.join(get_tender_upload_dir(), recommend_resume.file_path)
                 if not os.path.exists(absolute_file_path):
                     logger.warning(f'简历推荐邮件附件不存在，路径：{absolute_file_path}')
                 else:
@@ -1494,7 +1494,7 @@ async def parse_resume(
         file_size = len(file_content)
         
         # 保存到临时目录用于解析
-        temp_dir = os.path.join(UPLOAD_DIR, 'temp_parse')
+        temp_dir = os.path.join(get_tender_upload_dir(), 'temp_parse')
         os.makedirs(temp_dir, exist_ok=True)
         temp_file_path = os.path.join(temp_dir, f'{uuid.uuid4()}.{file_ext}')
         
@@ -1512,7 +1512,7 @@ async def parse_resume(
             
             # 保存文件到永久存储目录
             date_dir = datetime.now().strftime("%Y%m%d")
-            save_dir = os.path.join(UPLOAD_DIR, 'resume', date_dir)
+            save_dir = os.path.join(get_tender_upload_dir(), 'resume', date_dir)
             os.makedirs(save_dir, exist_ok=True)
             unique_filename = f'{uuid.uuid4()}.{file_ext}'
             relative_path = os.path.join('resume', date_dir, unique_filename)

@@ -9,7 +9,6 @@ import urllib.parse
 
 import os
 from fastapi.responses import FileResponse
-from utils.file_util import UPLOAD_DIR
 
 from common.annotation.log_annotation import Log
 from common.aspect.data_scope import DataScopeDependency

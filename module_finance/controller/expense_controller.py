@@ -25,12 +25,16 @@ from module_finance.service.expense_service import OaExpenseService
 from module_admin.entity.vo.user_vo import (
     CurrentUserModel
 )
-from utils.file_util import get_file_ext, save_upload_file
+from utils.file_util import get_file_ext, get_uploads_dir, save_upload_file
 from utils.response_util import ResponseUtil
 
 # 报销附件存储配置
-EXPENSE_ATTACHMENT_UPLOAD_DIR = "./uploads/expense_attachments"
+EXPENSE_ATTACHMENT_SUB_DIR = "expense_attachments"
 EXPENSE_ATTACHMENT_ALLOWED_EXTENSIONS = {"jpg", "jpeg", "png", "pdf", "docx", "doc", "xlsx", "xls", "zip", "rar"}
+
+def expense_attachment_upload_dir() -> str:
+    """报销附件存储根目录（<UPLOAD_BASE_DIR>/uploads/expense_attachments）"""
+    return os.path.join(get_uploads_dir(), EXPENSE_ATTACHMENT_SUB_DIR)
 
 finance_expense_controller = APIRouterPro(
     prefix='/finance/expense', order_num=3, tags=['财务管理-报销管理'], dependencies=[PreAuthDependency()]
@@ -259,7 +263,7 @@ async def upload_attachment(
         )
 
     date_dir = datetime.now().strftime("%Y%m%d")
-    save_dir = os.path.join(EXPENSE_ATTACHMENT_UPLOAD_DIR, "temp", date_dir)
+    save_dir = os.path.join(expense_attachment_upload_dir(), "temp", date_dir)
     os.makedirs(save_dir, exist_ok=True)
     unique_filename = f"{uuid.uuid4()}.{file_ext}"
     absolute_path = os.path.join(save_dir, unique_filename)
@@ -307,7 +311,7 @@ async def batch_upload_attachment(
         )
 
     date_dir = datetime.now().strftime("%Y%m%d")
-    save_dir = os.path.join(EXPENSE_ATTACHMENT_UPLOAD_DIR, "temp", date_dir)
+    save_dir = os.path.join(expense_attachment_upload_dir(), "temp", date_dir)
     os.makedirs(save_dir, exist_ok=True)
 
     uploaded_files = []
@@ -350,7 +354,7 @@ async def download_attachment(
     attachment = await ExpenseDao.get_attachment_by_id(query_db, attachment_id)
     if not attachment:
         return ResponseUtil.error(msg='附件不存在或已删除')
-    absolute_path = os.path.join(EXPENSE_ATTACHMENT_UPLOAD_DIR, attachment.file_path)
+    absolute_path = os.path.join(expense_attachment_upload_dir(), attachment.file_path)
     if not os.path.exists(absolute_path):
         return ResponseUtil.error(msg='附件文件已被删除')
     encoded_filename = urllib.parse.quote(attachment.file_name)
