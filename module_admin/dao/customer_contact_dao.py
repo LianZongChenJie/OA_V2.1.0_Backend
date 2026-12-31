@@ -9,6 +9,7 @@ from module_admin.entity.do.customer_contact_do import OaCustomerContact
 from module_admin.entity.do.customer_do import OaCustomer
 from module_admin.entity.vo.customer_contact_vo import CustomerContactModel, CustomerContactPageQueryModel
 from utils.page_util import PageUtil
+from utils.sql_util import like_text
 
 
 class CustomerContactDao:
@@ -96,7 +97,7 @@ class CustomerContactDao:
             
             conditions.append(
                 or_(
-                    OaCustomerContact.id.like(f'%{search_keyword}%'),
+                    like_text(OaCustomerContact.id, search_keyword),
                     OaCustomerContact.name.like(f'%{search_keyword}%'),
                     OaCustomerContact.mobile.like(f'%{search_keyword}%'),
                     OaCustomerContact.email.like(f'%{search_keyword}%'),

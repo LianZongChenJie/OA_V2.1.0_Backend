@@ -8,7 +8,7 @@ from module_contract.entity.do.purchase_do import OaPurchase
 from module_contract.entity.vo.purchase_vo import PurchasePageQueryModel
 from utils.page_util import PageUtil
 from utils.log_util import logger
-from utils.sql_util import find_in_set
+from utils.sql_util import find_in_set, like_text
 
 
 class PurchaseDao:
@@ -58,7 +58,7 @@ class PurchaseDao:
         if query_object.keywords:
             conditions.append(
                 or_(
-                    OaPurchase.id.like(f'%{query_object.keywords}%'),
+                    like_text(OaPurchase.id, query_object.keywords),
                     OaPurchase.name.like(f'%{query_object.keywords}%'),
                     OaPurchase.code.like(f'%{query_object.keywords}%')
                 )

@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from module_admin.entity.vo.user_vo import ContactsBookPageQueryModel
 from utils.page_util import PageUtil
+from utils.sql_util import like_text
 
 try:
     from module_admin.entity.do.oa_admin_do import OaAdmin
@@ -71,11 +72,11 @@ class ContactsBookDao:
         if query_object.keywords:
             keyword = f'%{query_object.keywords}%'
             query = query.where(
-                OaAdmin.id.like(keyword)
+                like_text(OaAdmin.id, query_object.keywords)
                 | OaAdmin.username.like(keyword)
                 | OaAdmin.name.like(keyword)
                 | OaAdmin.nickname.like(keyword)
-                | str(OaAdmin.mobile).like(keyword)
+                | like_text(OaAdmin.mobile, query_object.keywords)
                 | OaAdmin.desc.like(keyword)
             )
 

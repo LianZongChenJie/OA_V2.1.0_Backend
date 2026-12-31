@@ -11,6 +11,7 @@ from module_admin.entity.vo.supplier_vo import SupplierModel, SupplierPageQueryM
 from module_admin.entity.vo.supplier_contact_vo import AddSupplierContactModel
 from utils.log_util import logger
 from utils.page_util import PageUtil
+from utils.sql_util import like_text
 
 
 class SupplierDao:
@@ -119,7 +120,7 @@ class SupplierDao:
             select(OaSupplier)
             .where(
                 OaSupplier.delete_time == 0,
-                (OaSupplier.id.like(f'%{query_object.keywords}%') |
+                (like_text(OaSupplier.id, query_object.keywords) |
                  OaSupplier.title.like(f'%{query_object.keywords}%')) if query_object.keywords else True,
                 OaSupplier.status == query_object.status if query_object.status is not None else True,
                 )

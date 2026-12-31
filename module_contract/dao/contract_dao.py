@@ -10,7 +10,7 @@ from module_contract.entity.do.contract_do import OaContract
 from module_contract.entity.vo.contract_vo import ContractModel, ContractPageQueryModel
 from utils.log_util import logger
 from utils.page_util import PageUtil
-from utils.sql_util import find_in_set
+from utils.sql_util import find_in_set, like_text
 from utils.cache_util import CacheUtil
 
 class ContractDao:
@@ -188,7 +188,7 @@ class ContractDao:
         if query_object.keywords:
             conditions.append(
                 or_(
-                    OaContract.id.like(f'%{query_object.keywords}%'),
+                    like_text(OaContract.id, query_object.keywords),
                     OaContract.name.like(f'%{query_object.keywords}%'),
                     OaContract.code.like(f'%{query_object.keywords}%')
                 )

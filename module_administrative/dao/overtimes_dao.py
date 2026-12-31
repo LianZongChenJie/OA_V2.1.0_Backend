@@ -9,6 +9,7 @@ from module_administrative.entity.do.overtimes_do import OaOvertimes
 from module_administrative.entity.vo.overtimes_vo import OvertimesPageQueryModel
 from utils.cache_util import CacheUtil
 from utils.page_util import PageUtil
+from utils.sql_util import like_text
 
 
 class OvertimesDao:
@@ -84,7 +85,7 @@ class OvertimesDao:
         if query_object.keywords:
             query = query.where(
                 or_(
-                    OaOvertimes.id.like(f'%{query_object.keywords}%'),
+                    like_text(OaOvertimes.id, query_object.keywords),
                     OaOvertimes.reason.like(f'%{query_object.keywords}%'),
                 )
             )

@@ -81,6 +81,21 @@ def raw_find_in_set(column: str, value) -> str:
     return f"FIND_IN_SET({value}, {column}) > 0"
 
 
+def like_text(column, keyword):
+    """
+    对数值等非字符列（如主键 id、bigint 手机号）做模糊匹配
+
+    PostgreSQL 不存在 bigint ~~ character varying 运算符，直接对数值列调用
+    ``like`` 会抛出 “operator does not exist”；关键词含中文时也无法隐式转成数值。
+    这里统一把列转成文本后再匹配，兼容中英文关键词。
+
+    :param column: 待匹配的列
+    :param keyword: 关键词（无需自带 %）
+    :return: SQLAlchemy 布尔表达式
+    """
+    return cast(column, String).like(f'%{keyword}%')
+
+
 def unix_to_char(column: str, format_str: str) -> str:
     """
     将 Unix 时间戳格式化为字符串的 SQL 片段，兼容 MySQL 的 FROM_UNIXTIME

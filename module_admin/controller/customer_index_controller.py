@@ -25,6 +25,7 @@ from module_basicdata.entity.do.custom.custome_source_do import OaCustomerSource
 from module_basicdata.entity.do.custom.industry_do import OaIndustry
 from utils.log_util import logger
 from utils.response_util import ResponseUtil
+from utils.sql_util import like_text
 from module_admin.entity.vo.user_vo import CurrentUserModel
 from module_admin.service.customer_service import CustomerService
 from module_admin.service.customer_trace_service import CustomerTraceService
@@ -292,7 +293,7 @@ async def sea_customer_list(
         if search_keywords:
             conditions.append(
                 or_(
-                    OaCustomer.id.like(f'%{search_keywords}%'),
+                    like_text(OaCustomer.id, search_keywords),
                     OaCustomer.name.like(f'%{search_keywords}%')
                 )
             )
@@ -516,7 +517,7 @@ async def trash_customer_list(
         if search_keywords:
             conditions.append(
                 or_(
-                    OaCustomer.id.like(f'%{search_keywords}%'),
+                    like_text(OaCustomer.id, search_keywords),
                     OaCustomer.name.like(f'%{search_keywords}%')
                 )
             )
