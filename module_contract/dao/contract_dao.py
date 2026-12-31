@@ -11,7 +11,7 @@ from module_contract.entity.vo.contract_vo import ContractModel, ContractPageQue
 from utils.log_util import logger
 from utils.page_util import PageUtil
 from utils.sql_util import find_in_set
-
+from utils.cache_util import CacheUtil
 
 class ContractDao:
     """
@@ -225,10 +225,10 @@ class ContractDao:
 
         # 只在全部（tab 0）时判断是否为超级管理员：超级管理员查看全部，其他用户按归属人过滤
         # 待我审核/我已审核（tab 1/2）的可见性由审批人字段决定，不能再按超级管理员放开
-        if query_object.tab in (None, 0):
-            if query_object.tab == 0 and query_object.sign_uid is not None:
-                conditions.append(OaContract.sign_uid == query_object.sign_uid)
-            if not is_admin:
+
+        if query_object.tab == 0:
+            # 全部：各页签条件的并集（我申请的 OR 待我审批 OR 我已审批 OR 抄送我的 OR 已打款的），超级管理员查看全部
+            if CacheUtil.should_filter_by_owner(user_id):
                 # 全部：各页签条件的并集（我创建/我签约/分享给我 OR 待我审核 OR 我已审核）
                 conditions.append(
                     or_(
@@ -236,7 +236,8 @@ class ContractDao:
                         OaContract.sign_uid == user_id,
                         find_in_set(str(user_id), OaContract.share_ids),
                         find_in_set(str(user_id), OaContract.check_uids),
-                        find_in_set(str(user_id), OaContract.check_history_uids)
+                        find_in_set(str(user_id), OaContract.check_history_uids),
+                        1==1# 特殊查询 20261230 要求查询全部输数据，使用绝对真值
                     )
                 )
         elif query_object.tab == 1:
