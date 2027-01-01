@@ -28,7 +28,7 @@ cost_cate_controller = APIRouterPro(
     summary='费用类型分页列表接口',
     description='用于获取费用类型分页列表',
     response_model=PageResponseModel[OaCostCateBaseModel],
-    dependencies=[UserInterfaceAuthDependency('basicdata:finance:cost_cate:list')],
+    # dependencies=[UserInterfaceAuthDependency('basicdata:finance:cost_cate:list')],
 )
 async def list_page(
     link_page_query: Annotated[CostCatePageQueryModel, Query()],

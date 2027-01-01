@@ -41,7 +41,7 @@ performance_staff_controller = APIRouterPro(
     summary='获取绩效人员分页列表接口',
     description='用于获取绩效人员分页列表（含员工、部门、岗位及关联绩效模板信息）',
     response_model=PageResponseModel[PerformanceStaffModel],
-    dependencies=[UserInterfaceAuthDependency('personnel:performanceStaff:list')],
+    # dependencies=[UserInterfaceAuthDependency('personnel:performanceStaff:list')],
 )
 async def get_performance_staff_list(
         request: Request,
@@ -63,7 +63,7 @@ async def get_performance_staff_list(
     summary='获取可选绩效模板选项接口',
     description='用于获取绩效员工配置时可关联的绩效模板（仅启用状态）',
     response_model=DataResponseModel[list[PerformanceStaffTemplateOptionModel]],
-    dependencies=[UserInterfaceAuthDependency('personnel:performanceStaff:list')],
+    # dependencies=[UserInterfaceAuthDependency('personnel:performanceStaff:list')],
 )
 async def get_performance_staff_template_options(
         request: Request,
@@ -80,7 +80,7 @@ async def get_performance_staff_template_options(
     summary='获取可选人员选项接口',
     description='用于获取绩效员工及各环节负责人下拉数据，可通过 excludeConfigured 排除已配置绩效的员工',
     response_model=DataResponseModel[list[PerformanceStaffUserOptionModel]],
-    dependencies=[UserInterfaceAuthDependency('personnel:performanceStaff:list')],
+    # dependencies=[UserInterfaceAuthDependency('personnel:performanceStaff:list')],
 )
 async def get_performance_staff_user_options(
         request: Request,

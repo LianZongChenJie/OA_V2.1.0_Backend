@@ -28,7 +28,7 @@ source_controller = APIRouterPro(
     summary='客户来源分页列表接口',
     description='用于获取客户来源分页列表',
     response_model=PageResponseModel[OaCustomerSourceBaseModel],
-    dependencies=[UserInterfaceAuthDependency('basicdata:customer:source:list')],
+    # dependencies=[UserInterfaceAuthDependency('basicdata:customer:source:list')],
 )
 
 async def list_page(

@@ -33,7 +33,7 @@ project_document_controller = APIRouterPro(
     '/list',
     summary='获取项目文档分页列表接口',
     description='用于获取项目文档分页列表',
-    dependencies=[UserInterfaceAuthDependency('project:document:list')],
+    # dependencies=[UserInterfaceAuthDependency('project:document:list')],
 )
 async def get_project_document_list(
         request: Request,

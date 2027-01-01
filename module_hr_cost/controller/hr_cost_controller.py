@@ -39,7 +39,7 @@ hr_cost_controller = APIRouterPro(
     '/list',
     summary='获取人力总成本分页列表',
     response_model=PageResponseModel[dict],
-    dependencies=[UserInterfaceAuthDependency('hr:cost:list')],
+    # dependencies=[UserInterfaceAuthDependency('hr:cost:list')],
 )
 async def get_hr_cost_list(
         request: Request,
@@ -168,7 +168,7 @@ async def import_hr_cost(
     '/summary/org',
     summary='按组织架构汇总人力总成本',
     response_model=PageResponseModel[dict],
-    dependencies=[UserInterfaceAuthDependency('hr:cost:list')],
+    # dependencies=[UserInterfaceAuthDependency('hr:cost:list')],
 )
 async def get_hr_cost_org_summary(
         request: Request,
@@ -183,7 +183,7 @@ async def get_hr_cost_org_summary(
     '/summary/city',
     summary='按城市汇总人力总成本',
     response_model=PageResponseModel[dict],
-    dependencies=[UserInterfaceAuthDependency('hr:cost:list')],
+    # dependencies=[UserInterfaceAuthDependency('hr:cost:list')],
 )
 async def get_hr_cost_city_summary(
         request: Request,
@@ -242,7 +242,7 @@ async def export_hr_cost_city_summary(
     '/filter/options',
     summary='获取组织架构树与城市级联选项',
     response_model=DataResponseModel[dict[str, Any]],
-    dependencies=[UserInterfaceAuthDependency('hr:cost:list')],
+    # dependencies=[UserInterfaceAuthDependency('hr:cost:list')],
 )
 async def get_hr_cost_filter_options(
         request: Request,

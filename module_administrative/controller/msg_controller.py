@@ -32,7 +32,7 @@ msg_controller = APIRouterPro(
     summary='获取发送列表',
     description='获取发送列表',
     response_model=None,
-    dependencies=[UserInterfaceAuthDependency('oa:mian:send:message:list')],
+    # dependencies=[UserInterfaceAuthDependency('oa:mian:send:message:list')],
 )
 async def get_send_list(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
@@ -146,7 +146,7 @@ async def send_update(
     summary='获取回收站消息列表',
     description='获取回收站消息列表',
     response_model=None,
-    dependencies=[UserInterfaceAuthDependency('oa:mian:rubbish:message:list')],
+    # dependencies=[UserInterfaceAuthDependency('oa:mian:rubbish:message:list')],
 )
 async def get_rubbish_list(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
@@ -222,7 +222,7 @@ async def get_unread_count(
     summary='获取收件箱消息列表',
     description='获取收件箱消息列表',
     response_model=OaMsgBaseModel,
-    dependencies=[UserInterfaceAuthDependency('oa:mian:receive:message:list')],
+    # dependencies=[UserInterfaceAuthDependency('oa:mian:receive:message:list')],
 )
 async def get_res_list(
 query_db: Annotated[AsyncSession, DBSessionDependency()],

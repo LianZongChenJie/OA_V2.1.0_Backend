@@ -36,7 +36,7 @@ performance_template_controller = APIRouterPro(
     summary='获取绩效模板分页列表接口',
     description='用于获取绩效模板分页列表',
     response_model=PageResponseModel[PerformanceTemplateModel],
-    dependencies=[UserInterfaceAuthDependency('personnel:performanceTemplate:list')],
+    # dependencies=[UserInterfaceAuthDependency('personnel:performanceTemplate:list')],
 )
 async def get_performance_template_list(
         request: Request,

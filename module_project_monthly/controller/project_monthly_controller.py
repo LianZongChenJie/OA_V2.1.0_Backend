@@ -40,7 +40,7 @@ project_monthly_controller = APIRouterPro(
     '/list',
     summary='获取月度项目台账分页列表',
     response_model=PageResponseModel[dict],
-    dependencies=[UserInterfaceAuthDependency('project:monthly:list')],
+    # dependencies=[UserInterfaceAuthDependency('project:monthly:list')],
 )
 async def get_project_monthly_list(
         request: Request,

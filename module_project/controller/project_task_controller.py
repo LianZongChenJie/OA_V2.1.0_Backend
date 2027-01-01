@@ -36,7 +36,7 @@ project_task_controller = APIRouterPro(
     '/list',
     summary='获取项目任务分页列表接口',
     description='用于获取项目任务分页列表',
-    dependencies=[UserInterfaceAuthDependency('project:task:list')],
+    # dependencies=[UserInterfaceAuthDependency('project:task:list')],
 )
 async def get_project_task_list(
         request: Request,
@@ -300,7 +300,7 @@ async def get_project_task_list(
     '/hour',
     summary='获取任务工时列表接口',
     description='用于获取任务工时记录列表（支持按任务ID、时间范围、关键词等筛选）',
-    dependencies=[UserInterfaceAuthDependency('project:task:hour:list')],
+    # dependencies=[UserInterfaceAuthDependency('project:task:hour:list')],
 )
 async def get_project_task_hour_list(
         request: Request,
@@ -889,7 +889,7 @@ async def query_project_task_detail(
     summary='获取指定任务的工时列表接口',
     description='用于获取指定任务的工时记录列表',
     response_model=PageResponseModel[OaScheduleBaseModel],
-    dependencies=[UserInterfaceAuthDependency('project:task:hour:list')],
+    # dependencies=[UserInterfaceAuthDependency('project:task:hour:list')],
 )
 async def get_task_hour_list(
         request: Request,

@@ -31,7 +31,7 @@ black_list_controller = APIRouterPro(
     summary='获取人员黑名单列表',
     description='用于获取人员黑名单列表',
     response_model=None,
-    dependencies=[UserInterfaceAuthDependency('personnel:blackList:list')],
+    # dependencies=[UserInterfaceAuthDependency('personnel:blackList:list')],
 )
 async def get_page_list(
     request: Request,

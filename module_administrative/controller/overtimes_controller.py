@@ -34,7 +34,7 @@ overtimes_controller = APIRouterPro(
     summary='获取加班记录分页列表接口',
     description='用于获取加班记录分页列表',
     response_model=PageResponseModel[OvertimesModel],
-    dependencies=[UserInterfaceAuthDependency('system:overtimes:list')],
+    # dependencies=[UserInterfaceAuthDependency('system:overtimes:list')],
 )
 async def get_overtimes_list(
         request: Request,

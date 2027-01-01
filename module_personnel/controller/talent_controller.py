@@ -27,7 +27,7 @@ talent_controller = APIRouterPro(
     summary='获取入职申请列表',
     description='用于获取入职申请列表',
     response_model=None,
-    dependencies=[UserInterfaceAuthDependency('personnel:talent:list')],
+    # dependencies=[UserInterfaceAuthDependency('personnel:talent:list')],
 )
 async def get_page_list(
     request: Request,

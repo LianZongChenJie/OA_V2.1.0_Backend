@@ -28,7 +28,7 @@ basic_project_workCate_controller = APIRouterPro(
     summary='工作类别分页列表接口',
     description='用于获取工作类别分页列表',
     response_model=PageResponseModel[OaWorkCateBaseModel],
-    dependencies=[UserInterfaceAuthDependency('basicdata:project:work:cate:list')],
+    # dependencies=[UserInterfaceAuthDependency('basicdata:project:work:cate:list')],
 )
 
 async def list_page(

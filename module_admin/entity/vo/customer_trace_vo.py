@@ -24,6 +24,8 @@ class CustomerTraceModel(BaseModel):
     cid: int | None = Field(default=None, description='客户 ID')
     contact_name: str | None = Field(default=None, description='联系人姓名')
     contact_phone: str | None = Field(default=None, description='联系人电话')
+    position: str | None = Field(default=None, description='联系人职位')
+    department: str | None = Field(default=None, description='联系人部门')
     chance_id: int | None = Field(default=None, description='销售机会 id')
     types: int | None = Field(default=None, description='跟进方式')
     stage: int | None = Field(default=None, description='当前阶段')

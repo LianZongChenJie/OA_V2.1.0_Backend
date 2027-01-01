@@ -36,7 +36,7 @@ gen_controller = APIRouterPro(prefix='/tool/gen', order_num=17, tags=['代码生
     summary='获取代码生成表分页列表接口',
     description='用于获取代码生成表分页列表',
     response_model=PageResponseModel[GenTableRowModel],
-    dependencies=[UserInterfaceAuthDependency('tool:gen:list')],
+    # dependencies=[UserInterfaceAuthDependency('tool:gen:list')],
 )
 async def get_gen_table_list(
     request: Request,
@@ -55,7 +55,7 @@ async def get_gen_table_list(
     summary='获取数据库表分页列表接口',
     description='用于获取数据库表分页列表',
     response_model=PageResponseModel[GenTableDbRowModel],
-    dependencies=[UserInterfaceAuthDependency('tool:gen:list')],
+    # dependencies=[UserInterfaceAuthDependency('tool:gen:list')],
 )
 async def get_gen_db_table_list(
     request: Request,

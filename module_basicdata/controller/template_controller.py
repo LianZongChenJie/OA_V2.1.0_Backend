@@ -31,7 +31,7 @@ template_controller = APIRouterPro(
     summary='获取消息模板分页列表接口',
     description='用于获取消息模板分页列表',
     response_model=PageResponseModel[TemplateRowModel],
-    dependencies=[UserInterfaceAuthDependency('basicdata:template:list')],
+    # dependencies=[UserInterfaceAuthDependency('basicdata:template:list')],
 )
 async def get_system_template_list(
     request: Request,

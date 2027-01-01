@@ -40,7 +40,7 @@ service_customer_settlement_controller = APIRouterPro(
     '/list',
     summary='获取服务客户结算分页列表',
     response_model=PageResponseModel[dict],
-    dependencies=[UserInterfaceAuthDependency('service:customerSettlement:list')],
+    # dependencies=[UserInterfaceAuthDependency('service:customerSettlement:list')],
 )
 async def get_service_customer_settlement_list(
         request: Request,

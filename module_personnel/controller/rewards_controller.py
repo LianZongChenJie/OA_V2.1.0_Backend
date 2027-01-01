@@ -28,7 +28,7 @@ personnel_rewards_controller = APIRouterPro(
     summary='获取奖罚管理列表',
     description='用于获取奖罚管理列表',
     response_model=None,
-    dependencies=[UserInterfaceAuthDependency('personnel:rewards:list')],
+    # dependencies=[UserInterfaceAuthDependency('personnel:rewards:list')],
 )
 async def get_page_list(
     request: Request,

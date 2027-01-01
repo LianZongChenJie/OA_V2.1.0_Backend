@@ -28,7 +28,7 @@ industry_controller = APIRouterPro(
     summary='行业类型分页列表接口',
     description='用于获取行业类型分页列表',
     response_model=PageResponseModel[OaIndustryBaseModel],
-    dependencies=[UserInterfaceAuthDependency('basicdata:finance:industry:list')],
+    # dependencies=[UserInterfaceAuthDependency('basicdata:finance:industry:list')],
 )
 
 async def list_page(

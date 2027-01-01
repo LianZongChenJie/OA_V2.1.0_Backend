@@ -29,7 +29,7 @@ labor_contrack_controller = APIRouterPro(
     summary='获取员工合同列表',
     description='用于获取员工合同列表',
     response_model=None,
-    dependencies=[UserInterfaceAuthDependency('personnel:contract:list')],
+    # dependencies=[UserInterfaceAuthDependency('personnel:contract:list')],
 )
 async def get_page_list(
     request: Request,

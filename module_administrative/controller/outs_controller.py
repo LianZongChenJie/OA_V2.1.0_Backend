@@ -34,7 +34,7 @@ outs_controller = APIRouterPro(
     summary='获取外出分页列表接口',
     description='用于获取我的外出分页列表',
     response_model=PageResponseModel[OutsModel],
-    dependencies=[UserInterfaceAuthDependency('oa:outs:list')],
+    # dependencies=[UserInterfaceAuthDependency('oa:outs:list')],
 )
 async def get_outs_list(
         request: Request,

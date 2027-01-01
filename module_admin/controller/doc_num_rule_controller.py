@@ -40,7 +40,7 @@ doc_num_rule_controller = APIRouterPro(
     summary='获取文号规则分页列表接口',
     description='用于获取文号规则分页列表',
     response_model=PageResponseModel[DocNumRuleModel],
-    dependencies=[UserInterfaceAuthDependency('system:docNumRule:list')],
+    # dependencies=[UserInterfaceAuthDependency('system:docNumRule:list')],
 )
 async def get_doc_num_rule_list(
         request: Request,

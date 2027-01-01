@@ -28,7 +28,7 @@ gradle_controller = APIRouterPro(
     summary='客户等级分页列表接口',
     description='用于获取客户等级分页列表',
     response_model=PageResponseModel[OaCustomerGradeBaseModel],
-    dependencies=[UserInterfaceAuthDependency('basicdata:finance:gradle:list')],
+    # dependencies=[UserInterfaceAuthDependency('basicdata:finance:gradle:list')],
 )
 
 async def list_page(

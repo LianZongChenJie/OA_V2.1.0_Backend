@@ -90,7 +90,7 @@ async def upload_resume(
     summary='获取简历列表接口',
     description='用于获取简历列表，支持按学历、年龄、技能、专业、关键词等条件筛选',
     response_model=PageResponseModel[ResumeModel],
-    dependencies=[UserInterfaceAuthDependency('resume-kb:list')],
+    # dependencies=[UserInterfaceAuthDependency('resume-kb:list')],
 )
 async def get_resume_list(
         request: Request,
@@ -118,7 +118,7 @@ async def get_resume_list(
     summary='简历检索接口',
     description='按条件检索简历，支持学历、年龄范围、技能、专业、全文关键词等条件',
     response_model=ResumeSearchResultModel,
-    dependencies=[UserInterfaceAuthDependency('resume-kb:list')],
+    # dependencies=[UserInterfaceAuthDependency('resume-kb:list')],
 )
 async def search_resumes(
         request: Request,
@@ -263,7 +263,7 @@ async def delete_resume(
             },
         }
     },
-    dependencies=[UserInterfaceAuthDependency('resume-kb:list')],
+    # dependencies=[UserInterfaceAuthDependency('resume-kb:list')],
 )
 async def chat_with_resume(
     request: Request,

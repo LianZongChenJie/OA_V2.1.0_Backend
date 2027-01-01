@@ -112,7 +112,7 @@ async def export_ticket(
     summary='获取用户收票管理列表',
     description='用于用户获取收票管理列表',
     response_model=None,
-    dependencies=[UserInterfaceAuthDependency('finance:ticket:list')],
+    # dependencies=[UserInterfaceAuthDependency('finance:ticket:list')],
 )
 async def get_page_list(
     request: Request,
@@ -289,7 +289,7 @@ async def get_payment_detail(
     summary='获取收票付款列表',
     description='用于获取收票付款列表',
     response_model=None,
-    dependencies=[UserInterfaceAuthDependency('finance:ticket:payment:list')],
+    # dependencies=[UserInterfaceAuthDependency('finance:ticket:payment:list')],
 )
 async def get_payment_list(
         request: Request,

@@ -239,7 +239,7 @@ async def delete_income(
     summary='获取发票回款记录',
     description='用于获取发票回款记录',
     response_model=None,
-    dependencies=[UserInterfaceAuthDependency('finance:invoice:income:list')],
+    # dependencies=[UserInterfaceAuthDependency('finance:invoice:income:list')],
 )
 async def get_income_detail(
         request: Request,
@@ -254,7 +254,7 @@ async def get_income_detail(
     summary='获取发票汇款记录',
     description='获取发票汇款记录',
     response_model=None,
-    dependencies=[UserInterfaceAuthDependency('finance:invoice:income:list')],
+    # dependencies=[UserInterfaceAuthDependency('finance:invoice:income:list')],
 )
 async def get_incomes_detail(
         request: Request,

@@ -34,7 +34,7 @@ leaves_controller = APIRouterPro(
     summary='获取请假分页列表接口',
     description='用于获取我的请假分页列表',
     response_model=PageResponseModel[LeavesModel],
-    dependencies=[UserInterfaceAuthDependency('oa:leaves:list')],
+    # dependencies=[UserInterfaceAuthDependency('oa:leaves:list')],
 )
 async def get_leaves_list(
         request: Request,

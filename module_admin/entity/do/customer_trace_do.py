@@ -14,6 +14,8 @@ class CustomerTrace(Base):
     cid = Column(Integer, nullable=False, default=0, comment='客户 ID')
     contact_name = Column(String(255), nullable=False, default='', comment='联系人姓名')
     contact_phone = Column(String(20), nullable=False, default='', comment='联系人电话')
+    position = Column(String(100), nullable=False, default='', comment='联系人职位')
+    department = Column(String(100), nullable=False, default='', comment='联系人部门')
     chance_id = Column(Integer, nullable=False, default=0, comment='销售机会 id')
     types = Column(Integer, nullable=False, default=0, comment='跟进方式')
     stage = Column(Integer, nullable=False, default=0, comment='当前阶段')

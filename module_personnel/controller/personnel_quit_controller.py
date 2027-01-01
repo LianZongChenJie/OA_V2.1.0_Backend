@@ -28,7 +28,7 @@ personnel_quit_controller = APIRouterPro(
     summary='获取离职申请列表',
     description='用于获取离职申请列表',
     response_model=None,
-    dependencies=[UserInterfaceAuthDependency('personnel:quit:list')],
+    # dependencies=[UserInterfaceAuthDependency('personnel:quit:list')],
 )
 async def get_page_list(
     query_db: Annotated[AsyncSession, DBSessionDependency()],

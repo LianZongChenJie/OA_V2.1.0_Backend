@@ -32,7 +32,7 @@ flow_controller = APIRouterPro(
     summary='获取审批流程分页列表接口',
     description='用于获取审批流程分页列表',
     response_model=PageResponseModel[OaFlowBaseModel],
-    dependencies=[UserInterfaceAuthDependency('basicdata:flow:list')],
+    # dependencies=[UserInterfaceAuthDependency('basicdata:flow:list')],
 )
 async def list_page(
     flow_cate_page_query: Annotated[OaFlowPageQueryModel, Query()],

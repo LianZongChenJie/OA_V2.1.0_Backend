@@ -28,7 +28,7 @@ dept_change_controller = APIRouterPro(
     summary='获取人事调动列表',
     description='用于获取人事调动列表',
     response_model=None,
-    dependencies=[UserInterfaceAuthDependency('personnel:deptChange:list')],
+    # dependencies=[UserInterfaceAuthDependency('personnel:deptChange:list')],
 )
 async def get_page_list(
     request: Request,

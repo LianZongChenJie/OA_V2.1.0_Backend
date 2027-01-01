@@ -36,7 +36,7 @@ contract_controller = APIRouterPro(
     summary='获取合同分页列表接口',
     description='用于获取合同分页列表',
     response_model=PageResponseModel[ContractModel],
-    dependencies=[UserInterfaceAuthDependency('system:contract:list')],
+    # dependencies=[UserInterfaceAuthDependency('system:contract:list')],
 )
 async def get_system_contract_list(
         request: Request,
@@ -65,7 +65,7 @@ async def get_system_contract_list(
     summary='获取合同归档分页列表接口',
     description='用于获取已归档的合同分页列表',
     response_model=PageResponseModel[ContractModel],
-    dependencies=[UserInterfaceAuthDependency('system:contract:list')],
+    # dependencies=[UserInterfaceAuthDependency('system:contract:list')],
 )
 async def get_system_contract_archive_list(
         request: Request,
@@ -97,7 +97,7 @@ async def get_system_contract_archive_list(
     summary='获取合同中止分页列表接口',
     description='用于获取已中止的合同分页列表',
     response_model=PageResponseModel[ContractModel],
-    dependencies=[UserInterfaceAuthDependency('system:contract:list')],
+    # dependencies=[UserInterfaceAuthDependency('system:contract:list')],
 )
 async def get_system_contract_stop_list(
         request: Request,
@@ -129,7 +129,7 @@ async def get_system_contract_stop_list(
     summary='获取合同作废分页列表接口',
     description='用于获取已作废的合同分页列表',
     response_model=PageResponseModel[ContractModel],
-    dependencies=[UserInterfaceAuthDependency('system:contract:list')],
+    # dependencies=[UserInterfaceAuthDependency('system:contract:list')],
 )
 async def get_system_contract_void_list(
         request: Request,

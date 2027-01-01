@@ -27,7 +27,7 @@ administrative_seal_controller = APIRouterPro(
     summary='获取用章管理列表',
     description='用于获取用章管理列表',
     response_model=None,
-    dependencies=[UserInterfaceAuthDependency('administration:seal:list')],#administration:seal:apply:list
+    # dependencies=[UserInterfaceAuthDependency('administration:seal:list')],#administration:seal:apply:list
 )
 async def get_page_list(
     request: Request,

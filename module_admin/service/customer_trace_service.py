@@ -138,6 +138,8 @@ class CustomerTraceService:
             row['customerName'] = customer_name_map.get(row.get('cid') or 0, '')
             row['contactName'] = row.get('contactName') or ''
             row['contactPhone'] = row.get('contactPhone') or ''
+            row['position'] = row.get('position') or ''
+            row['department'] = row.get('department') or ''
             row['typesName'] = follow_type_map.get(str(row.get('types') or ''), '')
             row['stageName'] = stage_map.get(str(row.get('stage') or ''), '')
             row['adminName'] = admin_name_map.get(row.get('adminId') or 0, '')
@@ -183,6 +185,8 @@ class CustomerTraceService:
                 cid=page_object.cid if page_object.cid is not None else 0,
                 contact_name=page_object.contact_name or '',
                 contact_phone=page_object.contact_phone or '',
+                position=page_object.position or '',
+                department=page_object.department or '',
                 chance_id=page_object.chance_id if page_object.chance_id is not None else 0,
                 types=page_object.types if page_object.types is not None else 0,
                 stage=page_object.stage if page_object.stage is not None else 0,

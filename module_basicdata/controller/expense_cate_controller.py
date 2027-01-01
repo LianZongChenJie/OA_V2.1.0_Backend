@@ -28,7 +28,7 @@ expense_cate_controller = APIRouterPro(
     summary='报销类型分页列表接口',
     description='用于获取报销类型分页列表',
     response_model=PageResponseModel[OaExpenseCateBaseModel],
-    dependencies=[UserInterfaceAuthDependency('basicdata:finance:expense_cate:list')],
+    # dependencies=[UserInterfaceAuthDependency('basicdata:finance:expense_cate:list')],
 )
 
 async def list_page(

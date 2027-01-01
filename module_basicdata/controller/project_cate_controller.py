@@ -27,7 +27,7 @@ basic_project_cate_controller = APIRouterPro(
     summary='常规数据分页列表接口',
     description='用于获取常规数据分页列表',
     response_model=PageResponseModel[OaProjectCateBaseModel],
-    dependencies=[UserInterfaceAuthDependency('basicdata:project:cate:list')],
+    # dependencies=[UserInterfaceAuthDependency('basicdata:project:cate:list')],
 )
 
 async def list_page(

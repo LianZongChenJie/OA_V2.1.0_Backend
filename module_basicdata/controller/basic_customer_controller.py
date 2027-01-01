@@ -28,7 +28,7 @@ basic_customer_controller = APIRouterPro(
     summary='常规数据分页列表接口',
     description='用于获取常规数据分页列表',
     response_model=PageResponseModel[OaBasicCustomerBaseModel],
-    dependencies=[UserInterfaceAuthDependency('basicdata:customer:basic:list')],
+    # dependencies=[UserInterfaceAuthDependency('basicdata:customer:basic:list')],
 )
 
 async def list_page(

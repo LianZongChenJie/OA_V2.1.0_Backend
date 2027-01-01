@@ -29,7 +29,7 @@ enterprise_controller = APIRouterPro(
     summary='获取审批类型分页列表接口',
     description='用于获取审批类型分页列表',
     response_model=PageResponseModel[OaEnterpriseBaseModel],
-    dependencies=[UserInterfaceAuthDependency('basicdata:enterprise:list')],
+    # dependencies=[UserInterfaceAuthDependency('basicdata:enterprise:list')],
 )
 
 async def list_page(

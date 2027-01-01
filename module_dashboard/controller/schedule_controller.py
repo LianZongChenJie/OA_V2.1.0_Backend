@@ -28,7 +28,7 @@ dashboard_schedule_controller = APIRouterPro(
     summary='获取工作记录列表',
     description='用于获取工作记录列表',
     response_model=None,
-    dependencies=[UserInterfaceAuthDependency('dashboard:schedule:list')],
+    # dependencies=[UserInterfaceAuthDependency('dashboard:schedule:list')],
 )
 async def get_page_list(
     request: Request,

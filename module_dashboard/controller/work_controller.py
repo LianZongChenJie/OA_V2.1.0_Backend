@@ -30,7 +30,7 @@ dashboard_work_controller = APIRouterPro(
     summary='获取工作汇报列表',
     description='用于获取工作汇报分页列表',
     response_model=None,
-    dependencies=[UserInterfaceAuthDependency('dashboard:work:list')],
+    # dependencies=[UserInterfaceAuthDependency('dashboard:work:list')],
 )
 async def get_work_list(
         query_db: Annotated[AsyncSession, DBSessionDependency()],
@@ -63,7 +63,7 @@ async def get_work_list(
     summary='获取工作汇报列表',
     description='用于获取工作汇报分页列表（我发出的或我接收的）',
     response_model=None,
-    dependencies=[UserInterfaceAuthDependency('dashboard:work:list')],
+    # dependencies=[UserInterfaceAuthDependency('dashboard:work:list')],
 )
 async def get_work_list(
     request: Request,

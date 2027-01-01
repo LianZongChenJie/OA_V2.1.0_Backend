@@ -40,7 +40,7 @@ purchase_contract_controller = APIRouterPro(
     summary='获取采购合同分页列表接口',
     description='用于获取采购合同分页列表（普通合同）',
     response_model=PageResponseModel[PurchaseModel],
-    dependencies=[UserInterfaceAuthDependency('system:purchase:list')],
+    # dependencies=[UserInterfaceAuthDependency('system:purchase:list')],
 )
 async def get_purchase_contract_list(
         request: Request,

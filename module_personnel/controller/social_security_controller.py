@@ -128,7 +128,7 @@ async def delete_social_security(
     summary='获取社保关联人员列表',
     description='用于获取社保关联人员列表',
     response_model=None,
-    dependencies=[UserInterfaceAuthDependency('personnel:social_security:user:list')],
+    # dependencies=[UserInterfaceAuthDependency('personnel:social_security:user:list')],
 )
 async def get_user_page_list(
     request: Request,

@@ -28,7 +28,7 @@ basic_project_step_controller = APIRouterPro(
     summary='项目阶段分页列表接口',
     description='用于获取项目阶段分页列表',
     response_model=PageResponseModel[OaStepBaseModel],
-    dependencies=[UserInterfaceAuthDependency('basicdata:project:step:list')],
+    # dependencies=[UserInterfaceAuthDependency('basicdata:project:step:list')],
 )
 
 async def list_page(

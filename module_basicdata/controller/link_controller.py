@@ -27,7 +27,7 @@ link_controller = APIRouterPro(
     summary='获取在线工具分页列表接口',
     description='用于获取在线工具分页列表',
     response_model=PageResponseModel[OaLinksBaseModel],
-    dependencies=[UserInterfaceAuthDependency('basicdata:links:list')],
+    # dependencies=[UserInterfaceAuthDependency('basicdata:links:list')],
 )
 
 async def list_page(

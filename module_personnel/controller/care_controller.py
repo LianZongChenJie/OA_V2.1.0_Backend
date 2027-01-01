@@ -28,7 +28,7 @@ care_controller = APIRouterPro(
     summary='获取员工关怀列表',
     description='用于获取员工关怀列表',
     response_model=None,
-    dependencies=[UserInterfaceAuthDependency('personnel:care:list')],
+    # dependencies=[UserInterfaceAuthDependency('personnel:care:list')],
 )
 async def get_page_list(
     request: Request,

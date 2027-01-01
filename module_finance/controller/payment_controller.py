@@ -85,7 +85,7 @@ async def get_payment_summary(
     summary='导出收票付款列表',
     description='根据查询条件导出收票付款列表',
     response_model=None,
-    dependencies=[UserInterfaceAuthDependency('finance:ticket:payment:list')],
+    # dependencies=[UserInterfaceAuthDependency('finance:ticket:payment:list')],
 )
 @Log(title='收票付款-导出', business_type=BusinessType.EXPORT)
 async def export_payment(

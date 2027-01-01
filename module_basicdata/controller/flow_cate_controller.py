@@ -27,7 +27,7 @@ flow_cate_controller = APIRouterPro(
     summary='获取审批类型分页列表接口',
     description='用于获取审批类型分页列表',
     response_model=PageResponseModel[OaFlowCateModel],
-    dependencies=[UserInterfaceAuthDependency('basicdata:flowCate:list')],
+    # dependencies=[UserInterfaceAuthDependency('basicdata:flowCate:list')],
 )
 async def list_page(
     flow_cate_page_query: Annotated[FlowCatePageQueryModel, Query()],

@@ -28,7 +28,7 @@ dashboard_plan_controller = APIRouterPro(
     summary='获取日程安排列表',
     description='用于获取日程安排分页列表',
     response_model=None,
-    dependencies=[UserInterfaceAuthDependency('dashboard:plan:list')],
+    # dependencies=[UserInterfaceAuthDependency('dashboard:plan:list')],
 )
 async def get_page_list(
     request: Request,
@@ -132,7 +132,7 @@ async def delete_plan(
     summary='获取日历日程列表',
     description='用于获取日历视图的日程安排',
     response_model=None,
-    dependencies=[UserInterfaceAuthDependency('dashboard:plan:calendar:list')],
+    # dependencies=[UserInterfaceAuthDependency('dashboard:plan:calendar:list')],
 )
 async def get_calendar_list(
     request: Request,
