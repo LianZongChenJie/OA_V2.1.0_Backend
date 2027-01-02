@@ -354,8 +354,13 @@ async def download_attachment(
     attachment = await ExpenseDao.get_attachment_by_id(query_db, attachment_id)
     if not attachment:
         return ResponseUtil.error(msg='附件不存在或已删除')
-    absolute_path = os.path.join(expense_attachment_upload_dir(), attachment.file_path)
-    if not os.path.exists(absolute_path):
+    # 依次在 uploads 根目录、uploads/expense_attachments 业务目录下查找文件
+    candidate_paths = [
+        os.path.join(get_uploads_dir(), attachment.file_path),
+        os.path.join(expense_attachment_upload_dir(), attachment.file_path),
+    ]
+    absolute_path = next((path for path in candidate_paths if os.path.exists(path)), None)
+    if not absolute_path:
         return ResponseUtil.error(msg='附件文件已被删除')
     encoded_filename = urllib.parse.quote(attachment.file_name)
     response = FileResponse(

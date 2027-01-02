@@ -11,7 +11,7 @@ from sqlalchemy import select, text
 from sqlalchemy import text
 
 from module_admin.entity.do.resume_do import ResumeAttachment
-from utils.file_util import get_tender_upload_dir
+from utils.file_util import get_tender_upload_dir, get_uploads_dir
 
 from common.annotation.log_annotation import Log
 from common.aspect.db_seesion import DBSessionDependency
@@ -426,15 +426,19 @@ async def download_resume_attachment(
             logger.warning(f'附件不存在或已删除，ID：{attachment_id}')
             return ResponseUtil.error(msg='附件不存在或已删除')
 
-        # 拼接绝对路径
-        absolute_path = os.path.join(get_tender_upload_dir(), attachment.file_path)
-        
+        # 依次在 uploads 根目录、uploads/tender_attachments 业务目录下查找文件
+        candidate_paths = [
+            os.path.join(get_uploads_dir(), attachment.file_path),
+            os.path.join(get_tender_upload_dir(), attachment.file_path),
+        ]
+        absolute_path = next((path for path in candidate_paths if os.path.exists(path)), None)
+
         # 记录文件地址和下载地址
         download_url = str(request.url)
         logger.info(f'下载简历附件请求，附件ID：{attachment_id}，文件地址：{absolute_path}，下载地址：{download_url}')
-        
-        if not os.path.exists(absolute_path):
-            logger.error(f'附件文件不存在，路径：{absolute_path}')
+
+        if not absolute_path:
+            logger.error(f'附件文件不存在，已查找路径：{candidate_paths}')
             return ResponseUtil.error(msg='附件文件已被删除')
 
         # 处理中文文件名编码

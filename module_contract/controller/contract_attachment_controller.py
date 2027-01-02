@@ -23,7 +23,7 @@ from module_contract.entity.vo.contract_vo import (
 )
 from module_contract.service.contract_attachment_service import ContractAttachmentService
 from exceptions.exception import ServiceException
-from utils.file_util import get_contract_upload_dir
+from utils.file_util import get_contract_upload_dir, get_uploads_dir
 from utils.log_util import logger
 from utils.response_util import ResponseUtil
 
@@ -209,10 +209,14 @@ async def download_contract_attachment(
             logger.warning(f'附件不存在或已删除，ID：{attachment_id}')
             return ResponseUtil.error(msg='附件不存在或已删除')
 
-        # 拼接绝对路径
-        absolute_path = os.path.join(get_contract_upload_dir(), attachment.file_path)
-        if not os.path.exists(absolute_path):
-            logger.error(f'附件文件不存在，路径：{absolute_path}')
+        # 依次在 uploads 根目录、uploads/tender_attachments 业务目录下查找文件
+        candidate_paths = [
+            os.path.join(get_uploads_dir(), attachment.file_path),
+            os.path.join(get_contract_upload_dir(), attachment.file_path),
+        ]
+        absolute_path = next((path for path in candidate_paths if os.path.exists(path)), None)
+        if not absolute_path:
+            logger.error(f'附件文件不存在，已查找路径：{candidate_paths}')
             return ResponseUtil.error(msg='附件文件已被删除')
 
         # 处理中文文件名编码

@@ -29,7 +29,8 @@ DB_CONFIG = {
 # DB_CONFIG = {
 #     "host": "127.0.0.1",
 #     "port": 5432,
-#     "dbname": "oa20_dev",
+#     # "dbname": "oa20_dev",
+#     'dbname': 'oa20_dev_2711',
 #     "user": "postgres",
 #     "password": "root",
 # }

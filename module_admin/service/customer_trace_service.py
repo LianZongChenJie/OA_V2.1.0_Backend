@@ -27,7 +27,7 @@ from module_admin.entity.vo.customer_trace_vo import (
 from module_admin.entity.vo.user_vo import CurrentUserModel
 from module_admin.service.dict_service import DictDataService
 from utils.common_util import CamelCaseUtil
-from utils.file_util import get_tender_upload_dir
+from utils.file_util import get_tender_upload_dir, get_uploads_dir
 from utils.time_format_util import timestamp_to_datetime
 
 
@@ -350,11 +350,16 @@ class CustomerTraceService:
             raise ServiceException(message='附件信息无效')
 
         # 路径穿越防御：解析后必须仍位于附件根目录内
-        upload_root = os.path.abspath(get_tender_upload_dir())
-        absolute_path = os.path.abspath(os.path.join(upload_root, file_path))
-        if not absolute_path.startswith(upload_root):
-            raise ServiceException(message='附件信息无效')
-        if not os.path.exists(absolute_path):
+        # 依次在 uploads 根目录、uploads/tender_attachments 业务目录下查找文件
+        absolute_path = None
+        for upload_root in (os.path.abspath(get_uploads_dir()), os.path.abspath(get_tender_upload_dir())):
+            candidate_path = os.path.abspath(os.path.join(upload_root, file_path))
+            if not candidate_path.startswith(upload_root):
+                raise ServiceException(message='附件信息无效')
+            if os.path.exists(candidate_path):
+                absolute_path = candidate_path
+                break
+        if not absolute_path:
             raise ServiceException(message='附件文件已被删除')
 
         file_mime = (target_attachment or {}).get('fileMime') or 'application/octet-stream'
